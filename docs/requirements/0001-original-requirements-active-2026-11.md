@@ -1,9 +1,9 @@
 ---
 parent: docs/requirements/0001-original-requirements.md
-range: 2026-11 Task 42 收尾与 Story Agent 超时/错误展示请求
+range: 2026-11 Task 42 收尾、Story Agent 超时/错误展示、仓库目录重构与重写定位
 sealed_at: —
-tags: [original-requirements, task42, story-cost, e2e, agent-timeout, error-display]
-tokens_est: 280
+tags: [original-requirements, task42, story-cost, e2e, agent-timeout, error-display, repo-layout, rewrite]
+tokens_est: 1182
 ---
 
 # 原始需求活跃分册：2026-11
@@ -26,3 +26,54 @@ tokens_est: 280
 ## 2026-11-12：Story Agent 超时与错误展示
 
 > 接下来请你和你的子Agent先封装常见错误，然后在前端页面上正确的展示错误信息，同时增加一个新功能：用户可以在设置界面配置超时时间，默认设置成300秒。
+
+## 2026-11-20：仓库目录重构
+
+> 重构项目文件目录架构。
+>
+> ### 问题
+> 当前项目文件目录十分不合理，大量文件散落，不成体系，难以阅读理解，可维护性和可扩展性几乎为0。
+>
+> ### 方案
+> 当前项目是一个前后端分离的 AI 应用，所以：
+> 1. 前端采取 MVVM 架构重构。
+> 2. 后端采取 MVC 架构重构。
+> 3. 测试不应该与项目代码放在同一目录下，应单独归类到单独的test目录下，并在test目录下按照父目录的结构进一步划分。伪代码举例（不要照抄，只是举例！！！）：
+> ```
+>     /前端
+>     	index.ts
+>         ...			// 其他文件
+>     	/components
+>         	button.tsx
+>         /views
+>         /store
+>         ...			// 其他目录
+>     	/test		// 测试目录
+>         	/components
+>             	button.test.tsx
+>             /views
+>             /store
+>             ...
+>     /后端
+>     	index.ts
+>     	...			// 其他文件
+>     	/db
+>         	db.ts
+>         /schema
+>         ...			// 其他目录
+>         /test		// 测试目录
+>         	/db
+>             	db.test.ts
+>             /schema
+>             ...
+> ```
+> 4. 项目根目录根据文件内容也划分好各个子目录。
+>
+> ### 行动
+> 请你使用 oil-plan 写一份文档，说明你最终会将项目的目录结构改成什么样，并详细说明各个目录的作用。
+
+## 2026-11-23：重构定位与业务可用性
+
+> 本次计划可以说是一次重写，不过可以复用部分业务代码。
+>
+> 请你补充本次计划的重写性质，声明重构后要保证业务功能可用性，优先复用已有业务代码或业务逻辑，必要时必须重写业务代码或业务逻辑。

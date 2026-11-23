@@ -3,8 +3,8 @@
   "generatedAt": "2026-11-23",
   "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
   "summary": {
-    "trackedTestFiles": 297,
-    "uniqueCollectedFiles": 297,
+    "trackedTestFiles": 298,
+    "uniqueCollectedFiles": 298,
     "uncollectedFiles": [],
     "multiCollectedFiles": [],
     "totalCases": 1843
@@ -14,7 +14,7 @@
       "config": "vitest.config.ts",
       "discoveryCommand": "bunx vitest list --config vitest.config.ts",
       "targetCollection": "{apps,packages,plugins}/*/test/** + scripts/**/*.test.ts",
-      "fileCount": 240,
+      "fileCount": 241,
       "caseCount": 1598,
       "files": [
         "apps/api/src/app.controller.collection-plan.test.ts",
@@ -215,6 +215,7 @@
         "packages/storage-prisma/src/story-agent-candidates.test.ts",
         "packages/storage-prisma/src/story-agent-failure-code.test.ts",
         "packages/storage-prisma/src/story-deep-read-migration.test.ts",
+        "packages/storage-prisma/src/story-deep-read-repository-publish.test.ts",
         "packages/storage-prisma/src/story-deep-read-repository.test.ts",
         "packages/storage-prisma/src/story-human-protection.test.ts",
         "packages/storage-prisma/src/story-orchestration.test.ts",

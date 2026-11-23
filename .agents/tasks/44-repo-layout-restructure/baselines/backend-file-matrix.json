@@ -3,8 +3,8 @@
   "generatedAt": "2026-11-23",
   "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
   "summary": {
-    "totalProdFiles": 206,
-    "totalTestFiles": 167,
+    "totalProdFiles": 207,
+    "totalTestFiles": 168,
     "prodByTargetModule": {
       "transitional-split-in-3b2": 8,
       "entries": 3,
@@ -23,7 +23,7 @@
       "composition": 2,
       "modules-ports-split": 1,
       "shared/storage": 12,
-      "test-support": 5,
+      "test-support": 6,
       "plugin-sdk / content": 2,
       "organize": 3,
       "board": 2,
@@ -249,6 +249,24 @@
       "targetModule": "worker",
       "layer": "test-fixture",
       "targetPath": "apps/backend/test/worker/workflow-ingest.fixtures.ts"
+    },
+    {
+      "oldPath": "packages/agent-pi-ai/src/index.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/index.ts"
+    },
+    {
+      "oldPath": "packages/agent-pi-ai/src/invocation-v2.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/invocation-v2.ts"
+    },
+    {
+      "oldPath": "packages/agent-pi-ai/src/pi-models.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/pi-models.ts"
     },
     {
       "oldPath": "packages/application/src/action.ts",
@@ -673,6 +691,24 @@
       "targetPath": "apps/backend/src/worker/workflow/workflow-runtime-support.ts"
     },
     {
+      "oldPath": "packages/blob-store/src/index.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/blob-store/index.ts"
+    },
+    {
+      "oldPath": "packages/blob-store/src/verify-blob-ref.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/blob-store/verify-blob-ref.ts"
+    },
+    {
+      "oldPath": "packages/blob-store/src/workflow-value-store.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/blob-store/workflow-value-store.ts"
+    },
+    {
       "oldPath": "packages/domain/src/content-representation.ts",
       "targetModule": "content",
       "layer": "domain",
@@ -1079,6 +1115,12 @@
       "targetPath": "apps/backend/src/modules/story/adapters/story-agent-failure-code.ts"
     },
     {
+      "oldPath": "packages/storage-prisma/src/story-deep-read-repository.fixtures.ts",
+      "targetModule": "test-support",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/support/storage/story-deep-read-repository.fixtures.ts"
+    },
+    {
       "oldPath": "packages/storage-prisma/src/system-config.ts",
       "targetModule": "system",
       "layer": "adapters",
@@ -1229,42 +1271,6 @@
       "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-state-validation.ts"
     },
     {
-      "oldPath": "packages/blob-store/src/index.ts",
-      "targetModule": "shared/storage",
-      "layer": "storage",
-      "targetPath": "apps/backend/src/shared/storage/blob-store/index.ts"
-    },
-    {
-      "oldPath": "packages/blob-store/src/verify-blob-ref.ts",
-      "targetModule": "shared/storage",
-      "layer": "storage",
-      "targetPath": "apps/backend/src/shared/storage/blob-store/verify-blob-ref.ts"
-    },
-    {
-      "oldPath": "packages/blob-store/src/workflow-value-store.ts",
-      "targetModule": "shared/storage",
-      "layer": "storage",
-      "targetPath": "apps/backend/src/shared/storage/blob-store/workflow-value-store.ts"
-    },
-    {
-      "oldPath": "packages/agent-pi-ai/src/index.ts",
-      "targetModule": "agent",
-      "layer": "adapters",
-      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/index.ts"
-    },
-    {
-      "oldPath": "packages/agent-pi-ai/src/invocation-v2.ts",
-      "targetModule": "agent",
-      "layer": "adapters",
-      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/invocation-v2.ts"
-    },
-    {
-      "oldPath": "packages/agent-pi-ai/src/pi-models.ts",
-      "targetModule": "agent",
-      "layer": "adapters",
-      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/pi-models.ts"
-    },
-    {
       "oldPath": "packages/worker-admin/src/drain.ts",
       "targetModule": "worker",
       "layer": "worker-admin",
@@ -1346,6 +1352,8 @@
     "apps/worker/src/workflow-host.test.ts",
     "apps/worker/src/workflow-ingest.media.test.ts",
     "apps/worker/src/workflow-ingest.parity.test.ts",
+    "packages/agent-pi-ai/src/index.test.ts",
+    "packages/agent-pi-ai/src/invocation-v2.test.ts",
     "packages/application/src/action.test.ts",
     "packages/application/src/agent-invocation-v2.test.ts",
     "packages/application/src/agent-invocation.test.ts",
@@ -1383,6 +1391,8 @@
     "packages/application/src/workflow-control.test.ts",
     "packages/application/src/workflow-host-runtime.test.ts",
     "packages/application/src/workflow-ingest.test.ts",
+    "packages/blob-store/src/index.test.ts",
+    "packages/blob-store/src/workflow-value-store.test.ts",
     "packages/domain/src/content-fingerprint.test.ts",
     "packages/domain/src/entry-contract.test.ts",
     "packages/domain/src/index.test.ts",
@@ -1444,6 +1454,7 @@
     "packages/storage-prisma/src/story-agent-candidates.test.ts",
     "packages/storage-prisma/src/story-agent-failure-code.test.ts",
     "packages/storage-prisma/src/story-deep-read-migration.test.ts",
+    "packages/storage-prisma/src/story-deep-read-repository-publish.test.ts",
     "packages/storage-prisma/src/story-deep-read-repository.test.ts",
     "packages/storage-prisma/src/story-human-protection.test.ts",
     "packages/storage-prisma/src/story-orchestration.test.ts",
@@ -1463,10 +1474,6 @@
     "packages/storage-prisma/src/workflow-backend.test.ts",
     "packages/storage-prisma/src/workflow-host-store.property.test.ts",
     "packages/storage-prisma/src/workflow-host-store/envelope-store.test.ts",
-    "packages/blob-store/src/index.test.ts",
-    "packages/blob-store/src/workflow-value-store.test.ts",
-    "packages/agent-pi-ai/src/index.test.ts",
-    "packages/agent-pi-ai/src/invocation-v2.test.ts",
     "packages/worker-admin/src/entry-contract.test.ts",
     "packages/worker-admin/src/index.test.ts"
   ]

@@ -1,0 +1,88 @@
+# Task 44 Walkthrough：仓库目录重构
+
+> 本文件是 Task 44 的唯一 append-only 过程、决策、偏差与验证记录。任务摘要与当前门禁状态见 [`README.md`](README.md)。
+
+## 1. User Request / Topic
+
+- 维护者于 2026-11-23 批准使用 Task 编号 **44**，要求先提交方案修订（4 份文档，已提交为 `36d749f4ee`），随后启动**阶段 0 · 冻结基线**。
+- 实施基准提交：`36d749f4eef6ad077e656e4d77c111f919362534`（`master`）。
+
+## 2. 目标、范围与不在范围内
+
+- **总目标**：按 [仓库目录重构主册](../../../docs/proposals/repo-layout-restructure-v1.md)（含 D29 重写定位与 D30–D33 统一验收口径）将仓库演进为前端 MVVM + 后端模块化单体（双进程）+ 3 个共享包 + 镜像分离测试树。
+- **阶段 0 范围**：建立 Task 44；产出全仓 9 份机器可读 JSON 基线与可重放校验脚本 `baselines/verify-phase0.ts`；识别并固化 `catalog` 归属、54 张表写入所有权、12 模块无环 DAG 及 117 处事务边界，供维护者书面确认。
+- **阶段 0 不在范围内**：不移动任何源码/配置/文档文件，不修改业务代码、路由、Prisma schema 或 `package.json`，不创建分支/worktree/PR。
+
+## 3. 阶段 0 盘点结果与机器可读资产
+
+所有机器可读基线位于 `.agents/tasks/44-repo-layout-restructure/baselines/`，由 [`verify-phase0.ts`](baselines/verify-phase0.ts) 实时重放核验：
+
+| 清单文件 | 冻结内容与实测基线 | 对应后续阶段 |
+| --- | --- | --- |
+| `root-whitelist.json` | 根目录现跟踪 **36 项**（24 文件、12 目录，含 `.local/`），文件系统（不含 `.git`）**44 项**；终态跟踪白名单 **27 项**（含新建 `config/`，保留 `vitest.config.ts` 根薄转发与 `.local/`），本地忽略白名单 10 项。 | 阶段 1 / 阶段 4 |
+| `routes-snapshot.json` | 通过 Nest `MetadataScanner` 实测冻结 **8 控制器、160 条路由、0 重复**：`AppController` 137、`ConfiguredModelController` 5、`SystemConfigController` 4、`StoryDeepReadController` 4、`ModelProviderController` 4、`ModelProviderWriteController` 4、`HookController` 1（`POST /hooks/collection-plans/:token`，排除 `/api/v1` 前缀）、`ProviderModelDiscoveryController` 1；SSE 1 条（`GET /api/v1/events`）；显式 body parser 路由 11 条。 | 阶段 3b-1 / 3b-2 |
+| `prisma-table-ownership.json` | 冻结全部 **54 张 Prisma 表** + `entry_search` FTS5 虚表（归 `content`）的唯一写入模块与跨模块端口，以及 12 模块严格无环 DAG（Kahn 拓扑排序验证通过）。 | 阶段 3b-1 前确认 |
+| `backend-file-matrix.json` | 冻结 8 个后端工作区共 **206 个生产源码文件**与 **167 个测试文件**的逐文件模块/分层落点与拆分标记（含 `sources.ts`、`views.ts`、`helpers-4.ts`、`repository-port.ts`）。 | 阶段 3b-1 / 3b-2 |
+| `backend-transactions-matrix.json` | 冻结全部 **117 处 `$transaction()` 调用点**（分布于 36 个文件，0 匿名方法），标出读写表、事务外副作用（Blob/SecretStore I/O）与 **7 处跨模块事务**。 | 阶段 3b-1 前确认 |
+| `export-surfaces-and-refs.json` | 冻结 **7 组 `entry-surface.txt`/入口合同**、`@cosmos/plugin-sdk` 与 `@cosmos/api-views` 拆分边界、阶段 3c 删旧包清单（8 旧包 + 2 旧应用），以及 `scripts/`、`docker/`、`.github/`、`package.json`、Task 39 共 **46 个文件**的旧路径/旧包引用。 | 阶段 3a / 3b-1 / 3c |
+| `test-discovery-baseline.json` | 实跑 6 层测试运行器发现清单：**unit 240（1598 用例）+ property 3（4）+ e2e 7（13）+ acceptance 7（90）+ browser 31（74）+ componentLab 9（64）= 297 文件（1843 用例）**，与全仓 `git ls-files` 的 297 个测试文件 **100% 精确重合（0 孤儿、0 重复）**。 | 阶段 1–4 |
+| `frontend-baseline.json` | 冻结 `inline-copy-baseline.json` **43 键 / 700 命中**及 MVVM 目标路径、`components.json` 别名（`@/components` 99 文件、`@/lib` 37 文件、`@/hooks` 0 文件）、3 个清零目录（`app/home/` 11、`app/(shell)/home/` 1、`apps/web/src/lib/` 15）、`theme` 4 文件、`instrumentation.ts` 原地保留、以及 `code-baseline.json` 全部 6 项（其中 4 项须拆分）。 | 阶段 2 / 3b-1 |
+| `docs-migration-baseline.json` | 冻结 **23 份迁移文档**、`CONTEXT.md`（38,270 B / 402 行）4 册拆分计划、`PROJECT-STATUS/` 88 条链接（45 现已断 + 37 下移两层必改 + 6 内部，11 `parent`）、`Phase-2-UNDO` 链接与 1 `parent`、`ADR-0034` 10 条源码链接，以及全仓 451 份 Markdown 中 **513 条指向迁移路径的相对链接**。 | 阶段 1 / 4 |
+
+## 4. 关键技术发现与进 3b 前待维护者拍板项
+
+阶段 0 实测暴露了 4 处必须提前拍板的结构事实（已在 `prisma-table-ownership.json` 与 `backend-transactions-matrix.json` 中固化方案）：
+
+1. **`catalog` 建议独立为 `modules/catalog`（回应 D28 与后端合同 §3）**：
+   - 实测 `packages/application/src/catalog.ts` 仅依赖 `@cosmos/contracts` 的 `ConnectorDescriptor`（零业务模块与零表依赖），而 `system`（`SystemConfig`）读 `ModelProvider`/`ConfiguredModel` 依赖 `provider`。
+   - 若把 `catalog` 留在 `modules/system`，会导致 `sources` 与 `workflow` 经 `system` 传递耦合到 `provider`。将 `catalog` 独立为叶子模块 `modules/catalog`，12 模块可形成清晰 DAG：`catalog, provider, workflow -> system, sources, entities, organize, agent -> content -> board -> topics -> story`。
+2. **三处潜在模块环的破环方案**：
+   - `board <-> story / topics`：`board` 拥有 `SpotlightPlacement` 并提供 `SpotlightPlacementWriterPort` 供 `topics`/`story` 在事务内调用；`board` 校验/水合多态目标（`Story`/`Topic`）改走 `composition/core.ts` 注入的 `BoardTargetReaderPort`，消除反向编译依赖。
+   - `content <-> story`（原 `helpers-4.ts:74` `persistIngestItemInternal`）：`story` 位于 `content` 之上，调用 `content` 的 `EntryStoryAssignmentWriterPort`；采集入库拆成 `content.ContentIngestPort` + `story.StoryProjectionWriterPort`，由上层 ingest 编排在单一 `UnitOfWork` 事务中顺序调用。
+   - `system -> 全业务模块`（`user-data-export` 与 `storage-stats`）：通过 `composition/core.ts` 注入只读统计/导出聚合端口，不让 `system` 反向依赖业务模块。
+3. **7 处跨模块事务均走 `UnitOfWork` 单一事务提交**：
+   - `#46 helpers-4.ts:74 persistIngestItemInternal`（`content + story + workflow`）
+   - `#58 media.ts:362 setWorkflowIngestCheckpoint`（`sources + workflow`）
+   - `#72 stories.ts:30 moveEntryToStory`（`content + story`）
+   - `#74 stories.ts:223 splitStory`（`content + entities + story + topics`）
+   - `#81 story-merge.ts:36 mergeStories`（`board + content + entities + organize + story + topics`）
+   - `#82 story-user-state-migration.ts:130 migrateStoryUserState`（`board + organize`）
+   - `#85 topics.ts:166 mergeTopics`（`board + topics`）
+   - `DomainEvent` 唯一写入所有者定为 `workflow`（通过事务内 `DomainEventWriterPort` 被各业务模块复用）。
+4. **阶段 0 实测发现的 4 个细节偏差与既有基线缺陷（已纳入基线防漏）**：
+   - 根目录 `.local/` 含被跟踪文件 `.local/README.md`，因此归入终态跟踪白名单（共 27 项）。
+   - `docs/Phase-2-UNDO/history-*.md` 内部含有 `../../docs/...` 与 `../../.agents/...` 链接，阶段 1 随目录迁入 `docs/history/Phase-2-UNDO/` 时须同步增加一层 `../`（已记入 `docs-migration-baseline.json`）。
+   - 干净 checkout 若未先构建 `packages/*`，Node 侧 Playwright 与 `tsx` 读取 `packages/*/dist` 会报缺少 Task 43 新增导出；阶段 0 验证时执行了 `bun run build:packages`（仅更新 gitignored `dist/`）。
+   - **既有 `master` 基线缺陷（重要发现）**：按 `.github/workflows/ci.yml` 第 53 行实跑代码+测试体积门禁时，`packages/storage-prisma/src/story-deep-read-repository.test.ts`（Task 43 引入，35.99 KB / 约 9.2k token）已超 30 KB / 9000 token 警戒线且未登记在 `code-baseline.json`，导致当前基线在 CI Docs job 代码轨道即为红（本切片新增的 `verify-phase0.ts` 为 13.07 KB / 219 行，零违规）。建议在阶段 1 前或阶段 1 顺带先拆该测试文件，或在 3b-1 迁后端测试时拆分，由维护者拍板。
+
+## 5. 验证记录（阶段 0）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `bun run build:packages` | 通过（构建 11 个工作区包至 gitignored `dist/`，使 Node/Playwright/tsx 实测发现可执行） |
+| `bun run .agents/tasks/44-repo-layout-restructure/baselines/verify-phase0.ts` | **PASS**：12 项基线零差异通过（`rootTrackedEntries: 36`、`controllers: 8`、`routes: 160`、`prismaModels: 54`、`moduleDagNodes: 12`、`backendProdFiles: 206`、`transactionSites: 117`、`entrySurfaces: 7`、`trackedTestFiles: 297`、`inlineCopyKeys: 43`、`movingDocs: 23`、`adr0034SourceLinks: 10`） |
+| `bun run docs:check` | **PASS**（`failures: []`，检查 1393 个文件，Task 44 新增文档与 `.agents/tasks/README.md` 锚点及空白检查均通过） |
+| `python scripts/size-governance.py -c docs --check --baseline docs/doc-governance/docs-baseline.json --fail-on-new` | **PASS**（含既有 `CONTEXT.md` warning；扫描 461 个文件，Task 44 新增 Markdown 全在健康区） |
+| `python scripts/size-governance.py -c code tests --check --baseline docs/doc-governance/code-baseline.json --fail-on-new --warn-lines 800 --fail-lines 800 --entry-warn-lines 300 --entry-fail-lines 300` | **FAIL（既有基线 1 项违规，非本切片引入）**：扫描 791 个文件，`verify-phase0.ts` 零违规；既有 `packages/storage-prisma/src/story-deep-read-repository.test.ts`（35.99 KB / ~9.2k token）超警戒线未登记 |
+| `git diff --check` | **PASS**（零空白或格式错误） |
+
+- **未运行项**：阶段 0 未改动业务代码，未运行 `typecheck` / `test` / `test:e2e` / `test:browser` / `test:acceptance` / `test:docker`。
+
+## 6. 文档影响结论（阶段 0）
+
+- **需更新（已在本切片更新）**：新建 `.agents/tasks/44-repo-layout-restructure/{README.md,walkthrough.md,baselines/*}` 并在 `.agents/tasks/README.md` 登记 Task 44。
+- **无需更新**：稳定权威文档（`docs/architecture/`、`docs/adr/`、`docs/spec/`、`docs/testing/`、`AGENTS.md`）按主册 §9 在对应实施阶段更新，阶段 0 不触碰。
+
+## 7. 维护者确认记录（2026-11-23）
+
+维护者于 2026-11-23 书面确认以下事项：
+
+1. 提交阶段 0 基线产物。
+2. 按选项 A 先拆分既有超警戒线的 `packages/storage-prisma/src/story-deep-read-repository.test.ts`，使 CI `Docs` job 代码轨道在阶段 1 前恢复全绿。
+3. 批准新建独立分支与 `.worktree/task44-stage1-root-docs` 推进**阶段 1 · 根目录与文档**。
+4. **进 3b 前后端结构确认通过**：同意 `modules/catalog` 独立为叶子模块、54 表唯一写入所有权、3 处破环设计（`BoardTargetReaderPort`、`ContentIngestPort`+`StoryProjectionWriterPort`、`UserDataExportReaderPort`/`StorageStatsReaderPort`）以及 7 处跨模块事务统一走 `UnitOfWork`。
+
+## 8. Follow-ups
+
+1. 完成选项 A 拆分并提交至 `master`。
+2. 在 `.worktree/task44-stage1-root-docs` 中交付阶段 1 并跑通全部阶段 1 门禁。

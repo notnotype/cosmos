@@ -1,0 +1,2323 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "summary": {
+    "totalTransactionSites": 117,
+    "filesWithTransactions": 36,
+    "crossModuleTransactionSites": 7,
+    "rawSqlTransactionSites": 1
+  },
+  "transactions": [
+    {
+      "id": 1,
+      "file": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "line": 25,
+      "enclosingFn": "register",
+      "owningModule": "provider",
+      "tablesRead": [
+        "ModelConfigurationOperation",
+        "ModelProvider"
+      ],
+      "tablesWritten": [
+        "ModelConfigurationOperation",
+        "ModelProvider"
+      ],
+      "writtenTableOwners": [
+        "provider"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 2,
+      "file": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "line": 64,
+      "enclosingFn": "publish",
+      "owningModule": "provider",
+      "tablesRead": [],
+      "tablesWritten": [
+        "ModelConfigurationOperation",
+        "ModelProvider"
+      ],
+      "writtenTableOwners": [
+        "provider"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 3,
+      "file": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "line": 84,
+      "enclosingFn": "recover",
+      "owningModule": "provider",
+      "tablesRead": [
+        "ModelConfigurationOperation"
+      ],
+      "tablesWritten": [
+        "ModelConfigurationOperation"
+      ],
+      "writtenTableOwners": [
+        "provider"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 4,
+      "file": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "line": 96,
+      "enclosingFn": "canDelete",
+      "owningModule": "provider",
+      "tablesRead": [
+        "ModelProvider"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 5,
+      "file": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "line": 110,
+      "enclosingFn": "cleanupPending",
+      "owningModule": "provider",
+      "tablesRead": [],
+      "tablesWritten": [
+        "ModelConfigurationOperation"
+      ],
+      "writtenTableOwners": [
+        "provider"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 6,
+      "file": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "line": 119,
+      "enclosingFn": "settle",
+      "owningModule": "provider",
+      "tablesRead": [],
+      "tablesWritten": [
+        "ModelConfigurationOperation",
+        "ModelProvider"
+      ],
+      "writtenTableOwners": [
+        "provider"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 7,
+      "file": "packages/storage-prisma/src/model-provider-removal-repository.ts",
+      "line": 38,
+      "enclosingFn": "remove",
+      "owningModule": "provider",
+      "tablesRead": [
+        "ConfiguredModel",
+        "ModelProvider"
+      ],
+      "tablesWritten": [
+        "ConfiguredModel",
+        "ModelProvider"
+      ],
+      "writtenTableOwners": [
+        "provider"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "SecretStore file write/cleanup outside tx (compensating/idempotent)"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 8,
+      "file": "packages/storage-prisma/src/repository/annotations.ts",
+      "line": 26,
+      "enclosingFn": "createAnnotation",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Annotation"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 9,
+      "file": "packages/storage-prisma/src/repository/annotations.ts",
+      "line": 67,
+      "enclosingFn": "updateAnnotation",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Annotation"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 10,
+      "file": "packages/storage-prisma/src/repository/annotations.ts",
+      "line": 100,
+      "enclosingFn": "deleteAnnotation",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Annotation"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 11,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 13,
+      "enclosingFn": "createSection",
+      "owningModule": "board",
+      "tablesRead": [
+        "Board",
+        "BoardSection"
+      ],
+      "tablesWritten": [
+        "BoardSection"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 12,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 48,
+      "enclosingFn": "updateSection",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardSection"
+      ],
+      "tablesWritten": [
+        "BoardSection"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 13,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 100,
+      "enclosingFn": "deleteSection",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardSection"
+      ],
+      "tablesWritten": [
+        "BoardSection"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 14,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 125,
+      "enclosingFn": "createBlock",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardBlock",
+        "BoardSection"
+      ],
+      "tablesWritten": [
+        "BoardBlock"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 15,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 169,
+      "enclosingFn": "updateBlockConfig",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardBlock"
+      ],
+      "tablesWritten": [
+        "BoardBlock"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 16,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 197,
+      "enclosingFn": "setBlockVisibility",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardBlock"
+      ],
+      "tablesWritten": [
+        "BoardBlock"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 17,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 222,
+      "enclosingFn": "duplicateBlock",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardBlock"
+      ],
+      "tablesWritten": [
+        "BoardBlock"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 18,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 265,
+      "enclosingFn": "deleteBlock",
+      "owningModule": "board",
+      "tablesRead": [
+        "BoardBlock"
+      ],
+      "tablesWritten": [
+        "BoardBlock"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 19,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 336,
+      "enclosingFn": "createSpotlightPlacement",
+      "owningModule": "board",
+      "tablesRead": [
+        "Board",
+        "SpotlightPlacement"
+      ],
+      "tablesWritten": [
+        "SpotlightPlacement"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 20,
+      "file": "packages/storage-prisma/src/repository/board-content.ts",
+      "line": 388,
+      "enclosingFn": "deleteSpotlightPlacement",
+      "owningModule": "board",
+      "tablesRead": [
+        "SpotlightPlacement"
+      ],
+      "tablesWritten": [
+        "SpotlightPlacement"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 21,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 14,
+      "enclosingFn": "createCollection",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Collection"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 22,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 50,
+      "enclosingFn": "updateCollection",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Collection"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 23,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 77,
+      "enclosingFn": "deleteCollection",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Collection"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 24,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 137,
+      "enclosingFn": "addCollectionItem",
+      "owningModule": "organize",
+      "tablesRead": [
+        "CollectionItem"
+      ],
+      "tablesWritten": [
+        "CollectionItem"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 25,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 183,
+      "enclosingFn": "removeCollectionItem",
+      "owningModule": "organize",
+      "tablesRead": [
+        "CollectionItem"
+      ],
+      "tablesWritten": [
+        "CollectionItem"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 26,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 214,
+      "enclosingFn": "setFavorite",
+      "owningModule": "organize",
+      "tablesRead": [
+        "Favorite"
+      ],
+      "tablesWritten": [
+        "Favorite"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 27,
+      "file": "packages/storage-prisma/src/repository/collections.ts",
+      "line": 250,
+      "enclosingFn": "unsetFavorite",
+      "owningModule": "organize",
+      "tablesRead": [
+        "Favorite"
+      ],
+      "tablesWritten": [
+        "Favorite"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 28,
+      "file": "packages/storage-prisma/src/repository/connector-state-export.ts",
+      "line": 133,
+      "enclosingFn": "importConnectorState",
+      "owningModule": "sources",
+      "tablesRead": [
+        "ConnectorState"
+      ],
+      "tablesWritten": [
+        "ConnectorState"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 29,
+      "file": "packages/storage-prisma/src/repository/content-commands.ts",
+      "line": 9,
+      "enclosingFn": "readSelection",
+      "owningModule": "content",
+      "tablesRead": [
+        "ContentRepresentation",
+        "EntryRevision"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 30,
+      "file": "packages/storage-prisma/src/repository/content-commands.ts",
+      "line": 31,
+      "enclosingFn": "commitSelection",
+      "owningModule": "content",
+      "tablesRead": [
+        "ContentRepresentation"
+      ],
+      "tablesWritten": [
+        "EntryRevision"
+      ],
+      "writtenTableOwners": [
+        "content"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 31,
+      "file": "packages/storage-prisma/src/repository/content-query.ts",
+      "line": 23,
+      "enclosingFn": "readContentSource",
+      "owningModule": "content",
+      "tablesRead": [
+        "ContentRepresentation",
+        "EntryRevision"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 32,
+      "file": "packages/storage-prisma/src/repository/content-rebuild.ts",
+      "line": 36,
+      "enclosingFn": "commitRebuild",
+      "owningModule": "content",
+      "tablesRead": [
+        "ContentRepresentation",
+        "EntryRevision"
+      ],
+      "tablesWritten": [
+        "ContentRepresentation"
+      ],
+      "writtenTableOwners": [
+        "content"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "Blob read outside/before SQLite tx"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 33,
+      "file": "packages/storage-prisma/src/repository/entities.ts",
+      "line": 23,
+      "enclosingFn": "createEntity",
+      "owningModule": "entities",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Entity",
+        "EntityAlias",
+        "EntityRevision"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 34,
+      "file": "packages/storage-prisma/src/repository/entities.ts",
+      "line": 88,
+      "enclosingFn": "updateEntity",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntityRevision"
+      ],
+      "tablesWritten": [
+        "Entity",
+        "EntityRevision"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 35,
+      "file": "packages/storage-prisma/src/repository/entities.ts",
+      "line": 140,
+      "enclosingFn": "addEntityAlias",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntityAlias"
+      ],
+      "tablesWritten": [
+        "EntityAlias"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 36,
+      "file": "packages/storage-prisma/src/repository/entities.ts",
+      "line": 179,
+      "enclosingFn": "removeEntityAlias",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntityAlias"
+      ],
+      "tablesWritten": [
+        "EntityAlias"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 37,
+      "file": "packages/storage-prisma/src/repository/entity-links.ts",
+      "line": 29,
+      "enclosingFn": "linkStoryEntity",
+      "owningModule": "entities",
+      "tablesRead": [
+        "StoryEntity"
+      ],
+      "tablesWritten": [
+        "StoryEntity"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 38,
+      "file": "packages/storage-prisma/src/repository/entity-links.ts",
+      "line": 89,
+      "enclosingFn": "unlinkStoryEntity",
+      "owningModule": "entities",
+      "tablesRead": [
+        "StoryEntity"
+      ],
+      "tablesWritten": [
+        "StoryEntity"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 39,
+      "file": "packages/storage-prisma/src/repository/entity-links.ts",
+      "line": 150,
+      "enclosingFn": "linkEntryStory",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntryStoryLink"
+      ],
+      "tablesWritten": [
+        "EntryStoryLink"
+      ],
+      "writtenTableOwners": [
+        "story"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 40,
+      "file": "packages/storage-prisma/src/repository/entity-links.ts",
+      "line": 235,
+      "enclosingFn": "unlinkEntryStory",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntryStoryLink"
+      ],
+      "tablesWritten": [
+        "EntryStoryLink"
+      ],
+      "writtenTableOwners": [
+        "story"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 41,
+      "file": "packages/storage-prisma/src/repository/entity-links.ts",
+      "line": 292,
+      "enclosingFn": "createEntityRelation",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntityRelation"
+      ],
+      "tablesWritten": [
+        "EntityRelation"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 42,
+      "file": "packages/storage-prisma/src/repository/entity-links.ts",
+      "line": 352,
+      "enclosingFn": "removeEntityRelation",
+      "owningModule": "entities",
+      "tablesRead": [
+        "EntityRelation"
+      ],
+      "tablesWritten": [
+        "EntityRelation"
+      ],
+      "writtenTableOwners": [
+        "entities"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 43,
+      "file": "packages/storage-prisma/src/repository/entry-relations.ts",
+      "line": 21,
+      "enclosingFn": "linkEntryRelation",
+      "owningModule": "content",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 44,
+      "file": "packages/storage-prisma/src/repository/entry-relations.ts",
+      "line": 37,
+      "enclosingFn": "unlinkEntryRelation",
+      "owningModule": "content",
+      "tablesRead": [
+        "EntryRelation"
+      ],
+      "tablesWritten": [
+        "EntryRelation"
+      ],
+      "writtenTableOwners": [
+        "content"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 45,
+      "file": "packages/storage-prisma/src/repository/helpers-3.ts",
+      "line": 182,
+      "enclosingFn": "moveBlock",
+      "owningModule": "board (ensureDefaultBoard)",
+      "tablesRead": [
+        "BoardBlock",
+        "BoardSection"
+      ],
+      "tablesWritten": [
+        "BoardBlock"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 46,
+      "file": "packages/storage-prisma/src/repository/helpers-4.ts",
+      "line": 74,
+      "enclosingFn": "persistIngestItemInternal",
+      "owningModule": "ingest-orchestration (content + story + workflow)",
+      "tablesRead": [
+        "Entry",
+        "Observation",
+        "Story",
+        "StoryRevision"
+      ],
+      "tablesWritten": [
+        "Asset",
+        "DomainEvent",
+        "Entry",
+        "EntryRevision",
+        "Observation",
+        "Run",
+        "Story",
+        "StoryRevision"
+      ],
+      "writtenTableOwners": [
+        "content",
+        "story",
+        "workflow"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": true,
+      "outOfTxSideEffects": [
+        "Blob filesystem I/O stays outside SQLite tx"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 47,
+      "file": "packages/storage-prisma/src/repository/job-claims.ts",
+      "line": 51,
+      "enclosingFn": "claimNextJob",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job"
+      ],
+      "tablesWritten": [
+        "Job",
+        "Run"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 48,
+      "file": "packages/storage-prisma/src/repository/job-claims.ts",
+      "line": 220,
+      "enclosingFn": "completeJob",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job"
+      ],
+      "tablesWritten": [
+        "Job"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 49,
+      "file": "packages/storage-prisma/src/repository/job-claims.ts",
+      "line": 282,
+      "enclosingFn": "resetRunForRetry",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Run",
+        "Step"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 50,
+      "file": "packages/storage-prisma/src/repository/labels.ts",
+      "line": 10,
+      "enclosingFn": "createLabel",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Label"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 51,
+      "file": "packages/storage-prisma/src/repository/labels.ts",
+      "line": 50,
+      "enclosingFn": "updateLabel",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Label"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 52,
+      "file": "packages/storage-prisma/src/repository/labels.ts",
+      "line": 111,
+      "enclosingFn": "deleteLabel",
+      "owningModule": "organize",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Label"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 53,
+      "file": "packages/storage-prisma/src/repository/labels.ts",
+      "line": 135,
+      "enclosingFn": "attachLabel",
+      "owningModule": "organize",
+      "tablesRead": [
+        "LabelAssignment"
+      ],
+      "tablesWritten": [
+        "LabelAssignment"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 54,
+      "file": "packages/storage-prisma/src/repository/labels.ts",
+      "line": 182,
+      "enclosingFn": "detachLabel",
+      "owningModule": "organize",
+      "tablesRead": [
+        "LabelAssignment"
+      ],
+      "tablesWritten": [
+        "LabelAssignment"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 55,
+      "file": "packages/storage-prisma/src/repository/media.ts",
+      "line": 135,
+      "enclosingFn": "applyMediaRetryOutcome",
+      "owningModule": "content",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Asset"
+      ],
+      "writtenTableOwners": [
+        "content"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "Blob filesystem I/O stays outside SQLite tx"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 56,
+      "file": "packages/storage-prisma/src/repository/media.ts",
+      "line": 200,
+      "enclosingFn": "runMediaCleanup",
+      "owningModule": "content",
+      "tablesRead": [
+        "Asset"
+      ],
+      "tablesWritten": [
+        "Asset"
+      ],
+      "writtenTableOwners": [
+        "content"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "Blob filesystem I/O stays outside SQLite tx"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 57,
+      "file": "packages/storage-prisma/src/repository/media.ts",
+      "line": 272,
+      "enclosingFn": "runMediaCleanup",
+      "owningModule": "content",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "Blob filesystem I/O stays outside SQLite tx"
+      ],
+      "uowRequired": false
+    },
+    {
+      "id": 58,
+      "file": "packages/storage-prisma/src/repository/media.ts",
+      "line": 362,
+      "enclosingFn": "setWorkflowIngestCheckpoint",
+      "owningModule": "content",
+      "tablesRead": [
+        "Checkpoint",
+        "DomainEvent"
+      ],
+      "tablesWritten": [
+        "Checkpoint",
+        "DomainEvent"
+      ],
+      "writtenTableOwners": [
+        "sources",
+        "workflow"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "Blob filesystem I/O stays outside SQLite tx"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 59,
+      "file": "packages/storage-prisma/src/repository/media.ts",
+      "line": 486,
+      "enclosingFn": "completeRun",
+      "owningModule": "content",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Job",
+        "Run",
+        "Step"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [
+        "Blob filesystem I/O stays outside SQLite tx"
+      ],
+      "uowRequired": true
+    },
+    {
+      "id": 60,
+      "file": "packages/storage-prisma/src/repository/runs.ts",
+      "line": 17,
+      "enclosingFn": "createRun",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Job",
+        "Run",
+        "Step"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 61,
+      "file": "packages/storage-prisma/src/repository/runs.ts",
+      "line": 75,
+      "enclosingFn": "createQueuedRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job"
+      ],
+      "tablesWritten": [
+        "Job",
+        "Run",
+        "Step"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 62,
+      "file": "packages/storage-prisma/src/repository/runs.ts",
+      "line": 136,
+      "enclosingFn": "createProbeJob",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job"
+      ],
+      "tablesWritten": [
+        "Job"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 63,
+      "file": "packages/storage-prisma/src/repository/runs.ts",
+      "line": 182,
+      "enclosingFn": "createConfigProbeJob",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job"
+      ],
+      "tablesWritten": [
+        "Job"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 64,
+      "file": "packages/storage-prisma/src/repository/runs.ts",
+      "line": 231,
+      "enclosingFn": "createConnectionProbeJob",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job"
+      ],
+      "tablesWritten": [
+        "Job"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 65,
+      "file": "packages/storage-prisma/src/repository/runs.ts",
+      "line": 275,
+      "enclosingFn": "startRun",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Run",
+        "Step"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 66,
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "line": 18,
+      "enclosingFn": "createSource",
+      "owningModule": "sources",
+      "tablesRead": [],
+      "tablesWritten": [
+        "CollectionPlan",
+        "SourceInstance",
+        "TriggerBinding"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 67,
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "line": 194,
+      "enclosingFn": "updateCollectionPlan",
+      "owningModule": "sources",
+      "tablesRead": [],
+      "tablesWritten": [
+        "CollectionPlan",
+        "TriggerBinding"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 68,
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "line": 356,
+      "enclosingFn": "createConnection",
+      "owningModule": "sources",
+      "tablesRead": [],
+      "tablesWritten": [
+        "ConnectionInstance"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 69,
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "line": 388,
+      "enclosingFn": "updateConnection",
+      "owningModule": "sources",
+      "tablesRead": [
+        "ConnectionInstance"
+      ],
+      "tablesWritten": [
+        "ConnectionInstance"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 70,
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "line": 459,
+      "enclosingFn": "deleteConnection",
+      "owningModule": "sources",
+      "tablesRead": [],
+      "tablesWritten": [
+        "ConnectionInstance",
+        "SourceInstance"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 71,
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "line": 504,
+      "enclosingFn": "deleteSource",
+      "owningModule": "sources",
+      "tablesRead": [],
+      "tablesWritten": [
+        "CollectionPlan",
+        "SourceInstance",
+        "TriggerBinding"
+      ],
+      "writtenTableOwners": [
+        "sources"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 72,
+      "file": "packages/storage-prisma/src/repository/stories.ts",
+      "line": 30,
+      "enclosingFn": "moveEntryToStory",
+      "owningModule": "story",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Entry",
+        "EntryStoryLink"
+      ],
+      "writtenTableOwners": [
+        "content",
+        "story"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 73,
+      "file": "packages/storage-prisma/src/repository/stories.ts",
+      "line": 90,
+      "enclosingFn": "updateStoryRevision",
+      "owningModule": "story",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 74,
+      "file": "packages/storage-prisma/src/repository/stories.ts",
+      "line": 223,
+      "enclosingFn": "splitStory",
+      "owningModule": "story",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Entry",
+        "EntryStoryLink",
+        "Story",
+        "StoryEntity",
+        "StoryReplacement",
+        "StoryRevision",
+        "TopicMembership"
+      ],
+      "writtenTableOwners": [
+        "content",
+        "entities",
+        "story",
+        "topics"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 75,
+      "file": "packages/storage-prisma/src/repository/story-agent-candidates.ts",
+      "line": 40,
+      "enclosingFn": "persist",
+      "owningModule": "story",
+      "tablesRead": [
+        "ContentRepresentation",
+        "StoryAgentCandidate",
+        "StoryRevision"
+      ],
+      "tablesWritten": [
+        "StoryAgentCandidate"
+      ],
+      "writtenTableOwners": [
+        "story"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 76,
+      "file": "packages/storage-prisma/src/repository/story-agent-candidates.ts",
+      "line": 74,
+      "enclosingFn": "list",
+      "owningModule": "story",
+      "tablesRead": [
+        "StoryAgentCandidate"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 77,
+      "file": "packages/storage-prisma/src/repository/story-agent-candidates.ts",
+      "line": 91,
+      "enclosingFn": "decide",
+      "owningModule": "story",
+      "tablesRead": [
+        "Story",
+        "StoryAgentCandidate"
+      ],
+      "tablesWritten": [
+        "StoryAgentCandidate"
+      ],
+      "writtenTableOwners": [
+        "story"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 78,
+      "file": "packages/storage-prisma/src/repository/story-deep-read.ts",
+      "line": 131,
+      "enclosingFn": "enqueueStoryDeepRead",
+      "owningModule": "story",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 79,
+      "file": "packages/storage-prisma/src/repository/story-deep-read.ts",
+      "line": 188,
+      "enclosingFn": "publishStoryDeepReadRevision",
+      "owningModule": "story",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 80,
+      "file": "packages/storage-prisma/src/repository/story-deep-read.ts",
+      "line": 291,
+      "enclosingFn": "getStoryDeepReadArtifact",
+      "owningModule": "story",
+      "tablesRead": [
+        "Artifact",
+        "ArtifactRevision",
+        "Story"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 81,
+      "file": "packages/storage-prisma/src/repository/story-merge.ts",
+      "line": 36,
+      "enclosingFn": "mergeStories",
+      "owningModule": "story",
+      "tablesRead": [
+        "Annotation",
+        "CollectionItem",
+        "EntryStoryLink",
+        "Favorite",
+        "LabelAssignment",
+        "SpotlightPlacement",
+        "StoryEntity",
+        "TopicMembership"
+      ],
+      "tablesWritten": [
+        "Annotation",
+        "CollectionItem",
+        "Entry",
+        "EntryStoryLink",
+        "Favorite",
+        "LabelAssignment",
+        "SpotlightPlacement",
+        "StoryAlias",
+        "StoryEntity",
+        "TopicMembership"
+      ],
+      "writtenTableOwners": [
+        "board",
+        "content",
+        "entities",
+        "organize",
+        "story",
+        "topics"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 82,
+      "file": "packages/storage-prisma/src/repository/story-user-state-migration.ts",
+      "line": 130,
+      "enclosingFn": "migrateStoryUserState",
+      "owningModule": "story",
+      "tablesRead": [
+        "CollectionItem",
+        "Favorite",
+        "LabelAssignment",
+        "SpotlightPlacement"
+      ],
+      "tablesWritten": [
+        "Annotation",
+        "CollectionItem",
+        "Favorite",
+        "LabelAssignment",
+        "SpotlightPlacement"
+      ],
+      "writtenTableOwners": [
+        "board",
+        "organize"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 83,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 28,
+      "enclosingFn": "createTopic",
+      "owningModule": "topics",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Topic",
+        "TopicMembership",
+        "TopicRevision"
+      ],
+      "writtenTableOwners": [
+        "topics"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 84,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 105,
+      "enclosingFn": "updateTopic",
+      "owningModule": "topics",
+      "tablesRead": [
+        "TopicRevision"
+      ],
+      "tablesWritten": [
+        "Topic",
+        "TopicRevision"
+      ],
+      "writtenTableOwners": [
+        "topics"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 85,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 166,
+      "enclosingFn": "mergeTopics",
+      "owningModule": "topics",
+      "tablesRead": [
+        "SpotlightPlacement",
+        "TopicMembership"
+      ],
+      "tablesWritten": [
+        "SpotlightPlacement",
+        "TopicAlias",
+        "TopicMembership"
+      ],
+      "writtenTableOwners": [
+        "board",
+        "topics"
+      ],
+      "isCrossModuleTx": true,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 86,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 306,
+      "enclosingFn": "addTopicMember",
+      "owningModule": "topics",
+      "tablesRead": [],
+      "tablesWritten": [
+        "TopicMembership"
+      ],
+      "writtenTableOwners": [
+        "topics"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 87,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 380,
+      "enclosingFn": "updateTopicMemberRole",
+      "owningModule": "topics",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 88,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 431,
+      "enclosingFn": "removeTopicMember",
+      "owningModule": "topics",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 89,
+      "file": "packages/storage-prisma/src/repository/topics.ts",
+      "line": 482,
+      "enclosingFn": "restoreTopicMember",
+      "owningModule": "topics",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 90,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 19,
+      "enclosingFn": "createSavedView",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [],
+      "tablesWritten": [
+        "SavedView"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 91,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 52,
+      "enclosingFn": "updateSavedView",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [],
+      "tablesWritten": [
+        "SavedView"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 92,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 76,
+      "enclosingFn": "deleteSavedView",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [],
+      "tablesWritten": [
+        "SavedView"
+      ],
+      "writtenTableOwners": [
+        "organize"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 93,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 125,
+      "enclosingFn": "createBoard",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Board"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 94,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 150,
+      "enclosingFn": "updateBoard",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [
+        "Board"
+      ],
+      "tablesWritten": [
+        "Board"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 95,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 178,
+      "enclosingFn": "deleteBoard",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [
+        "Board"
+      ],
+      "tablesWritten": [
+        "Board"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 96,
+      "file": "packages/storage-prisma/src/repository/views.ts",
+      "line": 206,
+      "enclosingFn": "ensureDefaultBoard",
+      "owningModule": "board/organize (split: SavedView->organize, Board->board)",
+      "tablesRead": [],
+      "tablesWritten": [
+        "Board",
+        "BoardBlock",
+        "BoardSection"
+      ],
+      "writtenTableOwners": [
+        "board"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 97,
+      "file": "packages/storage-prisma/src/system-config.ts",
+      "line": 72,
+      "enclosingFn": "updateConfig",
+      "owningModule": "system",
+      "tablesRead": [],
+      "tablesWritten": [
+        "SystemConfig"
+      ],
+      "writtenTableOwners": [
+        "system"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 98,
+      "file": "packages/storage-prisma/src/system-config.ts",
+      "line": 95,
+      "enclosingFn": "setDefaultModelWithValidation",
+      "owningModule": "system",
+      "tablesRead": [],
+      "tablesWritten": [
+        "SystemConfig"
+      ],
+      "writtenTableOwners": [
+        "system"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 99,
+      "file": "packages/storage-prisma/src/workflow-backend.ts",
+      "line": 51,
+      "enclosingFn": "createRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 100,
+      "file": "packages/storage-prisma/src/workflow-backend.ts",
+      "line": 75,
+      "enclosingFn": "createRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 101,
+      "file": "packages/storage-prisma/src/workflow-backend.ts",
+      "line": 120,
+      "enclosingFn": "createRunWithLease",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 102,
+      "file": "packages/storage-prisma/src/workflow-backend.ts",
+      "line": 188,
+      "enclosingFn": "saveRunWithLease",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 103,
+      "file": "packages/storage-prisma/src/workflow-backend.ts",
+      "line": 253,
+      "enclosingFn": "saveRun",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 104,
+      "file": "packages/storage-prisma/src/workflow-event-sink.ts",
+      "line": 25,
+      "enclosingFn": "emitWithLease",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 105,
+      "file": "packages/storage-prisma/src/workflow-host-store/activity-claim.ts",
+      "line": 29,
+      "enclosingFn": "claimActivityJob",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job",
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "Job",
+        "WorkflowCompletion"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 106,
+      "file": "packages/storage-prisma/src/workflow-host-store/activity-claim.ts",
+      "line": 326,
+      "enclosingFn": "releaseActivityJob",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 107,
+      "file": "packages/storage-prisma/src/workflow-host-store/activity-completion.ts",
+      "line": 25,
+      "enclosingFn": "completeActivity",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job",
+        "WorkflowCompletion",
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "Job",
+        "WorkflowCompletion"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": true
+    },
+    {
+      "id": 108,
+      "file": "packages/storage-prisma/src/workflow-host-store/activity-execution.ts",
+      "line": 41,
+      "enclosingFn": "startAction",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job",
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "Job"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 109,
+      "file": "packages/storage-prisma/src/workflow-host-store/activity-execution.ts",
+      "line": 124,
+      "enclosingFn": "consumeActivityDispatch",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "Job",
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "Job"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 110,
+      "file": "packages/storage-prisma/src/workflow-host-store/completion-delivery-store.ts",
+      "line": 38,
+      "enclosingFn": "claimWorkflowCompletion",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowCompletion"
+      ],
+      "tablesWritten": [
+        "WorkflowCompletion"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 111,
+      "file": "packages/storage-prisma/src/workflow-host-store/completion-delivery-store.ts",
+      "line": 109,
+      "enclosingFn": "deliverWorkflowCompletion",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowCompletion",
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "WorkflowCompletion"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 112,
+      "file": "packages/storage-prisma/src/workflow-host-store/completion-delivery-store.ts",
+      "line": 161,
+      "enclosingFn": "requeueWorkflowCompletion",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowCompletion"
+      ],
+      "tablesWritten": [
+        "WorkflowCompletion"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 113,
+      "file": "packages/storage-prisma/src/workflow-host-store/envelope-store.ts",
+      "line": 63,
+      "enclosingFn": "createWorkflowEnvelope",
+      "owningModule": "workflow",
+      "tablesRead": [],
+      "tablesWritten": [],
+      "writtenTableOwners": [],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 114,
+      "file": "packages/storage-prisma/src/workflow-host-store/run-lease-store.ts",
+      "line": 21,
+      "enclosingFn": "claimRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 115,
+      "file": "packages/storage-prisma/src/workflow-host-store/run-lifecycle-store.ts",
+      "line": 15,
+      "enclosingFn": "failWorkflowRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 116,
+      "file": "packages/storage-prisma/src/workflow-host-store/run-lifecycle-store.ts",
+      "line": 49,
+      "enclosingFn": "cancelWorkflowRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    },
+    {
+      "id": 117,
+      "file": "packages/storage-prisma/src/workflow-host-store/run-lifecycle-store.ts",
+      "line": 90,
+      "enclosingFn": "recoverWorkflowRun",
+      "owningModule": "workflow",
+      "tablesRead": [
+        "WorkflowRun"
+      ],
+      "tablesWritten": [
+        "WorkflowRun"
+      ],
+      "writtenTableOwners": [
+        "workflow"
+      ],
+      "isCrossModuleTx": false,
+      "usesRawSql": false,
+      "outOfTxSideEffects": [],
+      "uowRequired": false
+    }
+  ]
+}

@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "summary": {
+    "currentTrackedTotal": 36,
+    "currentTrackedFiles": 24,
+    "currentTrackedDirs": 12,
+    "currentFilesystemExclGit": 45,
+    "targetTrackedWhitelistCount": 27
+  },
+  "targetTrackedWhitelist": [
+    ".agents/",
+    ".dockerignore",
+    ".docs-size-exemptions.yml",
+    ".editorconfig",
+    ".env.example",
+    ".gitattributes",
+    ".github/",
+    ".gitignore",
+    ".local/",
+    "AGENTS.md",
+    "CONTRIBUTING.en.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.md",
+    "apps/",
+    "bun.lock",
+    "bunfig.toml",
+    "config/",
+    "docker/",
+    "docs/",
+    "package.json",
+    "packages/",
+    "plugins/",
+    "scripts/",
+    "tsconfig.base.json",
+    "tsconfig.node.json",
+    "vitest.config.ts"
+  ],
+  "targetLocalIgnoredWhitelist": [
+    ".agent/",
+    ".archify/",
+    ".cosmos/",
+    ".superpowers/",
+    ".worktree/",
+    ".worktrees/",
+    "coverage/",
+    "node_modules/",
+    "playwright-report/",
+    "test-results/"
+  ],
+  "currentEntries": [
+    {
+      "name": ".agent/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": ".agent/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": ".agents/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": ".agents/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".archify/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": ".archify/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": ".cosmos/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": ".cosmos/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": ".dockerignore",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": ".dockerignore",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".docs-size-exemptions.yml",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": ".docs-size-exemptions.yml",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".editorconfig",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": ".editorconfig",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".env.example",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": ".env.example",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".gitattributes",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": ".gitattributes",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".github/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": ".github/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".gitignore",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": ".gitignore",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".local/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": ".local/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": ".superpowers/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": ".superpowers/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": ".worktree/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": ".worktree/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": "AGENTS.md",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "AGENTS.md",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "apps/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "apps/ (仅 web, backend)",
+      "stage": "3b-1/3c",
+      "action": "keep"
+    },
+    {
+      "name": "bun.lock",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "bun.lock",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "bunfig.toml",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "bunfig.toml",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "CONTEXT.md",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "docs/workbench/*",
+      "stage": "1",
+      "action": "split"
+    },
+    {
+      "name": "CONTRIBUTING.en.md",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "CONTRIBUTING.en.md",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "CONTRIBUTING.md",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "CONTRIBUTING.md",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "coverage/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": "coverage/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": "docker/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "docker/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "docs/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "docs/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "e2e/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "apps/web/test/{browser,lab,support}/ + apps/backend/test/e2e/",
+      "stage": "2/3b-1",
+      "action": "move"
+    },
+    {
+      "name": "fixtures/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "apps/backend/test/fixtures/rss/",
+      "stage": "3b-1",
+      "action": "move"
+    },
+    {
+      "name": "LICENSE",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "LICENSE",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "node_modules/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": "node_modules/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": "package.json",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "package.json",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "packages/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "packages/ (仅 api-views, plugin-sdk, logging)",
+      "stage": "3a/3c",
+      "action": "keep"
+    },
+    {
+      "name": "playwright-report/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": "playwright-report/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": "playwright.component-lab.config.ts",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "config/playwright.component-lab.config.ts",
+      "stage": "1",
+      "action": "move"
+    },
+    {
+      "name": "playwright.config.ts",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "config/playwright.config.ts",
+      "stage": "1",
+      "action": "move"
+    },
+    {
+      "name": "plugins/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "plugins/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "PROJECT-STATUS.md",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "docs/status/README.md",
+      "stage": "1",
+      "action": "move"
+    },
+    {
+      "name": "PROJECT-STATUS/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "docs/status/history/",
+      "stage": "1",
+      "action": "move"
+    },
+    {
+      "name": "README.md",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "README.md",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "scripts/",
+      "kind": "dir",
+      "tracked": true,
+      "ignored": false,
+      "target": "scripts/",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "test-results/",
+      "kind": "dir",
+      "tracked": false,
+      "ignored": true,
+      "target": "test-results/",
+      "stage": "local-ignored",
+      "action": "keep-ignored"
+    },
+    {
+      "name": "tsconfig.base.json",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "tsconfig.base.json",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "tsconfig.node.json",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "tsconfig.node.json",
+      "stage": "keep",
+      "action": "keep"
+    },
+    {
+      "name": "vitest.acceptance.config.ts",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "config/vitest.acceptance.config.ts",
+      "stage": "1",
+      "action": "move"
+    },
+    {
+      "name": "vitest.config.ts",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "vitest.config.ts (根薄转发) + config/vitest.config.ts",
+      "stage": "1",
+      "action": "keep"
+    },
+    {
+      "name": "vitest.e2e.config.ts",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "config/vitest.e2e.config.ts",
+      "stage": "1",
+      "action": "move"
+    },
+    {
+      "name": "vitest.property.config.ts",
+      "kind": "file",
+      "tracked": true,
+      "ignored": false,
+      "target": "config/vitest.property.config.ts",
+      "stage": "1",
+      "action": "move"
+    }
+  ]
+}

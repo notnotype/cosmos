@@ -1,0 +1,369 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "entrySurfaces": [
+    {
+      "file": "packages/application/entry-surface.txt",
+      "contractTest": "packages/application/src/entry-contract.test.ts",
+      "exportCount": 266,
+      "postMigrationDisposition": "3b-1 并入 apps/backend 后不再作为外部包发布，3c 随旧包删除"
+    },
+    {
+      "file": "packages/contracts/entry-surface.txt",
+      "contractTest": "packages/contracts/src/entry-contract.test.ts",
+      "exportCount": 621,
+      "postMigrationDisposition": "3a 替换为 packages/api-views 与 packages/plugin-sdk 入口合同，3c 删除旧文件"
+    },
+    {
+      "file": "packages/domain/entry-surface.txt",
+      "contractTest": "packages/domain/src/entry-contract.test.ts",
+      "exportCount": 90,
+      "postMigrationDisposition": "3b-1 并入 apps/backend 后不再作为外部包发布，3c 随旧包删除"
+    },
+    {
+      "file": "packages/storage-prisma/entry-surface.txt",
+      "contractTest": "packages/storage-prisma/src/entry-contract.test.ts",
+      "exportCount": 20,
+      "postMigrationDisposition": "3b-1 并入 apps/backend 后不再作为外部包发布，3c 随旧包删除"
+    },
+    {
+      "file": "packages/transport-http/entry-surface.txt",
+      "contractTest": "packages/transport-http/src/entry-contract.test.ts",
+      "exportCount": 4,
+      "postMigrationDisposition": "3a 替换为 packages/api-views 与 packages/plugin-sdk 入口合同，3c 删除旧文件"
+    },
+    {
+      "file": "packages/worker-admin/entry-surface.txt",
+      "contractTest": "packages/worker-admin/src/entry-contract.test.ts",
+      "exportCount": 21,
+      "postMigrationDisposition": "3b-1 并入 apps/backend 后不再作为外部包发布，3c 随旧包删除"
+    },
+    {
+      "file": "plugins/collectors/entry-surface.txt",
+      "contractTest": "plugins/collectors/src/entry-contract.test.ts",
+      "exportCount": 16,
+      "postMigrationDisposition": "保留（plugins/collectors 入口合同）"
+    }
+  ],
+  "targetSharedPackages": {
+    "@cosmos/plugin-sdk": {
+      "purpose": "插件对接接口（SPI）与共用值类型：IngestConnector/ConnectorRegistry/ConnectorExecutionError/ConnectorStateHandle/LoggerPort/mediaDownloadCapability、NormalizedIngestItem/NormalizedAssetInput/ContentMetrics/createTemporalValue/normalizePublisher、SourceExecutionSnapshot/SourceConnectionProjection 及连接器来源配置 schema",
+      "newEntryContractRequiredInStage3a": true
+    },
+    "@cosmos/api-views": {
+      "purpose": "HTTP 视图/命令 Zod schema（唯一校验来源）+ HttpCosmosClient / CosmosTransportError",
+      "newEntryContractRequiredInStage3a": true
+    },
+    "@cosmos/logging": {
+      "purpose": "保留原地结构化日志包（仅无业务依赖）",
+      "newEntryContractRequiredInStage3a": false
+    }
+  },
+  "stage3cDeletionManifest": {
+    "removedPackages": [
+      "packages/contracts",
+      "packages/transport-http",
+      "packages/application",
+      "packages/domain",
+      "packages/storage-prisma",
+      "packages/blob-store",
+      "packages/agent-pi-ai",
+      "packages/worker-admin"
+    ],
+    "removedApps": [
+      "apps/api",
+      "apps/worker"
+    ],
+    "remainingPackages": [
+      "packages/api-views",
+      "packages/plugin-sdk",
+      "packages/logging"
+    ],
+    "remainingApps": [
+      "apps/web",
+      "apps/backend"
+    ],
+    "legacyRootPackageScriptsToUpdateOrRemove": [
+      "build:contracts",
+      "build:domain",
+      "build:application",
+      "build:agent-pi-ai",
+      "build:storage",
+      "build:blob-store",
+      "build:worker-admin",
+      "build:transport",
+      "build:api",
+      "build:worker",
+      "typecheck:contracts",
+      "typecheck:domain",
+      "typecheck:application",
+      "typecheck:agent-pi-ai",
+      "typecheck:storage",
+      "typecheck:blob-store",
+      "typecheck:worker-admin",
+      "typecheck:transport"
+    ]
+  },
+  "task39ExecutableAssetsToMoveIn3b1": [
+    ".agents/tasks/39-pi-ai-adapter/connection-smoke.ts",
+    ".agents/tasks/39-pi-ai-adapter/connection-smoke-v2.ts",
+    ".agents/tasks/39-pi-ai-adapter/connection-smoke-harness.ts",
+    ".agents/tasks/39-pi-ai-adapter/connection-smoke.test.ts",
+    ".agents/tasks/39-pi-ai-adapter/product-flow-acceptance.test.ts"
+  ],
+  "externalPathAndPackageRefs": {
+    "fileCount": 46,
+    "files": {
+      ".agents/tasks/39-pi-ai-adapter/README.md": [
+        "@cosmos/agent-pi-ai",
+        "@cosmos/application",
+        "apps/worker",
+        "packages/application"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/connection-smoke-harness.ts": [
+        "@cosmos/application",
+        "packages/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/connection-smoke-v2.ts": [
+        "@cosmos/agent-pi-ai",
+        "@cosmos/application",
+        "@cosmos/contracts",
+        "@cosmos/storage-prisma",
+        "apps/worker"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/connection-smoke.test.ts": [
+        "@cosmos/agent-pi-ai",
+        "@cosmos/application",
+        "@cosmos/contracts"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/connection-smoke.ts": [
+        "@cosmos/agent-pi-ai",
+        "@cosmos/application",
+        "@cosmos/contracts",
+        "@cosmos/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/product-flow-acceptance.test.ts": [
+        "@cosmos/agent-pi-ai",
+        "@cosmos/application",
+        "@cosmos/contracts",
+        "@cosmos/storage-prisma",
+        "apps/worker",
+        "packages/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-history-01.md": [
+        "@cosmos/agent-pi-ai",
+        "apps/worker",
+        "packages/agent-pi-ai",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-history-02.md": [
+        "apps/worker",
+        "packages/agent-pi-ai",
+        "packages/application"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-history-03.md": [
+        "@cosmos/application",
+        "apps/api",
+        "packages/application",
+        "packages/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-02.md": [
+        "apps/api",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma",
+        "packages/transport-http"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-03.md": [
+        "apps/api",
+        "apps/worker",
+        "packages/application",
+        "packages/contracts",
+        "packages/transport-http"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-04.md": [
+        "apps/api",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-06.md": [
+        "apps/api",
+        "packages/agent-pi-ai",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma",
+        "packages/transport-http"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-07.md": [
+        "@cosmos/agent-pi-ai",
+        "@cosmos/application",
+        "apps/api",
+        "apps/worker",
+        "packages/agent-pi-ai",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma",
+        "packages/transport-http"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-08.md": [
+        "packages/application",
+        "packages/storage-prisma"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-09.md": [
+        "packages/agent-pi-ai"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model.md": [
+        "apps/api",
+        "apps/worker",
+        "e2e/browser",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma",
+        "packages/transport-http"
+      ],
+      ".agents/tasks/39-pi-ai-adapter/walkthrough.md": [
+        "apps/api",
+        "e2e/component-lab",
+        "packages/application",
+        "packages/contracts",
+        "packages/storage-prisma",
+        "packages/transport-http"
+      ],
+      ".github/workflows/ci.yml": [
+        "packages/storage-prisma"
+      ],
+      "docker/Dockerfile": [
+        "apps/api",
+        "apps/worker",
+        "packages/application",
+        "packages/blob-store",
+        "packages/contracts",
+        "packages/domain",
+        "packages/storage-prisma",
+        "packages/transport-http",
+        "packages/worker-admin"
+      ],
+      "docker/compose.yml": [
+        "apps/worker"
+      ],
+      "docker/start-api.sh": [
+        "apps/api",
+        "packages/storage-prisma"
+      ],
+      "package.json": [
+        "apps/api",
+        "apps/worker",
+        "packages/agent-pi-ai",
+        "packages/application",
+        "packages/blob-store",
+        "packages/contracts",
+        "packages/domain",
+        "packages/storage-prisma",
+        "packages/transport-http",
+        "packages/worker-admin",
+        "playwright.component-lab.config.ts",
+        "playwright.config.ts",
+        "vitest.acceptance.config.ts",
+        "vitest.e2e.config.ts",
+        "vitest.property.config.ts"
+      ],
+      "scripts/acceptance/real-source-ingest-browser.ts": [
+        "apps/api"
+      ],
+      "scripts/acceptance/real-source-ingest-runner.ts": [
+        "apps/api",
+        "apps/worker"
+      ],
+      "scripts/acceptance/story-agent-generation.ts": [
+        "@cosmos/application",
+        "apps/worker"
+      ],
+      "scripts/acceptance/story-agent-isolation.ts": [
+        "@cosmos/application",
+        "@cosmos/storage-prisma",
+        "packages/storage-prisma"
+      ],
+      "scripts/acceptance/story-agent-plan.ts": [
+        "@cosmos/application",
+        "@cosmos/storage-prisma"
+      ],
+      "scripts/acceptance/story-agent-runner.test.ts": [
+        "@cosmos/application",
+        "@cosmos/storage-prisma",
+        "packages/application",
+        "packages/storage-prisma"
+      ],
+      "scripts/acceptance/story-agent-runner.ts": [
+        "@cosmos/application",
+        "@cosmos/storage-prisma",
+        "apps/worker"
+      ],
+      "scripts/acceptance/story-body-api.ts": [
+        "apps/api"
+      ],
+      "scripts/acceptance/story-body-browser.offline.ts": [
+        "@cosmos/contracts"
+      ],
+      "scripts/acceptance/story-body-diagnostics.ts": [
+        "@cosmos/contracts"
+      ],
+      "scripts/acceptance/story-body-plan.ts": [
+        "@cosmos/application",
+        "packages/application"
+      ],
+      "scripts/acceptance/story-body-runner.test.ts": [
+        "@cosmos/contracts",
+        "apps/api"
+      ],
+      "scripts/acceptance/story-body-runner.ts": [
+        "@cosmos/application",
+        "@cosmos/contracts",
+        "@cosmos/storage-prisma",
+        "apps/worker"
+      ],
+      "scripts/acceptance/story-body-seed.ts": [
+        "@cosmos/storage-prisma"
+      ],
+      "scripts/dev-service.ts": [
+        "apps/api",
+        "apps/worker"
+      ],
+      "scripts/dev.ts": [
+        "apps/api",
+        "apps/worker"
+      ],
+      "scripts/e2e/reading-degradation-seed.test.ts": [
+        "@cosmos/application",
+        "@cosmos/storage-prisma",
+        "packages/storage-prisma"
+      ],
+      "scripts/e2e/reading-degradation-seed.ts": [
+        "@cosmos/application",
+        "@cosmos/contracts",
+        "@cosmos/storage-prisma"
+      ],
+      "scripts/e2e/real-source.ts": [
+        "apps/api",
+        "apps/worker"
+      ],
+      "scripts/e2e/rss-fixture-server.ts": [
+        "fixtures/rss"
+      ],
+      "scripts/e2e/web-stack.ts": [
+        "apps/api",
+        "apps/worker"
+      ],
+      "scripts/prisma.ts": [
+        "packages/storage-prisma"
+      ],
+      "scripts/smoke-node.ps1": [
+        "apps/api",
+        "apps/worker"
+      ]
+    }
+  }
+}

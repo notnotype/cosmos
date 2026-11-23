@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "catalogDecision": {
+    "recommendation": "modules/catalog",
+    "rationale": "实测 packages/application/src/catalog.ts 仅依赖 @cosmos/contracts 的 ConnectorDescriptor（零业务模块与零数据库依赖），而 system（SystemConfig）依赖 provider（ConfiguredModel/ModelProvider）。将 catalog 独立为叶子模块 modules/catalog，可避免 sources/workflow 通过 system 传递耦合到 provider，使 12 模块保持严格无环 DAG。",
+    "requiresMaintainerSignOffBefore3b": true
+  },
+  "cyclePreventionDecisions": [
+    {
+      "edge": "board <-> story / topics",
+      "resolution": "board 拥有 SpotlightPlacement 并暴露 SpotlightPlacementWriterPort 供 topics/story 在事务内调用；board 校验/水合多态目标（Story/Topic）所需的只读查询经 composition/core.ts 注入 BoardTargetReaderPort，消除 board -> story/topics 编译依赖。"
+    },
+    {
+      "edge": "content <-> story (persistIngestPage)",
+      "resolution": "story 位于 content 之上，直接调用 content 的 EntryStoryAssignmentWriterPort；采集入库（原 helpers-4.ts persistIngestPage）由上层 ingest 编排（worker 或 story 编排用例）在单一 UnitOfWork 事务内依次调用 content.ContentIngestPort 与 story.StoryProjectionWriterPort，消除 content -> story 依赖。"
+    },
+    {
+      "edge": "system -> all modules (user-data export & storage-stats)",
+      "resolution": "system 通过 composition/core.ts 注入只读导出/统计聚合端口（UserDataExportReaderPort / StorageStatsReaderPort），避免 system 反向依赖所有业务模块。"
+    }
+  ],
+  "moduleDag": {
+    "catalog": [],
+    "provider": [],
+    "workflow": [],
+    "system": [
+      "provider"
+    ],
+    "sources": [
+      "catalog",
+      "workflow"
+    ],
+    "agent": [
+      "provider",
+      "system",
+      "workflow"
+    ],
+    "content": [
+      "sources",
+      "workflow"
+    ],
+    "entities": [
+      "workflow"
+    ],
+    "organize": [
+      "workflow"
+    ],
+    "board": [
+      "workflow",
+      "organize"
+    ],
+    "topics": [
+      "workflow",
+      "board"
+    ],
+    "story": [
+      "content",
+      "topics",
+      "entities",
+      "organize",
+      "board",
+      "workflow",
+      "agent"
+    ]
+  },
+  "topologicalOrder": [
+    "catalog",
+    "provider",
+    "workflow",
+    "system",
+    "sources",
+    "entities",
+    "organize",
+    "agent",
+    "content",
+    "board",
+    "topics",
+    "story"
+  ],
+  "summary": {
+    "prismaModelCount": 54,
+    "virtualTables": [
+      "entry_search (FTS5, owner: content)"
+    ],
+    "moduleCount": 12,
+    "isAcyclic": true
+  },
+  "models": [
+    {
+      "model": "SourceInstance",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "repository/sources.ts"
+      ],
+      "crossModulePorts": [
+        "SourceReaderPort (read by content/workflow/worker)"
+      ],
+      "notes": "墓碑软删 deletedAt，保留 Entry 历史"
+    },
+    {
+      "model": "TriggerBinding",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "repository/sources.ts"
+      ],
+      "crossModulePorts": [
+        "TriggerScheduleReaderPort (read by worker scheduler)"
+      ],
+      "notes": "含 schedule 与 webhook 两种绑定"
+    },
+    {
+      "model": "CollectionPlan",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "repository/sources.ts"
+      ],
+      "crossModulePorts": [
+        "CollectionPlanReaderPort (read by workflow/content/worker)"
+      ],
+      "notes": "与 SourceInstance 1:1，持有计划级配置"
+    },
+    {
+      "model": "ConnectionInstance",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "repository/sources.ts"
+      ],
+      "crossModulePorts": [
+        "ConnectionReaderPort (read by worker)"
+      ],
+      "notes": "仅存非秘密配置与不透明 secretRef"
+    },
+    {
+      "model": "ModelProvider",
+      "ownerModule": "provider",
+      "currentWriteFiles": [
+        "model-provider-credential-repository.ts",
+        "model-provider-removal-repository.ts"
+      ],
+      "crossModulePorts": [
+        "ProviderModelReaderPort (read by system/agent)"
+      ],
+      "notes": "凭证文件 I/O 在事务外补偿"
+    },
+    {
+      "model": "ConfiguredModel",
+      "ownerModule": "provider",
+      "currentWriteFiles": [
+        "configured-model-repository.ts",
+        "model-provider-removal-repository.ts"
+      ],
+      "crossModulePorts": [
+        "ConfiguredModelReaderPort (read by system/agent)"
+      ],
+      "notes": "含阶梯计费字段"
+    },
+    {
+      "model": "SystemConfig",
+      "ownerModule": "system",
+      "currentWriteFiles": [
+        "system-config.ts"
+      ],
+      "crossModulePorts": [
+        "SystemConfigReaderPort (read by agent)"
+      ],
+      "notes": "singleton 单行配置（默认模型与超时）"
+    },
+    {
+      "model": "ModelConfigurationOperation",
+      "ownerModule": "provider",
+      "currentWriteFiles": [
+        "model-provider-credential-repository.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "凭证两阶段注册/发布与删除恢复状态"
+    },
+    {
+      "model": "ConnectorState",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "connector-state-store.ts",
+        "repository/connector-state-export.ts"
+      ],
+      "crossModulePorts": [
+        "ConnectorStateStorePort (used by worker connectors)"
+      ],
+      "notes": "CAS version 乐观锁"
+    },
+    {
+      "model": "ConnectorStateNamespace",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "connector-state-store.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "计划归属元数据，无指向 ConnectorState 外键"
+    },
+    {
+      "model": "Checkpoint",
+      "ownerModule": "sources",
+      "currentWriteFiles": [
+        "repository/media.ts"
+      ],
+      "crossModulePorts": [
+        "CheckpointPort (used by worker ingest)"
+      ],
+      "notes": "按 source/plan 记录游标"
+    },
+    {
+      "model": "Run",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts",
+        "repository/job-claims.ts",
+        "repository/media.ts",
+        "repository/runs.ts"
+      ],
+      "crossModulePorts": [
+        "RunLifecyclePort (called by sources/content/worker)"
+      ],
+      "notes": "产品可见运行记录"
+    },
+    {
+      "model": "Step",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "repository/job-claims.ts",
+        "repository/media.ts",
+        "repository/runs.ts"
+      ],
+      "crossModulePorts": [
+        "RunLifecyclePort"
+      ],
+      "notes": "Run 步骤记录"
+    },
+    {
+      "model": "Job",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "repository/job-claims.ts",
+        "repository/media.ts",
+        "repository/runs.ts",
+        "workflow-host-store/activity-claim.ts",
+        "workflow-host-store/activity-completion.ts",
+        "workflow-host-store/activity-execution.ts"
+      ],
+      "crossModulePorts": [
+        "WorkflowHostStorePort"
+      ],
+      "notes": "持久活动作业与租约"
+    },
+    {
+      "model": "WorkerHeartbeat",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "repository/job-claims.ts"
+      ],
+      "crossModulePorts": [
+        "WorkerHeartbeatPort (called by worker)"
+      ],
+      "notes": "Worker 存活心跳"
+    },
+    {
+      "model": "DomainEvent",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts",
+        "repository/repository-internals.ts",
+        "workflow-event-sink.ts",
+        "workflow-host-store/internals-events-lease.ts",
+        "workflow-run-events.ts"
+      ],
+      "crossModulePorts": [
+        "DomainEventWriterPort (called inside UnitOfWork tx by all business modules)"
+      ],
+      "notes": "唯一写入所有者归 workflow，其它模块通过事务内端口追加事件"
+    },
+    {
+      "model": "Observation",
+      "ownerModule": "content",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts"
+      ],
+      "crossModulePorts": [
+        "ContentIngestPort (called by worker ingest orchestration)"
+      ],
+      "notes": "采集观测原始记录"
+    },
+    {
+      "model": "Entry",
+      "ownerModule": "content",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts",
+        "repository/stories.ts",
+        "repository/story-merge.ts"
+      ],
+      "crossModulePorts": [
+        "ContentIngestPort",
+        "EntryStoryAssignmentWriterPort (called by story merge/split with tx)"
+      ],
+      "notes": "storyId 改写经 content 端口在 story 事务内完成"
+    },
+    {
+      "model": "EntryRevision",
+      "ownerModule": "content",
+      "currentWriteFiles": [
+        "repository/content-commands.ts",
+        "repository/content-representation.ts",
+        "repository/helpers-4.ts",
+        "repository/representation-selection.ts"
+      ],
+      "crossModulePorts": [
+        "ContentIngestPort",
+        "ContentRepresentationPort"
+      ],
+      "notes": "含 currentRepresentationId 与锁定标记"
+    },
+    {
+      "model": "ContentRepresentation",
+      "ownerModule": "content",
+      "currentWriteFiles": [
+        "repository/content-rebuild.ts",
+        "repository/content-representation.ts"
+      ],
+      "crossModulePorts": [
+        "ContentQueryPort (read by story/agent)"
+      ],
+      "notes": "有序内容块与解析质量信号"
+    },
+    {
+      "model": "Asset",
+      "ownerModule": "content",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts",
+        "repository/media.ts"
+      ],
+      "crossModulePorts": [
+        "MediaAssetPort (used by worker media acquirer & media cleanup)"
+      ],
+      "notes": "关联 Blob 存储键，文件 I/O 在事务外"
+    },
+    {
+      "model": "Story",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts",
+        "repository/stories.ts",
+        "repository/story-revision-command.ts"
+      ],
+      "crossModulePorts": [
+        "StoryProjectionWriterPort (called by worker ingest orchestration)",
+        "BoardTargetReaderPort (injected into board via composition)"
+      ],
+      "notes": "Story 聚合根"
+    },
+    {
+      "model": "StoryRevision",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/helpers-4.ts",
+        "repository/stories.ts",
+        "repository/story-revision-command.ts"
+      ],
+      "crossModulePorts": [
+        "StoryProjectionWriterPort"
+      ],
+      "notes": "含 producer=human 保护规则"
+    },
+    {
+      "model": "StoryAlias",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/story-merge.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Story merge 规范化重定向"
+    },
+    {
+      "model": "StoryReplacement",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/stories.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Story split 历史壳 -> 后继边"
+    },
+    {
+      "model": "Topic",
+      "ownerModule": "topics",
+      "currentWriteFiles": [
+        "repository/topics.ts"
+      ],
+      "crossModulePorts": [
+        "BoardTargetReaderPort (injected into board via composition)"
+      ],
+      "notes": "Topic 聚合根"
+    },
+    {
+      "model": "TopicRevision",
+      "ownerModule": "topics",
+      "currentWriteFiles": [
+        "repository/topics.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "不可变 Topic 修订"
+    },
+    {
+      "model": "TopicMembership",
+      "ownerModule": "topics",
+      "currentWriteFiles": [
+        "repository/helpers-2.ts",
+        "repository/stories.ts",
+        "repository/story-merge.ts",
+        "repository/topics.ts"
+      ],
+      "crossModulePorts": [
+        "TopicStoryMembershipWriterPort (called by story merge/split with tx)"
+      ],
+      "notes": "Story-Topic 成员关系"
+    },
+    {
+      "model": "TopicMembershipRevision",
+      "ownerModule": "topics",
+      "currentWriteFiles": [
+        "repository/helpers-2.ts"
+      ],
+      "crossModulePorts": [
+        "TopicStoryMembershipWriterPort"
+      ],
+      "notes": "成员角色修订与 tombstone"
+    },
+    {
+      "model": "TopicAlias",
+      "ownerModule": "topics",
+      "currentWriteFiles": [
+        "repository/topics.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Topic merge 重定向"
+    },
+    {
+      "model": "Entity",
+      "ownerModule": "entities",
+      "currentWriteFiles": [
+        "repository/entities.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Entity 聚合根"
+    },
+    {
+      "model": "EntityRevision",
+      "ownerModule": "entities",
+      "currentWriteFiles": [
+        "repository/entities.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "不可变 Entity 修订"
+    },
+    {
+      "model": "EntityAlias",
+      "ownerModule": "entities",
+      "currentWriteFiles": [
+        "repository/entities.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Entity 别名"
+    },
+    {
+      "model": "StoryEntity",
+      "ownerModule": "entities",
+      "currentWriteFiles": [
+        "repository/entity-links.ts",
+        "repository/stories.ts",
+        "repository/story-merge.ts"
+      ],
+      "crossModulePorts": [
+        "StoryEntityLinkWriterPort (called by story merge/split with tx)"
+      ],
+      "notes": "Story-Entity 关联"
+    },
+    {
+      "model": "EntryStoryLink",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/entity-links.ts",
+        "repository/stories.ts",
+        "repository/story-merge.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Entry <-> Story 证据/提及关系"
+    },
+    {
+      "model": "EntityRelation",
+      "ownerModule": "entities",
+      "currentWriteFiles": [
+        "repository/entity-links.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Entity-Entity 类型化关系"
+    },
+    {
+      "model": "EntryRelation",
+      "ownerModule": "content",
+      "currentWriteFiles": [
+        "repository/entry-relation-command.ts",
+        "repository/entry-relations.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "Entry 跨来源重复/转载关系，对称规范化"
+    },
+    {
+      "model": "Label",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/labels.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "用户分类标签"
+    },
+    {
+      "model": "LabelAssignment",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/labels.ts",
+        "repository/story-merge.ts",
+        "repository/story-user-state-migration.ts"
+      ],
+      "crossModulePorts": [
+        "StoryOrganizationWriterPort (called by story merge/user-state-migration with tx)"
+      ],
+      "notes": "多态目标（story/entry/topic）"
+    },
+    {
+      "model": "Collection",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/collections.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "命名收藏夹"
+    },
+    {
+      "model": "CollectionItem",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/collections.ts",
+        "repository/story-merge.ts",
+        "repository/story-user-state-migration.ts"
+      ],
+      "crossModulePorts": [
+        "StoryOrganizationWriterPort"
+      ],
+      "notes": "收藏夹-Story 成员"
+    },
+    {
+      "model": "Favorite",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/collections.ts",
+        "repository/story-merge.ts",
+        "repository/story-user-state-migration.ts"
+      ],
+      "crossModulePorts": [
+        "StoryOrganizationWriterPort"
+      ],
+      "notes": "轻量收藏（多态目标）"
+    },
+    {
+      "model": "Annotation",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/annotations.ts",
+        "repository/story-merge.ts",
+        "repository/story-user-state-migration.ts"
+      ],
+      "crossModulePorts": [
+        "StoryOrganizationWriterPort"
+      ],
+      "notes": "用户批注（多态目标）"
+    },
+    {
+      "model": "SavedView",
+      "ownerModule": "organize",
+      "currentWriteFiles": [
+        "repository/views.ts"
+      ],
+      "crossModulePorts": [
+        "SavedViewReaderPort (read by board)"
+      ],
+      "notes": "持久化查询条件"
+    },
+    {
+      "model": "Board",
+      "ownerModule": "board",
+      "currentWriteFiles": [
+        "repository/views.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "多看板根实体与默认看板 seed"
+    },
+    {
+      "model": "BoardSection",
+      "ownerModule": "board",
+      "currentWriteFiles": [
+        "repository/board-content.ts",
+        "repository/views.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "看板分区与顺序"
+    },
+    {
+      "model": "BoardBlock",
+      "ownerModule": "board",
+      "currentWriteFiles": [
+        "repository/board-content.ts",
+        "repository/helpers-3.ts",
+        "repository/views.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "分区内区块配置"
+    },
+    {
+      "model": "SpotlightPlacement",
+      "ownerModule": "board",
+      "currentWriteFiles": [
+        "repository/board-content.ts",
+        "repository/story-merge.ts",
+        "repository/story-user-state-migration.ts",
+        "repository/topics.ts"
+      ],
+      "crossModulePorts": [
+        "SpotlightPlacementWriterPort (called by topics merge & story merge/user-state-migration with tx)"
+      ],
+      "notes": "手工置顶（多态目标 Story/Topic；目标存在性校验经 composition 注入 BoardTargetReaderPort，避免 board->story/topics 环）"
+    },
+    {
+      "model": "StoryAgentCandidate",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/story-agent-candidates.ts"
+      ],
+      "crossModulePorts": [
+        "StoryAgentCandidateStorePort (called by worker story-agent action)"
+      ],
+      "notes": "Agent 生成候选与人工采纳"
+    },
+    {
+      "model": "WorkflowRun",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "workflow-backend.ts",
+        "workflow-event-sink.ts",
+        "workflow-host-store.fixtures.ts",
+        "workflow-host-store/activity-claim.ts",
+        "workflow-host-store/envelope-store.ts",
+        "workflow-host-store/run-lease-store.ts",
+        "workflow-host-store/run-lifecycle-store.ts",
+        "workflow-run-events.ts"
+      ],
+      "crossModulePorts": [
+        "WorkflowControlPort / WorkflowHostStorePort"
+      ],
+      "notes": "nb-workflow 持久化运行态"
+    },
+    {
+      "model": "Artifact",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/story-deep-read.ts"
+      ],
+      "crossModulePorts": [
+        "StoryDeepReadStorePort (called by worker deep-read publish)"
+      ],
+      "notes": "Story 深入阅读等版本化产物"
+    },
+    {
+      "model": "ArtifactRevision",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/story-deep-read.ts"
+      ],
+      "crossModulePorts": [
+        "StoryDeepReadStorePort"
+      ],
+      "notes": "不可变产物版本（含 usage/cost）"
+    },
+    {
+      "model": "DeepReadRequest",
+      "ownerModule": "story",
+      "currentWriteFiles": [
+        "repository/story-deep-read.ts"
+      ],
+      "crossModulePorts": [],
+      "notes": "深读幂等键与请求绑定"
+    },
+    {
+      "model": "WorkflowCompletion",
+      "ownerModule": "workflow",
+      "currentWriteFiles": [
+        "workflow-host-store/activity-claim.ts",
+        "workflow-host-store/activity-completion.ts",
+        "workflow-host-store/completion-delivery-store.ts"
+      ],
+      "crossModulePorts": [
+        "WorkflowHostStorePort"
+      ],
+      "notes": "Deferred activity completion 投递队"
+    }
+  ]
+}

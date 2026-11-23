@@ -1,0 +1,429 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "inlineCopyBaseline": {
+    "keyCount": 43,
+    "totalHits": 700,
+    "entries": [
+      {
+        "oldKey": "components/cosmos/board-sortable-blocks.tsx",
+        "hits": 7,
+        "plannedTargetKey": "features/board/view/board-sortable-blocks.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/board-view.tsx",
+        "hits": 2,
+        "plannedTargetKey": "features/board/view/board-view.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/board-view/blocks.tsx",
+        "hits": 20,
+        "plannedTargetKey": "features/board/view/board-view/blocks.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/board-view/editor.tsx",
+        "hits": 39,
+        "plannedTargetKey": "features/board/view/board-view/editor.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/board-view/shared.tsx",
+        "hits": 5,
+        "plannedTargetKey": "features/board/view/board-view/shared.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/collection-plan-list.tsx",
+        "hits": 72,
+        "plannedTargetKey": "features/automation/view/collection-plan-list.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/connection-panel.tsx",
+        "hits": 44,
+        "plannedTargetKey": "features/automation/view/connection-panel.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/entity-panel.tsx",
+        "hits": 37,
+        "plannedTargetKey": "features/entities/view/entity-panel.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/feed-browser.tsx",
+        "hits": 51,
+        "plannedTargetKey": "features/library/view/feed-browser.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/run-control.tsx",
+        "hits": 11,
+        "plannedTargetKey": "features/automation/view/run-control.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/run-history.tsx",
+        "hits": 29,
+        "plannedTargetKey": "features/automation/view/run-history.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/source-form.tsx",
+        "hits": 54,
+        "plannedTargetKey": "features/automation/view/source-form.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/status-summary.tsx",
+        "hits": 10,
+        "plannedTargetKey": "features/system/view/status-summary.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/storage-panel.tsx",
+        "hits": 39,
+        "plannedTargetKey": "features/system/view/storage-panel.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/entity-row.tsx",
+        "hits": 1,
+        "plannedTargetKey": "features/story/view/entity-row.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/evidence.tsx",
+        "hits": 10,
+        "plannedTargetKey": "features/story/view/evidence.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/history-shell.tsx",
+        "hits": 4,
+        "plannedTargetKey": "features/story/view/history-shell.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/labels.ts",
+        "hits": 26,
+        "plannedTargetKey": "features/story/view/labels.ts"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/link-entity.tsx",
+        "hits": 7,
+        "plannedTargetKey": "features/story/view/link-entity.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/related.tsx",
+        "hits": 3,
+        "plannedTargetKey": "features/story/view/related.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/representation-form.tsx",
+        "hits": 31,
+        "plannedTargetKey": "features/story/view/representation-form.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/representation.tsx",
+        "hits": 8,
+        "plannedTargetKey": "features/story/view/representation.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/revision-assets.tsx",
+        "hits": 9,
+        "plannedTargetKey": "features/story/view/revision-assets.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/source-members.tsx",
+        "hits": 17,
+        "plannedTargetKey": "features/story/view/source-members.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/split-target-select.tsx",
+        "hits": 3,
+        "plannedTargetKey": "features/story/view/split-target-select.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/split.tsx",
+        "hits": 11,
+        "plannedTargetKey": "features/story/view/split.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/story-actions.tsx",
+        "hits": 14,
+        "plannedTargetKey": "features/story/view/story-actions.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/story-subtype-select.tsx",
+        "hits": 3,
+        "plannedTargetKey": "features/story/view/story-subtype-select.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/timeline-section.tsx",
+        "hits": 3,
+        "plannedTargetKey": "features/story/view/timeline-section.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/topic-join.tsx",
+        "hits": 6,
+        "plannedTargetKey": "features/story/view/topic-join.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/story-panel/user-state-migration.tsx",
+        "hits": 31,
+        "plannedTargetKey": "features/story/view/user-state-migration.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/system-output-block.tsx",
+        "hits": 9,
+        "plannedTargetKey": "features/system/view/system-output-block.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/theme-switcher.tsx",
+        "hits": 4,
+        "plannedTargetKey": "shared/theme/theme-switcher.tsx"
+      },
+      {
+        "oldKey": "components/cosmos/topic-panel.tsx",
+        "hits": 40,
+        "plannedTargetKey": "features/topics/view/topic-panel.tsx"
+      },
+      {
+        "oldKey": "components/ui/combobox.tsx",
+        "hits": 1,
+        "plannedTargetKey": "shared/ui/combobox.tsx"
+      },
+      {
+        "oldKey": "components/ui/dialog.tsx",
+        "hits": 1,
+        "plannedTargetKey": "shared/ui/dialog.tsx"
+      },
+      {
+        "oldKey": "components/ui/toast.tsx",
+        "hits": 1,
+        "plannedTargetKey": "shared/ui/toast.tsx"
+      },
+      {
+        "oldKey": "lib/entry-relations.ts",
+        "hits": 7,
+        "plannedTargetKey": "features/story/model/entry-relations.ts"
+      },
+      {
+        "oldKey": "lib/media-policy.ts",
+        "hits": 16,
+        "plannedTargetKey": "features/automation/model/media-policy.ts"
+      },
+      {
+        "oldKey": "lib/related-stories.ts",
+        "hits": 2,
+        "plannedTargetKey": "features/story/model/related-stories.ts"
+      },
+      {
+        "oldKey": "lib/story-event-time.ts",
+        "hits": 1,
+        "plannedTargetKey": "features/story/model/story-event-time.ts"
+      },
+      {
+        "oldKey": "lib/story-time-range-draft.ts",
+        "hits": 6,
+        "plannedTargetKey": "features/story/model/story-time-range-draft.ts"
+      },
+      {
+        "oldKey": "lib/story-timeline.ts",
+        "hits": 5,
+        "plannedTargetKey": "features/story/model/story-timeline.ts"
+      }
+    ]
+  },
+  "shadcnComponentsJson": {
+    "currentAliases": {
+      "components": "@/components",
+      "utils": "@/lib/utils",
+      "ui": "@/components/ui",
+      "lib": "@/lib",
+      "hooks": "@/hooks"
+    },
+    "targetAliases": {
+      "components": "@/shared",
+      "ui": "@/shared/ui",
+      "utils": "@/shared/utils/cn",
+      "lib": "@/shared/model",
+      "hooks": "@/shared/shell"
+    },
+    "currentUsageFileCounts": {
+      "@/components": 99,
+      "@/lib": 37,
+      "@/hooks": 0
+    }
+  },
+  "themeFiles": [
+    {
+      "oldPath": "apps/web/src/theme/theme-bootstrap.ts",
+      "targetPath": "apps/web/src/shared/theme/theme-bootstrap.ts"
+    },
+    {
+      "oldPath": "apps/web/src/theme/theme-provider.tsx",
+      "targetPath": "apps/web/src/shared/theme/theme-provider.tsx"
+    },
+    {
+      "oldPath": "apps/web/src/theme/theme.ts",
+      "targetPath": "apps/web/src/shared/theme/theme.ts"
+    },
+    {
+      "oldPath": "apps/web/src/theme/theme.test.ts",
+      "targetPath": "apps/web/test/shared/theme/theme.test.ts"
+    }
+  ],
+  "instrumentationHook": {
+    "path": "apps/web/src/instrumentation.ts",
+    "action": "keep-in-place"
+  },
+  "zeroingDirectories": {
+    "apps/web/src/app/home/": [
+      {
+        "oldPath": "apps/web/src/app/home/list-write-guard.test.ts",
+        "targetPath": "apps/web/test/features/board/viewmodel/list-write-guard.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/list-write-guard.ts",
+        "targetPath": "apps/web/src/features/board/viewmodel/list-write-guard.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/page-bridge.ts",
+        "targetPath": "apps/web/src/shared/model/page-bridge.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/page-runtime.ts",
+        "targetPath": "apps/web/src/shared/model/page-runtime.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-board-workspace.ts",
+        "targetPath": "apps/web/src/features/board/viewmodel/use-board-workspace.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-entity-workspace.ts",
+        "targetPath": "apps/web/src/features/entities/viewmodel/use-entity-workspace.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-feed-workspace.ts",
+        "targetPath": "apps/web/src/features/library/viewmodel/use-feed-workspace.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-notice-toast.ts",
+        "targetPath": "apps/web/src/shared/shell/use-notice-toast.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-source-workspace.ts",
+        "targetPath": "apps/web/src/features/automation/viewmodel/use-source-workspace.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-story-workspace.ts",
+        "targetPath": "apps/web/src/features/story/viewmodel/use-story-workspace.ts"
+      },
+      {
+        "oldPath": "apps/web/src/app/home/use-topic-workspace.ts",
+        "targetPath": "apps/web/src/features/topics/viewmodel/use-topic-workspace.ts"
+      }
+    ],
+    "apps/web/src/app/(shell)/home/": [
+      {
+        "oldPath": "apps/web/src/app/(shell)/home/board-toolbar.tsx",
+        "targetPath": "apps/web/src/features/board/view/board-toolbar.tsx"
+      }
+    ],
+    "apps/web/src/lib/": [
+      {
+        "oldPath": "apps/web/src/lib/content-url.ts",
+        "targetPath": "apps/web/src/shared/model/content-url.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/entry-relations.test.ts",
+        "targetPath": "apps/web/test/features/story/model/entry-relations.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/entry-relations.ts",
+        "targetPath": "apps/web/src/features/story/model/entry-relations.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/media-policy.test.ts",
+        "targetPath": "apps/web/test/features/automation/model/media-policy.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/media-policy.ts",
+        "targetPath": "apps/web/src/features/automation/model/media-policy.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/related-stories.test.ts",
+        "targetPath": "apps/web/test/features/story/model/related-stories.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/related-stories.ts",
+        "targetPath": "apps/web/src/features/story/model/related-stories.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/request-key.ts",
+        "targetPath": "apps/web/src/shared/model/request-key.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/story-event-time.test.ts",
+        "targetPath": "apps/web/test/features/story/model/story-event-time.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/story-event-time.ts",
+        "targetPath": "apps/web/src/features/story/model/story-event-time.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/story-time-range-draft.test.ts",
+        "targetPath": "apps/web/test/features/story/model/story-time-range-draft.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/story-time-range-draft.ts",
+        "targetPath": "apps/web/src/features/story/model/story-time-range-draft.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/story-timeline.test.ts",
+        "targetPath": "apps/web/test/features/story/model/story-timeline.test.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/story-timeline.ts",
+        "targetPath": "apps/web/src/features/story/model/story-timeline.ts"
+      },
+      {
+        "oldPath": "apps/web/src/lib/utils.ts",
+        "targetPath": "apps/web/src/shared/utils/cn.ts"
+      }
+    ]
+  },
+  "codeBaselineFiles": [
+    {
+      "file": "apps/web/src/component-lab/product-fixtures.tsx",
+      "registeredBytes": 43966,
+      "currentBytes": 46410,
+      "currentLines": 1252,
+      "splitInStage": "2"
+    },
+    {
+      "file": "apps/web/src/components/cosmos/collection-plan-list.tsx",
+      "registeredBytes": 41708,
+      "currentBytes": 45504,
+      "currentLines": 771,
+      "splitInStage": "2"
+    },
+    {
+      "file": "e2e/browser/phase2-organization.spec.ts",
+      "registeredBytes": 33431,
+      "currentBytes": 45086,
+      "currentLines": 823,
+      "splitInStage": "2"
+    },
+    {
+      "file": "packages/logging/src/index.ts",
+      "registeredBytes": 19935,
+      "currentBytes": 19935,
+      "currentLines": 675,
+      "splitInStage": "keep-unchanged"
+    },
+    {
+      "file": "packages/storage-prisma/src/repository/sources.ts",
+      "registeredBytes": 31120,
+      "currentBytes": 35502,
+      "currentLines": 707,
+      "splitInStage": "3b-1"
+    },
+    {
+      "file": "plugins/rss/src/index.ts",
+      "registeredBytes": 21771,
+      "currentBytes": 22777,
+      "currentLines": 637,
+      "splitInStage": "keep-unchanged"
+    }
+  ]
+}

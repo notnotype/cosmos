@@ -1,0 +1,1473 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "summary": {
+    "totalProdFiles": 206,
+    "totalTestFiles": 167,
+    "prodByTargetModule": {
+      "transitional-split-in-3b2": 8,
+      "entries": 3,
+      "provider": 21,
+      "sources": 11,
+      "shared/http": 6,
+      "story": 25,
+      "system": 5,
+      "worker": 23,
+      "workflow": 31,
+      "agent": 6,
+      "catalog": 1,
+      "plugin-sdk / sources": 2,
+      "content": 23,
+      "shared/primitives": 8,
+      "composition": 2,
+      "modules-ports-split": 1,
+      "shared/storage": 12,
+      "test-support": 5,
+      "plugin-sdk / content": 2,
+      "organize": 3,
+      "board": 2,
+      "entities": 2,
+      "topics": 2,
+      "content / story": 1,
+      "board / organize": 1
+    }
+  },
+  "prodFiles": [
+    {
+      "oldPath": "apps/api/src/app.controller.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/base.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/base.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/content.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/content.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/internals.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/internals.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/organization.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/organization.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/public-projection.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/public-projection.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/runs.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/runs.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.controller/sources.ts",
+      "targetModule": "transitional-split-in-3b2",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/app.controller/sources.ts",
+      "notes": "3b-1 暂留过渡例外，3b-2 拆分到各模块 controller 后删除"
+    },
+    {
+      "oldPath": "apps/api/src/app.module.ts",
+      "targetModule": "entries",
+      "layer": "module",
+      "targetPath": "apps/backend/src/app.module.ts"
+    },
+    {
+      "oldPath": "apps/api/src/configured-model.controller.ts",
+      "targetModule": "provider",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/provider/configured-model.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/hook.controller.ts",
+      "targetModule": "sources",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/sources/hook.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/main.ts",
+      "targetModule": "entries",
+      "layer": "entry",
+      "targetPath": "apps/backend/src/entries/api.ts"
+    },
+    {
+      "oldPath": "apps/api/src/model-configuration-body-parser.ts",
+      "targetModule": "shared/http",
+      "layer": "http",
+      "targetPath": "apps/backend/src/shared/http/model-configuration-body-parser.ts",
+      "notes": "显式 body parser / trust / write-policy，保留 3b-2 安全解析顺序"
+    },
+    {
+      "oldPath": "apps/api/src/model-configuration-body-reader.ts",
+      "targetModule": "shared/http",
+      "layer": "http",
+      "targetPath": "apps/backend/src/shared/http/model-configuration-body-reader.ts",
+      "notes": "显式 body parser / trust / write-policy，保留 3b-2 安全解析顺序"
+    },
+    {
+      "oldPath": "apps/api/src/model-configuration-trust.ts",
+      "targetModule": "shared/http",
+      "layer": "http",
+      "targetPath": "apps/backend/src/shared/http/model-configuration-trust.ts",
+      "notes": "显式 body parser / trust / write-policy，保留 3b-2 安全解析顺序"
+    },
+    {
+      "oldPath": "apps/api/src/model-configuration-write-policy.ts",
+      "targetModule": "shared/http",
+      "layer": "http",
+      "targetPath": "apps/backend/src/shared/http/model-configuration-write-policy.ts",
+      "notes": "显式 body parser / trust / write-policy，保留 3b-2 安全解析顺序"
+    },
+    {
+      "oldPath": "apps/api/src/model-configuration.module.ts",
+      "targetModule": "provider",
+      "layer": "module",
+      "targetPath": "apps/backend/src/modules/provider/provider.module.ts"
+    },
+    {
+      "oldPath": "apps/api/src/model-provider-storage-integration.fixture.ts",
+      "targetModule": "provider",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/modules/provider/model-provider-storage-integration.fixture.ts"
+    },
+    {
+      "oldPath": "apps/api/src/model-provider-write.controller.ts",
+      "targetModule": "provider",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/provider/model-provider-write.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/model-provider.controller.ts",
+      "targetModule": "provider",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/provider/model-provider.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/provider-model-discovery.controller.ts",
+      "targetModule": "provider",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/provider/provider-model-discovery.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/request-logging.ts",
+      "targetModule": "shared/http",
+      "layer": "http",
+      "targetPath": "apps/backend/src/shared/http/request-logging.ts"
+    },
+    {
+      "oldPath": "apps/api/src/source-probe.service.ts",
+      "targetModule": "sources",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/sources/application/source-probe.service.ts"
+    },
+    {
+      "oldPath": "apps/api/src/story-deep-read.controller.ts",
+      "targetModule": "story",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/story/story-deep-read.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/system-config.controller.ts",
+      "targetModule": "system",
+      "layer": "controller",
+      "targetPath": "apps/backend/src/modules/system/system-config.controller.ts"
+    },
+    {
+      "oldPath": "apps/api/src/webhook-rate-limiter.ts",
+      "targetModule": "shared/http",
+      "layer": "http",
+      "targetPath": "apps/backend/src/shared/http/webhook-rate-limiter.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/agent-action-v2.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/agent-action-v2.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/config.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/config.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/main.ts",
+      "targetModule": "entries",
+      "layer": "entry",
+      "targetPath": "apps/backend/src/entries/worker.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/proxy-fetch.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/proxy-fetch.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/runtime.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/runtime.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/scheduling.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/scheduling.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/workflow-host.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/workflow-host.ts"
+    },
+    {
+      "oldPath": "apps/worker/src/workflow-ingest.fixtures.ts",
+      "targetModule": "worker",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/worker/workflow-ingest.fixtures.ts"
+    },
+    {
+      "oldPath": "packages/application/src/action.ts",
+      "targetModule": "workflow",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/workflow/application/action.ts"
+    },
+    {
+      "oldPath": "packages/application/src/agent-invocation-v2.ts",
+      "targetModule": "agent",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/agent/application/agent-invocation-v2.ts"
+    },
+    {
+      "oldPath": "packages/application/src/agent-invocation.ts",
+      "targetModule": "agent",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/agent/application/agent-invocation.ts"
+    },
+    {
+      "oldPath": "packages/application/src/catalog.ts",
+      "targetModule": "catalog",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/catalog/application/catalog.ts"
+    },
+    {
+      "oldPath": "packages/application/src/configured-models.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/configured-models.ts"
+    },
+    {
+      "oldPath": "packages/application/src/connection-model-selection.ts",
+      "targetModule": "sources",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/sources/application/connection-model-selection.ts"
+    },
+    {
+      "oldPath": "packages/application/src/connection-probe.ts",
+      "targetModule": "sources",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/sources/application/connection-probe.ts"
+    },
+    {
+      "oldPath": "packages/application/src/connector-ports.ts",
+      "targetModule": "plugin-sdk / sources",
+      "layer": "ports",
+      "targetPath": "packages/plugin-sdk/src/connector-ports.ts",
+      "notes": "插件 SPI 迁 plugin-sdk，后端适配留 sources/worker"
+    },
+    {
+      "oldPath": "packages/application/src/connector-probe.ts",
+      "targetModule": "sources",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/sources/application/connector-probe.ts"
+    },
+    {
+      "oldPath": "packages/application/src/connector-registry.ts",
+      "targetModule": "plugin-sdk / sources",
+      "layer": "ports",
+      "targetPath": "packages/plugin-sdk/src/connector-registry.ts",
+      "notes": "插件 SPI 迁 plugin-sdk，后端适配留 sources/worker"
+    },
+    {
+      "oldPath": "packages/application/src/connector-state-store.ts",
+      "targetModule": "sources",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/sources/application/connector-state-store.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-access-policy.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-access-policy.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-binding.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-binding.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-commands.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-commands.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-ingest.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-ingest.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-input-budget.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-input-budget.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-normalizer.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-normalizer.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-query.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-query.ts"
+    },
+    {
+      "oldPath": "packages/application/src/content-rebuild.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/content-rebuild.ts"
+    },
+    {
+      "oldPath": "packages/application/src/errors.ts",
+      "targetModule": "shared/primitives",
+      "layer": "primitives",
+      "targetPath": "apps/backend/src/shared/primitives/errors.ts",
+      "notes": "LoggerPort/ConnectorExecutionError 的插件部分同步暴露至 plugin-sdk"
+    },
+    {
+      "oldPath": "packages/application/src/health.ts",
+      "targetModule": "system",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/system/application/health.ts"
+    },
+    {
+      "oldPath": "packages/application/src/index.ts",
+      "targetModule": "composition",
+      "layer": "barrel-removed",
+      "targetPath": "apps/backend/src/composition/core.ts",
+      "notes": "原应用桶文件拆分到各模块公开 index.ts"
+    },
+    {
+      "oldPath": "packages/application/src/ingest-blob-staging.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/ingest-blob-staging.ts"
+    },
+    {
+      "oldPath": "packages/application/src/ingestion-service.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/ingest/ingestion-service.ts"
+    },
+    {
+      "oldPath": "packages/application/src/ingestion-worker.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/ingest/ingestion-worker.ts"
+    },
+    {
+      "oldPath": "packages/application/src/internals.ts",
+      "targetModule": "shared/primitives",
+      "layer": "primitives",
+      "targetPath": "apps/backend/src/shared/primitives/internals.ts",
+      "notes": "LoggerPort/ConnectorExecutionError 的插件部分同步暴露至 plugin-sdk"
+    },
+    {
+      "oldPath": "packages/application/src/logger.ts",
+      "targetModule": "shared/primitives",
+      "layer": "primitives",
+      "targetPath": "apps/backend/src/shared/primitives/logger.ts",
+      "notes": "LoggerPort/ConnectorExecutionError 的插件部分同步暴露至 plugin-sdk"
+    },
+    {
+      "oldPath": "packages/application/src/media-acquirer.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/media/media-acquirer.ts"
+    },
+    {
+      "oldPath": "packages/application/src/media-cleanup.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/media-cleanup.ts"
+    },
+    {
+      "oldPath": "packages/application/src/media-download.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/media/media-download.ts"
+    },
+    {
+      "oldPath": "packages/application/src/media-policy.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/media-policy.ts"
+    },
+    {
+      "oldPath": "packages/application/src/media-ports.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/media-ports.ts"
+    },
+    {
+      "oldPath": "packages/application/src/model-provider-credential-port.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/model-provider-credential-port.ts"
+    },
+    {
+      "oldPath": "packages/application/src/model-provider-credentials.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/model-provider-credentials.ts"
+    },
+    {
+      "oldPath": "packages/application/src/model-provider-query.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/model-provider-query.ts"
+    },
+    {
+      "oldPath": "packages/application/src/model-provider-removals.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/model-provider-removals.ts"
+    },
+    {
+      "oldPath": "packages/application/src/provider-discovery.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/provider-discovery.ts"
+    },
+    {
+      "oldPath": "packages/application/src/provider-model-catalog.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/provider-model-catalog.ts"
+    },
+    {
+      "oldPath": "packages/application/src/provider-model-directory-https.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/provider-model-directory-https.ts"
+    },
+    {
+      "oldPath": "packages/application/src/provider-model-directory.ts",
+      "targetModule": "provider",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/provider/application/provider-model-directory.ts"
+    },
+    {
+      "oldPath": "packages/application/src/public-address.ts",
+      "targetModule": "sources",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/sources/application/public-address.ts"
+    },
+    {
+      "oldPath": "packages/application/src/repository-port.ts",
+      "targetModule": "modules-ports-split",
+      "layer": "ports",
+      "targetPath": "apps/backend/src/modules/<domain>/ports/",
+      "notes": "巨型仓储端口按模块拆分为各模块独立端口"
+    },
+    {
+      "oldPath": "packages/application/src/representation-policy.ts",
+      "targetModule": "content",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/content/application/representation-policy.ts"
+    },
+    {
+      "oldPath": "packages/application/src/result-types.ts",
+      "targetModule": "shared/primitives",
+      "layer": "primitives",
+      "targetPath": "apps/backend/src/shared/primitives/result-types.ts",
+      "notes": "LoggerPort/ConnectorExecutionError 的插件部分同步暴露至 plugin-sdk"
+    },
+    {
+      "oldPath": "packages/application/src/secret-store.ts",
+      "targetModule": "shared/storage",
+      "layer": "ports",
+      "targetPath": "apps/backend/src/shared/storage/secret-store.port.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-agent-candidates.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-agent-candidates.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-agent-preparation.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-agent-preparation.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-agent-service.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-agent-service.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-agent-workflow-control.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-agent-workflow-control.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-agent-workflow.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-agent-workflow.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-agent.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-agent.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-deep-read-preparation.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-deep-read-preparation.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-deep-read-publish.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-deep-read-publish.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-deep-read-store.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-deep-read-store.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-deep-read-workflow-control.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-deep-read-workflow-control.ts"
+    },
+    {
+      "oldPath": "packages/application/src/story-deep-read-workflow.ts",
+      "targetModule": "story",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/story/application/story-deep-read-workflow.ts"
+    },
+    {
+      "oldPath": "packages/application/src/system-config.ts",
+      "targetModule": "system",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/system/application/system-config.ts"
+    },
+    {
+      "oldPath": "packages/application/src/test-support.ts",
+      "targetModule": "test-support",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/support/application-test-support.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-action-support.ts",
+      "targetModule": "workflow",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/workflow/application/workflow-action-support.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-activity-worker.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/workflow/workflow-activity-worker.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-blob-ref.ts",
+      "targetModule": "workflow",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/workflow/application/workflow-blob-ref.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-completion-dispatcher.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/workflow/workflow-completion-dispatcher.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-control.ts",
+      "targetModule": "workflow",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/workflow/application/workflow-control.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-host-runtime-types.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/workflow/workflow-host-runtime-types.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-host-runtime.fixtures.ts",
+      "targetModule": "workflow",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/modules/workflow/workflow-host-runtime.fixtures.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-host.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/workflow/workflow-host.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-ingest.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/ingest/workflow-ingest.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-run-lane.ts",
+      "targetModule": "workflow",
+      "layer": "application",
+      "targetPath": "apps/backend/src/modules/workflow/application/workflow-run-lane.ts"
+    },
+    {
+      "oldPath": "packages/application/src/workflow-runtime-support.ts",
+      "targetModule": "worker",
+      "layer": "worker",
+      "targetPath": "apps/backend/src/worker/workflow/workflow-runtime-support.ts"
+    },
+    {
+      "oldPath": "packages/domain/src/content-representation.ts",
+      "targetModule": "content",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/modules/content/domain/content-representation.ts"
+    },
+    {
+      "oldPath": "packages/domain/src/content.ts",
+      "targetModule": "plugin-sdk / content",
+      "layer": "domain",
+      "targetPath": "packages/plugin-sdk/src/content.ts",
+      "notes": "插件共用值类型迁 plugin-sdk，其余领域规则归 content/domain"
+    },
+    {
+      "oldPath": "packages/domain/src/enums.ts",
+      "targetModule": "shared/primitives",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/shared/primitives/enums.ts",
+      "notes": "仅保留多模块共用无业务分支原语，按 check-shared 审查"
+    },
+    {
+      "oldPath": "packages/domain/src/index.ts",
+      "targetModule": "shared/primitives",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/shared/primitives/index.ts",
+      "notes": "仅保留多模块共用无业务分支原语，按 check-shared 审查"
+    },
+    {
+      "oldPath": "packages/domain/src/internal.ts",
+      "targetModule": "shared/primitives",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/shared/primitives/internal.ts",
+      "notes": "仅保留多模块共用无业务分支原语，按 check-shared 审查"
+    },
+    {
+      "oldPath": "packages/domain/src/revision-fingerprints.ts",
+      "targetModule": "shared/primitives",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/shared/primitives/revision-fingerprints.ts",
+      "notes": "仅保留多模块共用无业务分支原语，按 check-shared 审查"
+    },
+    {
+      "oldPath": "packages/domain/src/story-projection.ts",
+      "targetModule": "story",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/modules/story/domain/story-projection.ts"
+    },
+    {
+      "oldPath": "packages/domain/src/story-representation.ts",
+      "targetModule": "story",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/modules/story/domain/story-representation.ts"
+    },
+    {
+      "oldPath": "packages/domain/src/story-subtypes.ts",
+      "targetModule": "story",
+      "layer": "domain",
+      "targetPath": "apps/backend/src/modules/story/domain/story-subtypes.ts"
+    },
+    {
+      "oldPath": "packages/domain/src/temporal.ts",
+      "targetModule": "plugin-sdk / content",
+      "layer": "domain",
+      "targetPath": "packages/plugin-sdk/src/temporal.ts",
+      "notes": "插件共用值类型迁 plugin-sdk，其余领域规则归 content/domain"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/agent-model-resolver.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/agent-model-resolver.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/configured-model-repository.ts",
+      "targetModule": "provider",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/provider/adapters/configured-model-repository.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/connector-state-store.ts",
+      "targetModule": "sources",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/sources/adapters/connector-state-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/content-upgrade.fixtures.ts",
+      "targetModule": "test-support",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/support/storage/content-upgrade.fixtures.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/index.fixtures.ts",
+      "targetModule": "test-support",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/support/storage/index.fixtures.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/index.ts",
+      "targetModule": "composition",
+      "layer": "barrel-removed",
+      "targetPath": "apps/backend/src/composition/core.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/model-configuration-lock.fixture.ts",
+      "targetModule": "test-support",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/support/storage/model-configuration-lock.fixture.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/model-configuration-lock.ts",
+      "targetModule": "provider",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/provider/adapters/model-configuration-lock.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/model-provider-credential-repository.ts",
+      "targetModule": "provider",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/provider/adapters/model-provider-credential-repository.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/model-provider-query-repository.ts",
+      "targetModule": "provider",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/provider/adapters/model-provider-query-repository.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/model-provider-removal-repository.ts",
+      "targetModule": "provider",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/provider/adapters/model-provider-removal-repository.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/prisma-cli.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/prisma-cli.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/provider-discovery-reader.ts",
+      "targetModule": "provider",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/provider/adapters/provider-discovery-reader.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/annotations.ts",
+      "targetModule": "organize",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/organize/adapters/annotations.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/base.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/base.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/board-content.ts",
+      "targetModule": "board",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/board/adapters/board-content.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/collections.ts",
+      "targetModule": "organize",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/organize/adapters/collections.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/connector-state-export.ts",
+      "targetModule": "sources",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/sources/adapters/connector-state-export.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/content-commands.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/content-commands.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/content-query.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/content-query.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/content-rebuild.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/content-rebuild.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/content-representation.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/content-representation.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/entities.ts",
+      "targetModule": "entities",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/entities/adapters/entities.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/entity-links.ts",
+      "targetModule": "entities",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/entities/adapters/entity-links.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/entry-relation-command.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/entry-relation-command.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/entry-relations.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/entry-relations.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/helpers-1.ts",
+      "targetModule": "shared/storage",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/shared/storage/repository-helpers.ts",
+      "notes": "按实际调用方拆回对应模块，仅留无业务原语"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/helpers-2.ts",
+      "targetModule": "topics",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/topics/adapters/helpers-2.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/helpers-3.ts",
+      "targetModule": "board",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/board/adapters/helpers-3.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/helpers-4.ts",
+      "targetModule": "content / story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/{content,story}/adapters/",
+      "notes": "拆分 persistIngestPage：Observation/Entry/Asset 归 content，Story 投影归 story，由上层 UnitOfWork 事务编排"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/job-claims.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/job-claims.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/labels.ts",
+      "targetModule": "organize",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/organize/adapters/labels.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/media.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/media.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/repository-internals.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/repository-internals.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/representation-selection.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/representation-selection.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/runs.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/runs.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/search.ts",
+      "targetModule": "content",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/content/adapters/search.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/source-projection.ts",
+      "targetModule": "sources",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/sources/adapters/source-projection.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/sources.ts",
+      "targetModule": "sources",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/sources/adapters/sources.ts",
+      "notes": "3b-1 迁移前须先拆分消除 code-baseline.json 登记项"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/stories.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/stories.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-agent-candidates.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-agent-candidates.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-agent-public-projection.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-agent-public-projection.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-agent-source-status.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-agent-source-status.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-deep-read-source-status.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-deep-read-source-status.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-deep-read.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-deep-read.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-merge.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-merge.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-revision-command.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-revision-command.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/story-user-state-migration.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-user-state-migration.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/topics.ts",
+      "targetModule": "topics",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/topics/adapters/topics.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/user-data-export.ts",
+      "targetModule": "system",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/system/adapters/user-data-export.repository.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/repository/views.ts",
+      "targetModule": "board / organize",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/{board,organize}/adapters/",
+      "notes": "拆分：SavedView 归 organize，Board/Section/Block 归 board"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/schema-template.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/schema-template.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/secret-store.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/secret-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/sqlite-diagnostics.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/sqlite-diagnostics.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/storage-root.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/storage-root.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/story-agent-failure-code.ts",
+      "targetModule": "story",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/story/adapters/story-agent-failure-code.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/system-config.ts",
+      "targetModule": "system",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/system/adapters/system-config.repository.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-backend-errors.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-backend-errors.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-backend.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-backend.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-envelope-marker.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-envelope-marker.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-event-sink.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-event-sink.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store.fixtures.ts",
+      "targetModule": "test-support",
+      "layer": "test-fixture",
+      "targetPath": "apps/backend/test/support/storage/workflow-host-store.fixtures.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/activity-claim.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/activity-claim.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/activity-completion.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/activity-completion.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/activity-execution.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/activity-execution.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/activity-store.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/activity-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/base.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/base.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/completion-delivery-store.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/completion-delivery-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/envelope-store.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/internals-activity.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/internals-activity.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/internals-core.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/internals-core.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/internals-events-lease.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/internals-events-lease.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/run-lease-store.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/run-lease-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/run-lifecycle-store.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/run-lifecycle-store.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-host-store/terminal-projection.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-host-store/terminal-projection.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-run-events.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-run-events.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-run-projection.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-run-projection.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-state-codec.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-state-codec.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-state-fields.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-state-fields.ts"
+    },
+    {
+      "oldPath": "packages/storage-prisma/src/workflow-state-validation.ts",
+      "targetModule": "workflow",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/workflow/adapters/workflow-state-validation.ts"
+    },
+    {
+      "oldPath": "packages/blob-store/src/index.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/blob-store/index.ts"
+    },
+    {
+      "oldPath": "packages/blob-store/src/verify-blob-ref.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/blob-store/verify-blob-ref.ts"
+    },
+    {
+      "oldPath": "packages/blob-store/src/workflow-value-store.ts",
+      "targetModule": "shared/storage",
+      "layer": "storage",
+      "targetPath": "apps/backend/src/shared/storage/blob-store/workflow-value-store.ts"
+    },
+    {
+      "oldPath": "packages/agent-pi-ai/src/index.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/index.ts"
+    },
+    {
+      "oldPath": "packages/agent-pi-ai/src/invocation-v2.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/invocation-v2.ts"
+    },
+    {
+      "oldPath": "packages/agent-pi-ai/src/pi-models.ts",
+      "targetModule": "agent",
+      "layer": "adapters",
+      "targetPath": "apps/backend/src/modules/agent/adapters/pi-ai/pi-models.ts"
+    },
+    {
+      "oldPath": "packages/worker-admin/src/drain.ts",
+      "targetModule": "worker",
+      "layer": "worker-admin",
+      "targetPath": "apps/backend/src/worker/admin/drain.ts"
+    },
+    {
+      "oldPath": "packages/worker-admin/src/health.ts",
+      "targetModule": "worker",
+      "layer": "worker-admin",
+      "targetPath": "apps/backend/src/worker/admin/health.ts"
+    },
+    {
+      "oldPath": "packages/worker-admin/src/http.ts",
+      "targetModule": "worker",
+      "layer": "worker-admin",
+      "targetPath": "apps/backend/src/worker/admin/http.ts"
+    },
+    {
+      "oldPath": "packages/worker-admin/src/index.ts",
+      "targetModule": "worker",
+      "layer": "worker-admin",
+      "targetPath": "apps/backend/src/worker/admin/index.ts"
+    },
+    {
+      "oldPath": "packages/worker-admin/src/service.ts",
+      "targetModule": "worker",
+      "layer": "worker-admin",
+      "targetPath": "apps/backend/src/worker/admin/service.ts"
+    },
+    {
+      "oldPath": "packages/worker-admin/src/types.ts",
+      "targetModule": "worker",
+      "layer": "worker-admin",
+      "targetPath": "apps/backend/src/worker/admin/types.ts"
+    }
+  ],
+  "testFiles": [
+    "apps/api/src/app.controller.collection-plan.test.ts",
+    "apps/api/src/app.controller.connection.test.ts",
+    "apps/api/src/app.controller.connector-state.test.ts",
+    "apps/api/src/app.controller.content.test.ts",
+    "apps/api/src/app.controller.entry-relation.test.ts",
+    "apps/api/src/app.controller.export.test.ts",
+    "apps/api/src/app.controller.public-projection.test.ts",
+    "apps/api/src/app.controller.route-table.test.ts",
+    "apps/api/src/app.controller.run-control.test.ts",
+    "apps/api/src/app.controller.runs.test.ts",
+    "apps/api/src/app.controller.sources.test.ts",
+    "apps/api/src/app.controller.story-deep-read.test.ts",
+    "apps/api/src/app.controller.story-domain.test.ts",
+    "apps/api/src/app.controller.structured-content.test.ts",
+    "apps/api/src/app.controller.user-organization.test.ts",
+    "apps/api/src/app.module.story-deep-read.test.ts",
+    "apps/api/src/configured-model.controller.test.ts",
+    "apps/api/src/hook.controller.test.ts",
+    "apps/api/src/model-configuration-body-parser.test.ts",
+    "apps/api/src/model-configuration-body-reader.test.ts",
+    "apps/api/src/model-configuration-trust.test.ts",
+    "apps/api/src/model-configuration-write-policy.test.ts",
+    "apps/api/src/model-configuration.module.test.ts",
+    "apps/api/src/model-provider-storage-integration.test.ts",
+    "apps/api/src/model-provider-write.controller.test.ts",
+    "apps/api/src/model-provider.controller.test.ts",
+    "apps/api/src/provider-model-discovery.controller.test.ts",
+    "apps/api/src/request-logging.test.ts",
+    "apps/api/src/source-lifecycle.test.ts",
+    "apps/api/src/system-config-api.test.ts",
+    "apps/api/src/system-config.controller.test.ts",
+    "apps/api/src/webhook-rate-limiter.test.ts",
+    "apps/worker/src/agent-action-v2.test.ts",
+    "apps/worker/src/config.test.ts",
+    "apps/worker/src/proxy-fetch.test.ts",
+    "apps/worker/src/runtime.property.test.ts",
+    "apps/worker/src/runtime.test.ts",
+    "apps/worker/src/scheduling.test.ts",
+    "apps/worker/src/story-agent-invocation.test.ts",
+    "apps/worker/src/story-agent-workflow.test.ts",
+    "apps/worker/src/story-deep-read-registration.test.ts",
+    "apps/worker/src/workflow-host.test.ts",
+    "apps/worker/src/workflow-ingest.media.test.ts",
+    "apps/worker/src/workflow-ingest.parity.test.ts",
+    "packages/application/src/action.test.ts",
+    "packages/application/src/agent-invocation-v2.test.ts",
+    "packages/application/src/agent-invocation.test.ts",
+    "packages/application/src/catalog-manifest-only.test.ts",
+    "packages/application/src/configured-models.test.ts",
+    "packages/application/src/connection-probe.test.ts",
+    "packages/application/src/connector-probe.test.ts",
+    "packages/application/src/connector-registry.test.ts",
+    "packages/application/src/content-binding.test.ts",
+    "packages/application/src/content-commands.test.ts",
+    "packages/application/src/content-ingest.test.ts",
+    "packages/application/src/content-input-budget.test.ts",
+    "packages/application/src/content-normalizer.test.ts",
+    "packages/application/src/content-query.test.ts",
+    "packages/application/src/content-rebuild.test.ts",
+    "packages/application/src/entry-contract.test.ts",
+    "packages/application/src/ingest-blob-staging.test.ts",
+    "packages/application/src/ingestion-service.checkpoint.test.ts",
+    "packages/application/src/logger.test.ts",
+    "packages/application/src/media-acquisition.test.ts",
+    "packages/application/src/model-provider-credentials.test.ts",
+    "packages/application/src/model-provider-query.test.ts",
+    "packages/application/src/model-provider-removals.test.ts",
+    "packages/application/src/provider-discovery.test.ts",
+    "packages/application/src/provider-model-catalog.test.ts",
+    "packages/application/src/provider-model-directory-https.test.ts",
+    "packages/application/src/representation-policy.test.ts",
+    "packages/application/src/story-agent-candidates.test.ts",
+    "packages/application/src/story-agent.test.ts",
+    "packages/application/src/story-deep-read-preparation.test.ts",
+    "packages/application/src/story-deep-read-workflow-control.test.ts",
+    "packages/application/src/story-deep-read-workflow.test.ts",
+    "packages/application/src/system-config.test.ts",
+    "packages/application/src/workflow-control.property.test.ts",
+    "packages/application/src/workflow-control.test.ts",
+    "packages/application/src/workflow-host-runtime.test.ts",
+    "packages/application/src/workflow-ingest.test.ts",
+    "packages/domain/src/content-fingerprint.test.ts",
+    "packages/domain/src/entry-contract.test.ts",
+    "packages/domain/src/index.test.ts",
+    "packages/storage-prisma/src/agent-model-resolver.test.ts",
+    "packages/storage-prisma/src/board-domain.test.ts",
+    "packages/storage-prisma/src/collection-plan-activation.test.ts",
+    "packages/storage-prisma/src/collection-plan-backfill.test.ts",
+    "packages/storage-prisma/src/collection-plan-list-projection.test.ts",
+    "packages/storage-prisma/src/collection-plan-media-ownership.test.ts",
+    "packages/storage-prisma/src/collection-plan-migration.test.ts",
+    "packages/storage-prisma/src/collection-plan-repository.test.ts",
+    "packages/storage-prisma/src/collection-plan-state-namespace.test.ts",
+    "packages/storage-prisma/src/collection-plan-webhook-entry.test.ts",
+    "packages/storage-prisma/src/configured-model-pricing-migration.test.ts",
+    "packages/storage-prisma/src/configured-model-repository-client.test.ts",
+    "packages/storage-prisma/src/configured-model-repository.test.ts",
+    "packages/storage-prisma/src/connection-adapter-config-backfill.test.ts",
+    "packages/storage-prisma/src/connection-state-store.test.ts",
+    "packages/storage-prisma/src/connector-state-export.test.ts",
+    "packages/storage-prisma/src/connector-state-namespace-backfill.test.ts",
+    "packages/storage-prisma/src/content-evolution.test.ts",
+    "packages/storage-prisma/src/content-query.test.ts",
+    "packages/storage-prisma/src/content-upgrade.test.ts",
+    "packages/storage-prisma/src/entity-relation-domain.test.ts",
+    "packages/storage-prisma/src/entry-contract.test.ts",
+    "packages/storage-prisma/src/entry-relation-domain.test.ts",
+    "packages/storage-prisma/src/entry-story-evidence.test.ts",
+    "packages/storage-prisma/src/ingest-metrics.test.ts",
+    "packages/storage-prisma/src/job-claims.test.ts",
+    "packages/storage-prisma/src/media-retry.test.ts",
+    "packages/storage-prisma/src/model-configuration-lock.test.ts",
+    "packages/storage-prisma/src/model-provider-credential-errors.test.ts",
+    "packages/storage-prisma/src/model-provider-credential-repository.test.ts",
+    "packages/storage-prisma/src/model-provider-query-integration.test.ts",
+    "packages/storage-prisma/src/model-provider-query-repository.test.ts",
+    "packages/storage-prisma/src/model-provider-removal-integration.test.ts",
+    "packages/storage-prisma/src/observation-discovery.test.ts",
+    "packages/storage-prisma/src/prisma-cli.test.ts",
+    "packages/storage-prisma/src/provider-model-client.test.ts",
+    "packages/storage-prisma/src/provider-model-migration.test.ts",
+    "packages/storage-prisma/src/read-title-projection.test.ts",
+    "packages/storage-prisma/src/repository-ingest.test.ts",
+    "packages/storage-prisma/src/representation-selection.test.ts",
+    "packages/storage-prisma/src/run-control.test.ts",
+    "packages/storage-prisma/src/run-jobs.test.ts",
+    "packages/storage-prisma/src/search-filters.test.ts",
+    "packages/storage-prisma/src/search-query.test.ts",
+    "packages/storage-prisma/src/secret-store.test.ts",
+    "packages/storage-prisma/src/source-deletion.test.ts",
+    "packages/storage-prisma/src/source-identity-migration.test.ts",
+    "packages/storage-prisma/src/source-list-projection.test.ts",
+    "packages/storage-prisma/src/sqlite-diagnostics.test.ts",
+    "packages/storage-prisma/src/storage-ops.test.ts",
+    "packages/storage-prisma/src/store-completion-delivery.test.ts",
+    "packages/storage-prisma/src/store-dispatch-fence.test.ts",
+    "packages/storage-prisma/src/store-idempotency-activity.test.ts",
+    "packages/storage-prisma/src/store-migrations-fencing.test.ts",
+    "packages/storage-prisma/src/store-terminal-projection.test.ts",
+    "packages/storage-prisma/src/story-agent-candidates.test.ts",
+    "packages/storage-prisma/src/story-agent-failure-code.test.ts",
+    "packages/storage-prisma/src/story-deep-read-migration.test.ts",
+    "packages/storage-prisma/src/story-deep-read-repository.test.ts",
+    "packages/storage-prisma/src/story-human-protection.test.ts",
+    "packages/storage-prisma/src/story-orchestration.test.ts",
+    "packages/storage-prisma/src/story-representation.test.ts",
+    "packages/storage-prisma/src/story-revision-producer-migration.test.ts",
+    "packages/storage-prisma/src/story-revision-versioning.test.ts",
+    "packages/storage-prisma/src/story-split.test.ts",
+    "packages/storage-prisma/src/story-subtype-registry.test.ts",
+    "packages/storage-prisma/src/story-user-state-migration.test.ts",
+    "packages/storage-prisma/src/system-config-model.test.ts",
+    "packages/storage-prisma/src/system-config.test.ts",
+    "packages/storage-prisma/src/topic-domain.test.ts",
+    "packages/storage-prisma/src/trigger-binding.test.ts",
+    "packages/storage-prisma/src/user-data-export.test.ts",
+    "packages/storage-prisma/src/user-organization-domain.test.ts",
+    "packages/storage-prisma/src/worker-pipeline.test.ts",
+    "packages/storage-prisma/src/workflow-backend.test.ts",
+    "packages/storage-prisma/src/workflow-host-store.property.test.ts",
+    "packages/storage-prisma/src/workflow-host-store/envelope-store.test.ts",
+    "packages/blob-store/src/index.test.ts",
+    "packages/blob-store/src/workflow-value-store.test.ts",
+    "packages/agent-pi-ai/src/index.test.ts",
+    "packages/agent-pi-ai/src/invocation-v2.test.ts",
+    "packages/worker-admin/src/entry-contract.test.ts",
+    "packages/worker-admin/src/index.test.ts"
+  ]
+}

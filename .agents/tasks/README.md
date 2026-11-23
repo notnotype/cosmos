@@ -68,6 +68,8 @@ Task 导航：
 
 - [`43-story-deep-read/`](43-story-deep-read/)：Story 深入阅读 + Artifact v1——独立不可变报告、三表原子入队与 host 发布、精简冻结、四路由及 Story 左栏/精确证据抽屉；active，范围与门禁见 [Task 首页](43-story-deep-read/README.md)。
 
+- [`44-repo-layout-restructure/`](44-repo-layout-restructure/)：仓库目录重构（前端 MVVM、后端模块化单体双进程、3 共享包与镜像分离测试树）；编号 44 由维护者 2026-11-23 分配，当前已完成阶段 0 冻结基线与可重放核验脚本，待维护者审阅放行阶段 1。
+
 当前提交基线、验证结果和未完成边界只在 [`../../PROJECT-STATUS.md`](../../PROJECT-STATUS.md) 维护。
 
 实现规格入口：[`../../docs/spec/README.md`](../../docs/spec/README.md)。先读 spec 索引与公共合同，再按组件读取

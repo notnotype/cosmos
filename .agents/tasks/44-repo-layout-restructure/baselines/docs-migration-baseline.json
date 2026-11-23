@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-23",
+  "baseSha": "36d749f4eef6ad077e656e4d77c111f919362534",
+  "summary": {
+    "trackedMarkdownFiles": 451,
+    "movingDocsCount": 23,
+    "totalRelativeLinksToMovingPaths": 513,
+    "filesContainingLinksToMovingPaths": 109,
+    "projectStatusStats": {
+      "total": 88,
+      "brokenNow": 45,
+      "down2Break": 37,
+      "internal": 6,
+      "parentHeaders": 11
+    },
+    "phase2UndoStats": {
+      "total": 60,
+      "parentHeaders": 1,
+      "toProjectStatus": 3,
+      "localSubdocs": 4,
+      "down1OtherLinks": 27
+    },
+    "adr0034SourceLinksCount": 10
+  },
+  "contextMdSplitPlan": {
+    "sourceFile": "CONTEXT.md",
+    "currentBytes": 38270,
+    "currentLines": 402,
+    "plannedParts": [
+      {
+        "target": "docs/workbench/README.md",
+        "sections": [
+          "# Cosmos Context",
+          "## 文档边界",
+          "分册导航"
+        ]
+      },
+      {
+        "target": "docs/workbench/01-core-language.md",
+        "sections": [
+          "## 核心语言",
+          "## 关系速记",
+          "## 自动化语言"
+        ]
+      },
+      {
+        "target": "docs/workbench/02-architecture-review-2026-08.md",
+        "sections": [
+          "## 2026-08-08：从用户角度的架构审查"
+        ]
+      },
+      {
+        "target": "docs/workbench/03-naming-and-deferrals.md",
+        "sections": [
+          "## 当前命名结论",
+          "## 技术与运行形态（初步）",
+          "## 后置事项"
+        ]
+      }
+    ]
+  },
+  "adr0034SourceLinks": [
+    {
+      "label": "候选接受:122",
+      "target": "../../packages/storage-prisma/src/repository/story-agent-candidates.ts#L122"
+    },
+    {
+      "label": "envelope-store.ts:25",
+      "target": "../../packages/storage-prisma/src/workflow-host-store/envelope-store.ts#L25"
+    },
+    {
+      "label": "contentBlockSchema",
+      "target": "../../packages/contracts/src/content-representation.ts#L57"
+    },
+    {
+      "label": "ContentBlockReader",
+      "target": "../../apps/web/src/components/cosmos/content-block-reader.tsx#L86"
+    },
+    {
+      "label": "evidenceRef:122",
+      "target": "../../packages/contracts/src/content-representation.ts#L122"
+    },
+    {
+      "label": "既有声明:57",
+      "target": "../../packages/application/src/agent-invocation-v2.ts#L57"
+    },
+    {
+      "label": "fenced save:38",
+      "target": "../../packages/storage-prisma/src/repository/story-agent-candidates.ts#L38"
+    },
+    {
+      "label": "Application 定义组合",
+      "target": "../../packages/application/src/story-agent-workflow.ts#L45"
+    },
+    {
+      "label": "Worker 注册",
+      "target": "../../apps/worker/src/main.ts#L161"
+    },
+    {
+      "label": "既有内容 API:76",
+      "target": "../../apps/api/src/app.controller/content.ts#L76"
+    }
+  ],
+  "movingDocsManifest": [
+    {
+      "oldPath": "PROJECT-STATUS.md",
+      "targetPath": "docs/status/README.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/ERRATA.md",
+      "targetPath": "docs/status/history/ERRATA.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-08-completed.md",
+      "targetPath": "docs/status/history/history-2026-08-completed.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-08-legacy.md",
+      "targetPath": "docs/status/history/history-2026-08-legacy.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-08-reviews.md",
+      "targetPath": "docs/status/history/history-2026-08-reviews.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-09-1.md",
+      "targetPath": "docs/status/history/history-2026-09-1.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-09-2.md",
+      "targetPath": "docs/status/history/history-2026-09-2.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-09-3.md",
+      "targetPath": "docs/status/history/history-2026-09-3.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-09-4.md",
+      "targetPath": "docs/status/history/history-2026-09-4.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-09-5.md",
+      "targetPath": "docs/status/history/history-2026-09-5.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-09-phase1.md",
+      "targetPath": "docs/status/history/history-2026-09-phase1.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-10-task36.md",
+      "targetPath": "docs/status/history/history-2026-10-task36.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "PROJECT-STATUS/history-2026-11-completed-tasks.md",
+      "targetPath": "docs/status/history/history-2026-11-completed-tasks.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "CONTEXT.md",
+      "targetPath": "docs/workbench/{README.md,01-core-language.md,02-architecture-review-2026-08.md,03-naming-and-deferrals.md}",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/Phase-2-UNDO.md",
+      "targetPath": "docs/history/Phase-2-UNDO.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/Phase-2-UNDO/history-2026-09-22-p0.md",
+      "targetPath": "docs/history/Phase-2-UNDO/history-2026-09-22-p0.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/Phase-2-UNDO/history-2026-09-23-p1.md",
+      "targetPath": "docs/history/Phase-2-UNDO/history-2026-09-23-p1.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/Phase-2-UNDO/history-2026-09-24-p2.md",
+      "targetPath": "docs/history/Phase-2-UNDO/history-2026-09-24-p2.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/aegis/plans/2026-10-18-task39-provider-discovery.md",
+      "targetPath": "docs/research/history/aegis/plans/2026-10-18-task39-provider-discovery.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/aegis/specs/2026-10-08-story-content-representation-architecture.md",
+      "targetPath": "docs/research/history/aegis/specs/2026-10-08-story-content-representation-architecture.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/aegis/specs/2026-10-08-story-content-representation-design.md",
+      "targetPath": "docs/research/history/aegis/specs/2026-10-08-story-content-representation-design.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/superpowers/plans/2026-10-22-provider-feedback.md",
+      "targetPath": "docs/research/history/superpowers/plans/2026-10-22-provider-feedback.md",
+      "stage": "1",
+      "status": "pending"
+    },
+    {
+      "oldPath": "docs/superpowers/specs/2026-10-20-provider-feedback-design.md",
+      "targetPath": "docs/research/history/superpowers/specs/2026-10-20-provider-feedback-design.md",
+      "stage": "1",
+      "status": "pending"
+    }
+  ],
+  "movingLinkSources": {
+    ".agents/tasks/01-foundation/README.md": 2,
+    ".agents/tasks/04-workflow-runtime/README.md": 1,
+    ".agents/tasks/06-nb-workflow-kernel-convergence/README.md": 1,
+    ".agents/tasks/07-deferred-workflow-host/README.md": 4,
+    ".agents/tasks/07-deferred-workflow-host/walkthrough.md": 1,
+    ".agents/tasks/14-board-section-block/walkthrough.md": 1,
+    ".agents/tasks/15-phase2-acceptance/README.md": 5,
+    ".agents/tasks/15-phase2-acceptance/manual-acceptance.md": 1,
+    ".agents/tasks/22-connection-state-store/README.md": 2,
+    ".agents/tasks/23-trigger-sdk/readme/slices-2026-09-22-23.md": 1,
+    ".agents/tasks/27-prisma-cli-resolution/README.md": 1,
+    ".agents/tasks/31-public-asset-projection/walkthrough.md": 4,
+    ".agents/tasks/32-phase1-closure/README.md": 3,
+    ".agents/tasks/32-phase1-closure/walkthrough.md": 7,
+    ".agents/tasks/32-phase1-closure/walkthrough/slices-1-5.md": 15,
+    ".agents/tasks/33-collection-plan/README.md": 2,
+    ".agents/tasks/36-reading-layout-and-object-details/README.md": 1,
+    ".agents/tasks/39-pi-ai-adapter/walkthrough-provider-model-07.md": 11,
+    ".agents/tasks/40-story-content-representation/README.md": 2,
+    ".agents/tasks/40-story-content-representation/walkthrough.md": 3,
+    ".agents/tasks/40-story-content-representation/walkthrough/01-implementation-2026-10.md": 2,
+    ".agents/tasks/40-story-content-representation/walkthrough/history-node-recovery.md": 3,
+    ".agents/tasks/40-story-content-representation/walkthrough/history-old-schema-upgrade.md": 2,
+    ".agents/tasks/42-default-model-ui-api/doc-impact.md": 1,
+    ".agents/tasks/42-default-model-ui-api/walkthrough/01-cache-tiered-pricing-2026-11-11.md": 2,
+    ".agents/tasks/43-story-deep-read/README.md": 5,
+    ".agents/tasks/43-story-deep-read/walkthrough.md": 1,
+    ".agents/tasks/README.md": 1,
+    ".agents/tasks/governance/G20-doc-splitting-batch5/README.md": 2,
+    "CONTRIBUTING.en.md": 2,
+    "CONTRIBUTING.md": 2,
+    "PROJECT-STATUS.md": 19,
+    "PROJECT-STATUS/ERRATA.md": 2,
+    "PROJECT-STATUS/history-2026-08-legacy.md": 1,
+    "PROJECT-STATUS/history-2026-08-reviews.md": 3,
+    "PROJECT-STATUS/history-2026-09-1.md": 17,
+    "PROJECT-STATUS/history-2026-09-2.md": 6,
+    "PROJECT-STATUS/history-2026-09-3.md": 1,
+    "PROJECT-STATUS/history-2026-09-4.md": 14,
+    "PROJECT-STATUS/history-2026-09-5.md": 1,
+    "PROJECT-STATUS/history-2026-09-phase1.md": 5,
+    "PROJECT-STATUS/history-2026-10-task36.md": 1,
+    "PROJECT-STATUS/history-2026-11-completed-tasks.md": 3,
+    "README.md": 5,
+    "docs/Phase-2-UNDO.md": 7,
+    "docs/Phase-2-UNDO/history-2026-09-22-p0.md": 1,
+    "docs/Phase-2-UNDO/history-2026-09-23-p1.md": 1,
+    "docs/Phase-2-UNDO/history-2026-09-24-p2.md": 2,
+    "docs/README.md": 7,
+    "docs/adr/0024-trigger-forms-v1.md": 1,
+    "docs/adr/0026-connector-state-export-v1.md": 1,
+    "docs/adr/0028-user-truth-protection-v1.md": 1,
+    "docs/adr/0034-artifact-revision-v1.md": 10,
+    "docs/aegis/specs/2026-10-08-story-content-representation-architecture.md": 1,
+    "docs/api/0002-product-service-api/landing-notes.md": 1,
+    "docs/api/0008-story-content-representation.md": 2,
+    "docs/api/0009-provider-model-configuration.md": 3,
+    "docs/api/0010-story-deep-read.md": 2,
+    "docs/architecture/0002-information-model.md": 3,
+    "docs/architecture/README.md": 4,
+    "docs/proposals/README.md": 1,
+    "docs/proposals/board-section-block-v1.md": 1,
+    "docs/proposals/board-undo-v1.md": 1,
+    "docs/proposals/collection-plan-v1.md": 1,
+    "docs/proposals/connection-login-lifecycle-v1.md": 14,
+    "docs/proposals/connector-state-export-v1.md": 1,
+    "docs/proposals/entity-relation-v1.md": 1,
+    "docs/proposals/frontend-redesign-v1.md": 1,
+    "docs/proposals/label-annotation-collection-saved-view-v1.md": 1,
+    "docs/proposals/model-cache-tiered-pricing-v1.md": 2,
+    "docs/proposals/repo-layout-backend-contract-v1.md": 12,
+    "docs/proposals/repo-layout-migration-hazards-v1.md": 6,
+    "docs/proposals/story-deep-read-artifact-v1.md": 22,
+    "docs/proposals/story-domain-v1.md": 1,
+    "docs/proposals/topic-domain-v1.md": 1,
+    "docs/proposals/trigger-forms-v1.md": 2,
+    "docs/proposals/ui-copy-review-v1.md": 5,
+    "docs/proposals/ui-copy-review-v1/part-current-behavior-evidence.md": 11,
+    "docs/proposals/ui-surface-ownership-v1.md": 8,
+    "docs/proposals/ui-surface-ownership-v1/part-current-behavior-evidence.md": 1,
+    "docs/proposals/user-truth-protection-v1.md": 21,
+    "docs/requirements/0001-original-requirements.md": 1,
+    "docs/requirements/0002-product-requirements.md": 1,
+    "docs/requirements/0002-product-requirements/ERRATA.md": 3,
+    "docs/requirements/0002-product-requirements/ERRATA/history-2026-09-15-20.md": 1,
+    "docs/spec/README.md": 2,
+    "docs/spec/application/0001-connector-runtime.md": 7,
+    "docs/spec/application/0002-legacy-ingestion-worker.md": 5,
+    "docs/spec/application/0003-action-registry.md": 2,
+    "docs/spec/application/0004-manifest-catalog.md": 3,
+    "docs/spec/application/0005-ingest-workflow-control.md": 4,
+    "docs/spec/application/0006-ingest-workflow.md": 4,
+    "docs/spec/application/0010-agent-invocation.md": 5,
+    "docs/spec/contracts/0001-public-contracts.md": 10,
+    "docs/spec/interfaces/0001-product-api-runtime.md": 8,
+    "docs/spec/interfaces/0002-product-api-http.md": 17,
+    "docs/spec/interfaces/0002-product-api-http/part-05-contracts.md": 20,
+    "docs/spec/interfaces/0003-api-observability.md": 6,
+    "docs/spec/interfaces/0004-http-client.md": 12,
+    "docs/spec/interfaces/0005-web-client.md": 20,
+    "docs/spec/interfaces/0005-web-client/part-04-state-and-lifecycle.md": 1,
+    "docs/spec/interfaces/0005-web-client/part-05-acceptance-and-anchors.md": 27,
+    "docs/spec/interfaces/0005-web-client/part-06-component-lab.md": 2,
+    "docs/spec/interfaces/0006-webhook-entry-http.md": 5,
+    "docs/spec/operations/0001-deployment.md": 2,
+    "docs/spec/storage/0001-prisma-repository.md": 4,
+    "docs/standards/repository-workflow.md": 1,
+    "docs/testing/README.md": 9,
+    "docs/testing/known-unstable-cases.md": 1
+  }
+}

@@ -1,7 +1,7 @@
 # Proposal：仓库目录重构 v1
 
 > 状态：**accepted**。**实施尚未开始**，开工须等维护者另行通知。
-> 日期：2026-11-20 初版，2026-11-22 审核修订、分册拍板与二次校对，2026-11-23 补充重写定位与业务可用性。
+> 日期：2026-11-20 初版，2026-11-22 审核修订、分册拍板与二次校对，2026-11-23 补充重写定位、终态完成标准与统一阶段门禁。
 > 需求依据：[维护者原话与后续拍板](../requirements/0003-repo-layout-restructure.md)。主册已压缩到健康区，不再登记体积豁免。
 
 ## 分册
@@ -24,11 +24,11 @@ Cosmos 是 Bun workspaces 单仓库，包含 Next.js Web、NestJS API、Node Wor
 
 ## 2. 目标与非目标
 
-- **本次重构按重写处理**：目录、模块边界、装配和测试组织都重新设计，不是逐文件搬运。已有业务代码与业务逻辑优先复用；复用代价高于重写、或旧结构本身阻碍目标边界时，允许并应当重写。无论复用还是重写，重构完成后必须保证业务功能可用。
-- 目录按业务能力组织，读者能从一个域找到界面、用例或规则，再按同一路径找到测试。
-- Web 采用 MVVM。后端保留 NestJS，将 API 与 Worker 放进一个应用，继续分别运行。三个共享包只承载 HTTP 合同和客户端、插件合同、日志。
-- 根目录保留工具和协作入口。文档按当前合同、工作台和历史划分。
-- 重构后保持 UI 行为、公开 API 路由与字段、SQLite schema 和已有迁移内容、权限与进程故障边界。沿用 Vitest 和 Playwright；测试文件可随目录和实现重写，但已有行为断言与各层测试覆盖不得丢失，路由守卫的采集方式按 3b-2 升级。
+- **按重写处理（D29/D33）**：目录、模块边界、装配和测试组织重新设计，优先复用已有业务代码与逻辑；复用代价更高或阻碍目标边界时允许并应当重写。单文件拆分、归位与边界适配可直接重写并在 PR 说明理由；整域交互或整模块业务规则重写须开工前在阶段方案中经维护者确认范围。
+- 目录按业务能力组织，读者可从业务域定位界面、用例/规则与对应镜像测试。
+- Web 采用 MVVM；后端保留 NestJS，将 API 与 Worker 合并进单一应用并保持双进程运行；三个共享包仅承载 HTTP 合同与客户端、插件合同、日志。
+- 根目录保留工具和协作入口；文档按当前合同、工作台和历史划分。
+- 重构后保持 UI 行为、公开 API 路由与字段、SQLite schema 与历史迁移、权限及进程故障边界；**业务功能可用**底线见 §9.1 与 D32，测试保底口径见 §6 与 D30。
 - 本轮交付限方案和需求决策记录。后续实施才更新稳定文档、代码及部署资产。
 
 ## 3. 目标结构总览
@@ -79,7 +79,7 @@ plugin-sdk, logging -> 无其他工作区包依赖
 | `scripts/` 根脚本 | 原地保留，新增静态检查放 `scripts/ci/` | 保留调用入口和体积脚本的扫描根。 |
 | `coverage/`、`test-results/`、`.agent/`、`.cosmos/` | 原地保留 | 本地忽略产物。 |
 
-原方案估算根目录按跟踪口径由 36（24 文件、12 目录）降至约 27，文件系统口径由 45 降至约 36。实施验收以阶段 0 实测的两套清单为准。
+原方案估算根目录按跟踪口径由 36（24 文件、12 目录）降至约 27，文件系统口径由 45 降至约 36。阶段 0 锁定根目录“允许保留条目白名单”（区分跟踪口径与本地忽略项），收口按白名单逐项核对，不以估算数替代验收。
 
 ## 4. 前端 MVVM
 
@@ -102,11 +102,11 @@ apps/web/src/
 | `/organize`、`/automation`、`/models` | 同名域 |
 | `/settings`、`/system`；`/dev/components` | `system`；`lab` |
 
-`automation` 继续按来源、计划、连接、运行细分，`models` 按供应商、目录、价格细分。共享客户端和通用数据转换进 `shared/model/`。`shared/utils/` 只收 `cn` 一类前端无业务工具。原 `components/cosmos/` 随业务归入对应层，Board 写保护进 `board/viewmodel/`。
+`automation` 继续按来源、计划、连接、运行细分，`models` 按供应商、目录、价格细分。共享客户端和通用数据转换进 `shared/model/`。`shared/utils/` 只收 `cn` 一类前端无业务工具。原 `components/cosmos/` 随业务归入对应层；`app/home/` 与 `app/(shell)/home/` 在阶段 2 清零（客户端与桥接进 `shared/model/`，看板工具栏与写保护进 `board/`，各域 workspace hook 进对应域 `viewmodel/`）；`apps/web/src/lib/` 拆分清零（通用无业务工具进 `shared/utils/`，请求/数据辅助进 `shared/model/`，Story 业务辅助进 `features/story/model/`）。
 
 1. View 用本域 ViewModel 和共享 UI、文案。HTTP 调用和业务判断留给对应层。
 2. ViewModel 依赖本域 Model、共享 Model 与必要的共享类型，避免引用其他域的 View。域间依赖只经过对方 `index.ts` 的公开面。
-3. Model 负责取数和数据转换，React 状态与 JSX 由上层持有。这条由审查核对。
+3. Model 负责取数和数据转换，React 状态与 JSX 由上层持有。阶段 2 PR 审查必查 `features/*/model/**` 不引入 `react`、JSX 或 DOM 状态并登记结论。
 4. `app/` 下 `page.tsx` 最多 40 行，负责选择页面和传递参数。View、ViewModel 的依赖限制、跨域引用和页文件行数由自动检查覆盖。Flat Config 和例外见迁移风险分册。
 
 ## 5. 后端边界
@@ -117,8 +117,9 @@ apps/web/src/
 
 - 应用、共享包和插件的测试放各自的 `test/`，与 `src/` 平行，业务测试按源码子路径镜像。例如 Board 的 ViewModel 测试进 `apps/web/test/features/board/viewmodel/`。
 - API + Worker + DB 的进程 E2E 进 `apps/backend/test/e2e/`，RSS 夹具进 `apps/backend/test/fixtures/rss/`。Web 浏览器验收、组件实验室、Playwright 辅助件分别进 `apps/web/test/browser/`、`apps/web/test/lab/`、`apps/web/test/support/`。
-- 仓库级验收继续归 `scripts/acceptance/`，Task 39 的可执行资产按 D15 随迁。阶段 0 记录每层的文件及匹配规则，每一步先迁文件再切收集范围。各层数量应持平或增加，拆分新增、跨层映射各自登记。
-- Vitest 快测、属性、进程 E2E 和验收各自收集。Playwright 的两个入口只匹配 `.spec.ts`。保留现有命令名和证据边界，拟新增 `test:file` 供源码路径映射至镜像测试。收集切换细节见[迁移风险](repo-layout-migration-hazards-v1.md)及[测试入口](../testing/README.md)。
+- 仓库级验收归 `scripts/acceptance/`，Task 39 可执行资产按 D15 随迁。阶段 0 产出机器可读的逐层发现清单，每步先迁文件再切收集范围。测试覆盖按 D30 保底（单测允许随重写增减文件数，PR 附能力映射表；E2E 与验收覆盖不降）。
+- 阶段 2 前端重写衔接[浏览器验收分桶清单](../testing/browser-acceptance-triage.md)与[已知不稳定用例](../testing/known-unstable-cases.md)（D31，保留产品契约与 `data-*` 钩子，抖动须读 trace，严禁删断言）。
+- Vitest 快测、属性、进程 E2E 和验收各自收集；Playwright 仅匹配 `.spec.ts`。保留现有命令名和证据边界，`test:file` 列为可选效率命令、不阻塞收口。细节见[迁移风险](repo-layout-migration-hazards-v1.md)与[测试入口](../testing/README.md)。
 
 ## 7. 文档分区
 
@@ -139,22 +140,32 @@ docs/
 - 后端业务去 `modules/<域>/`。HTTP 进 Controller，用例、规则、端口、适配器分别进 `application/`、`domain/`、`ports/`、`adapters/`。跨模块原语走 `shared/primitives/`，入口走 `entries/`，装配走 `composition/`。
 - 测试跟随同一应用或包的 `test/`，镜像对应源码子路径。实施收口时把入口规则追加到 `AGENTS.md`。
 
-## 9. 分阶段实施与验收
+## 9. 分阶段实施与统一门禁总表
 
-拟按阶段各开一个 PR，实际创建按 D10 逐次确认。在同一 PR 内更新移动涉及的引用、文档链接、校验配置、脚本和基线。每阶段运行文档与体积门禁，3a、3b-1、3b-2、3c 各跑受影响的类型检查、单测、构建。每个阶段以业务可用性为底线：能复用的实现先复用，确需重写的在 PR 中说明理由，并用行为测试与验收证明用户可见行为未退化。下表是开工后的验收安排。
+拟按阶段各开一个 PR，实际创建按 D10 逐次确认。同一 PR 内更新移动涉及的引用、文档链接、校验配置、脚本和基线。本节是各阶段门禁的唯一总表，细则见两份分册；实施阶段不得跳过表内必跑项。
 
-| 阶段 | 交付 | 验收 |
-| --- | --- | --- |
-| 0 · 冻结基线 | 创建或复用 Task walkthrough（编号由维护者分配）；记录全部 8 个控制器的路由、逐文件模块与事务矩阵、入口导出、逐层测试、代码基线与链接迁移清单，并登记文档影响结论 | 清单可重放，经维护者确认写入所有权与事务边界后才进入 3b。 |
-| 1 · 根目录与文档 | 移测试配置及文档，保留根转发入口与当期测试收集，修改状态文档检查 | 同 PR 修状态历史链接和 `parent`。配置读取、测试收集与 CI 使用新路径。 |
-| 2 · 前端 MVVM | 先拆前端超标文件，再迁功能域、文案和测试。启用 View 与跨域检查 | 内联文案基线双向一致且数量不增。Web lint、构建和实验室 spec 通过。 |
-| 3a · 插件与 HTTP 合同 | 建 `plugin-sdk`、`api-views`，切插件 SPI 与 HTTP 引用，迁测试并同步工作区锁文件 | 包导出和契约测试通过，插件旧引用、Web 旧传输引用清零。 |
-| 3b-1 · 后端合并 | 合并应用和装配，建模块，迁 Prisma、适配器、测试和部署及验收路径。临时保留 `AppController` | 保留 130/137 路由守卫，两个入口独立冷启动，入口闭包和模块边界自动检查生效，进程 E2E 保持原断言。 |
-| 3b-2 · 控制器拆分 | 137 条路由归模块控制器，升级全 API 路由守卫，同 PR 更新架构 §14 与 ADR-0003 | `AppModule` 注册的全量 160 条 method + path 对阶段 0 零差异。单独 PR、可单独回滚。 |
-| 3c · 旧包清理 | 按迁移清单移除旧包及其引用和脚本，再生成锁文件 | 逐层测试清单无丢失，冻结安装通过，做最终 Docker 验证。环境缺失时据实登记。 |
-| 4 · 全量收口 | 稳定文档、目录规则、导航和仓库地图收口 | 运行全量门禁及进程、浏览器、验收验证。 |
+| 阶段 | 前置门禁 | 交付范围 | 必跑命令与客观通过判据 | 本阶段未验证边界 |
+| --- | --- | --- | --- | --- |
+| **0 · 冻结基线** | 维护者下达开工指令并分配/确认 Task 编号 | 建/复用 walkthrough；产出**机器可读清单**（JSON/脚本校验）：根白名单、8 控制器 160 路由快照（含 SSE/前缀例外）、逐文件模块与事务矩阵（定稿 `catalog` 归属）、导出面、逐层测试基线、前端 43 键文案映射、4 个代码基线文件、全仓文档链接与文档影响结论 | 校验脚本可重放且零报错；进阶段 1/2 前确认对应基线；进 3b 前须经维护者书面确认写入所有权、事务边界与 `catalog` 归属 | 未改业务代码与目录 |
+| **1 · 根目录与文档** | 阶段 0 文档、根白名单与测试发现基线已确认 | 移 4 份 Vitest 与 2 份 Playwright 配置（根留 `vitest.config.ts`）；`CONTEXT.md` 拆入 `docs/workbench/`；`PROJECT-STATUS` 迁 `docs/status/` 并同 PR 修 45 断链 + 37 下移链接 + 12 `parent`；`Phase-2-UNDO` 迁 `docs/history/`；改文档检查及单测 | `bun run docs:check:ci`、`python scripts/size-governance.py`（docs+code）全绿；各层测试发现与阶段 0 基线零差异；`docs-baseline.json` 移除 `CONTEXT.md` | 业务代码、运行入口与容器未变 |
+| **2 · 前端 MVVM** | 阶段 1 合并 + 阶段 0 前端基线已确认 | 拆 3 个前端代码基线文件；9 域迁 MVVM 并清零 `app/home/`、`app/(shell)/home/`、`apps/web/src/lib/`；迁文案与测试（`apps/web/test/` 进 typecheck）；启 Flat Config 越层、跨域入口与 `page.tsx ≤ 40 行` 检查 | `lint:web`、`typecheck`、`test`、`build:web`、`test:browser:component-lab`、**`test:browser`** 全绿（D31）；内联文案双向一致且总数不增；`code-baseline.json` 移除 3 前端旧键且无新增超标；`instrumentation.ts` 有效；PR 附测试能力映射与 Model 层人工审查结论 | 后端合并、Docker、Windows smoke |
+| **3a · 插件与 HTTP 合同** | 阶段 2 合并 + 阶段 0 导出面基线已确认 | 建 `plugin-sdk`、`api-views` 及入口合同；切插件 SPI 与 Web HTTP 引用；迁契约测试；重生成 `bun.lock` | `bun install --frozen-lockfile`、受影响 `typecheck`/`test`/`build`（含 `build:web`）与新包入口合同通过；全仓扫描插件旧包与 Web 旧传输引用为 0 | 后端合并、进程 E2E、Docker |
+| **3b-1 · 后端合并** | 阶段 3a 合并 + 维护者书面确认阶段 0 模块矩阵、事务边界与 `catalog` 归属 | 拆 `sources.ts` 基线文件；合并 API/Worker 进 `apps/backend`（`core.ts`+`worker.ts`）；建模块与 `UnitOfWork`；迁 Prisma/adapters/测试/Task 39/脚本/Docker/Compose；暂留 `AppController`；3 项 `scripts/ci/` 检查挂入 `ci.yml` `quality`；重生成 `bun.lock` | `bun install --frozen-lockfile`、`db:validate`、`db:generate`、隔离库 `db:migrate`、受影响 `typecheck`/`test`/`build`、**`test:property`**、**`test:e2e`**、**`test:acceptance`** 全绿；保留 130/137 守卫；双入口冷启动 + `dev:api`(tsx)/`dev:worker`(Bun) 热启动及退出正常；`UnitOfWork` 中途失败回滚通过；3 项 CI 检查以返回非零最小反例证明拦截；`code-baseline.json` 移除 `sources.ts`；干净环境核验 Docker（缺环境登记并留收口前补跑） | `AppController` 拆分与全量浏览器验收 |
+| **3b-2 · 控制器拆分** | 阶段 3b-1 合并 | 137 条路由拆入模块控制器并移除 `AppController` 例外；接入 `api-views` Zod Pipe 并保留显式 parser 路径；守卫升级为 `AppModule` 全量 160 条零差异；同 PR 改架构 §14 与 ADR-0003 | 全量 160 条路由零差异（附迁移前后同口径证据）；Zod 合法/非法/未知字段、错误信封、状态码、大请求体、Hook 认证幂等、模型配置 parser 顺序与 SSE 行为测试通过；受影响 `typecheck`/`test`/`build`、`test:e2e`、**`test:acceptance`**、**`test:browser`** 全绿；可独立回滚 | 旧包清理与最终 Docker |
+| **3c · 旧包清理** | 阶段 3b-2 合并 | 按阶段 0 清单删旧包/旧应用与根 `package.json` 残留脚本；重生成 `bun.lock` | `packages/` 仅余 `{api-views, plugin-sdk, logging}`，`apps/` 仅余 `{web, backend}`；活跃代码与配置旧包名引用为 0；测试能力映射无丢失；`bun install --frozen-lockfile` 与全仓 `typecheck`/`test`/`test:property`/`build` 通过；实跑 `test:docker`（缺环境登记并在阶段 4 前补齐） | 稳定文档收口与 Windows smoke |
+| **4 · 全量收口** | 阶段 3c 合并 | 稳定文档、目录 ADR（拟 0035）、代码约定、测试入口、`AGENTS.md` 规则与高风险目录、文档导航与仓库地图收口 | **§9.1 整仓终态完成清单全部勾选通过** | 无；未满足 §9.1 任一项不得宣称收口完成 |
 
-回滚以各阶段的合并提交为单位，连同该阶段引用、锁文件、部署和文档一起还原。有后续依赖时按逆序回滚。3b-2 可以退回 3b-1 已合并的过渡形态，完成 3b-2 才算完成后端模块化。阶段 3 的独立分支和 worktree 已获许可，创建 PR 仍须另行确认。
+回滚以各阶段合并提交为单位，连同该阶段引用、锁文件、部署和文档一起还原；有后续依赖时按逆序回滚。3b-2 可退回 3b-1 过渡形态，完成 3b-2 才算完成后端模块化。阶段 3 的独立分支和 worktree 已获许可，创建 PR 仍须另行确认。
+
+### 9.1 整仓终态完成清单（Done）
+
+以下 5 组条件全部满足，才算本次仓库目录重构完成：
+
+1. **目录与清理**：根目录与阶段 0 白名单逐项一致；`apps/` 仅含 `{web, backend}`，`packages/` 仅含 `{api-views, plugin-sdk, logging}`；`apps/web/src/app/home/`、`apps/web/src/app/(shell)/home/`、`apps/web/src/lib/` 清零；活跃代码、脚本与配置中旧工作区包名引用为 0。
+2. **治理与自动门禁**：`docs/doc-governance/docs-baseline.json` 不再含 `CONTEXT.md`；`docs/doc-governance/code-baseline.json` 移除 4 个已拆分旧键且无新增超标；前端 MVVM 依赖检查与后端 3 项边界检查均已在 CI 生效。
+3. **离线全量门禁（对齐 CI 全部 6 个 job 全绿）**：`bun run docs:check:ci`、`python scripts/size-governance.py`（docs + code 双轨）、`bun install --frozen-lockfile`、`bun run db:validate`、`bun run db:generate`、`bun run typecheck`、`bun run test`、`bun run test:property`、`bun run lint:web`、`bun run build`、`bun run test:acceptance`、`bun run test:e2e`、`bun run test:browser`、`bun run test:browser:component-lab`、`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-node.ps1`。
+4. **容器验证**：在具备 Docker 的环境中至少实跑通过 1 次 `bun run test:docker`。若暂缺 Docker 环境，该项保持未关闭，不得宣称整体收口完成。
+5. **覆盖与留证**：所有发生重写的模块均有“旧测试能力 → 新测试落点”映射；进程 E2E、浏览器 E2E 与验收层契约覆盖零丢失；Task walkthrough 与 `docs/status/README.md` 完整记录命令、实际结果与未验证边界。
 
 ## 10. 风险摘要
 
@@ -175,7 +186,7 @@ docs/
 
 ## 12. 决策记录
 
-决策者为维护者。D1–D12 源于 2026-11-20，D3 的现行选择及 D13–D28 在 2026-11-22 审核和补拍板后确认，D29 于 2026-11-23 补充。下表为当前有效选择，决策原话与历次记录见[需求记录](../requirements/0003-repo-layout-restructure.md)。
+决策者为维护者。D1–D12 源于 2026-11-20，D3 现行选择及 D13–D28 源于 2026-11-22，D29–D33 源于 2026-11-23。决策原话与历次记录见[需求记录](../requirements/0003-repo-layout-restructure.md)。
 
 | 编号 | 现行决策 |
 | --- | --- |
@@ -189,7 +200,7 @@ docs/
 | D8 | 后端不设通用 `utils/`。跨模块原语进 `shared/primitives/`，由准入规则和 CI 约束。 |
 | D9 | 先搬目录（阶段 1–2），再合并和改写后端（阶段 3）。 |
 | D10 | 阶段 3 可用独立 worktree 与分支，创建 PR 须另行确认。 |
-| D11 | 主册当前约 19 KB / 6.5k token，处于健康区，不保留 9k token 豁免；实施期若因新增内容超标，按治理规则拆分到健康分册。 |
+| D11 | 主册保持在健康区（≤30 KB 且 ≤9k token），不保留体积豁免；实施期若因新增内容触线，按治理规则拆分到健康分册。 |
 | D12 | 已接受方案，仍未开工，等待维护者明确指示。 |
 | D13 | 新建 `plugin-sdk`。插件从 SDK 和 `logging` 取得共享工作区依赖。 |
 | D14 | `CONTEXT.md` 先拆后搬至 `docs/workbench/`。 |
@@ -200,15 +211,19 @@ docs/
 | D19 | 保留 NestJS。控制器经装饰器声明，`app.module.ts` 为 HTTP 组合根，不另建 `routes/`。 |
 | D20 | 阶段 3 拆为 3a 插件与 HTTP 合同、3b 后端模块化、3c 旧包清理与最终验证。3b 按 D27 再分两步。 |
 | D21 | `scripts/size-governance.py` 留在 `scripts/` 根目录。 |
-| D22 | 测试按层计数且不得少于迁移前，新增单独登记。Playwright 只匹配 `.spec.ts`。 |
+| D22 | Playwright 只匹配 `.spec.ts`。测试覆盖口径已由 D30 修订为“行为契约不丢”（取代纯文件数下限）。 |
 | D23 | Worker 使用 `composition/core.ts` + `composition/worker.ts`，API 只用 core。取消 `composition/backend.ts` 及按角色分支的 `createBackend(role)`。 |
 | D24 | 阶段 0 出逐文件模块矩阵。一张表一个写入模块，跨模块原子写由一个应用用例和 `UnitOfWork` 持有，模块依赖为无环图（DAG）。 |
 | D25 | 3a、3b-1、3b-2、3c 各跑受影响的 typecheck/unit/build。Prisma 与 adapters、Docker 和 acceptance 路径在 3b-1，架构 §14 与 ADR-0003 在 3b-2。 |
 | D26 | 方案拆为主册、后端合同、迁移风险三册。 |
 | D27 | `AppController` 在 3b-1 临时保留，3b-2 拆分并升级守卫为全 API 160 条 method + path 比对。 |
 | D28 | Hook 与 `connections` 归 `sources`，`media-cleanup` 归 `content`，`catalog` 暂归 `system`，按阶段 0 矩阵复核。`scripts/` 根脚本原地保留。 |
-| D29 | 本次重构按重写处理：优先复用已有业务代码与业务逻辑；复用代价高于重写、或旧结构阻碍目标边界时，允许并必须重写业务代码或业务逻辑。重构后必须保证业务功能可用，用户可见行为、数据、权限与失败语义不退化。 |
+| D29 | 本次重构按重写处理：优先复用已有业务代码与逻辑；复用代价高于重写或阻碍目标边界时允许并必须重写；重构后保证业务功能可用，行为、数据、权限与失败语义不退化。 |
+| D30 | 测试覆盖改为“行为契约不丢”（修订 D22）：单测允许因重写增减文件数，PR 必附“旧测试能力 → 新测试落点”映射；进程 E2E、浏览器 E2E 与验收覆盖不得减少。 |
+| D31 | 阶段 2 将 `bun run test:browser` 纳入硬门禁，衔接 `docs/testing/browser-acceptance-triage.md`（13 必须保留、15 行为保留，保留 `data-*` 钩子；抖动读 trace 对照台账，严禁删断言）。 |
+| D32 | “最终业务功能可用”底线为离线 CI 全部 6 个 job（含 `windows-smoke`）全绿，且收口前在具备 Docker 环境至少实跑通过 1 次 `bun run test:docker`；未运行不得宣称收口完成。 |
+| D33 | 验收标准统一收口至 §9 阶段门禁总表与 §9.1 终态清单；单文件拆分或边界适配可直接重写并说明理由，整域交互或整模块业务规则重写须先经维护者确认范围。 |
 
 ## 13. 审核闭环与开工前置
 
-历次独立审核与维护者复核的修订集中在 D13–D25；本次分册拍板新增 D26–D28，并以修订后的 D15、D23–D25 为准。开工前须有维护者明确指示。进入 3b 前还须通过阶段 0 的路由、逐文件归属、事务及测试基线核对。2026-11-22 二次校对修订了 §1 引用数（24/18→27/21）、体积豁免结论、D5/D6/D11/D18、状态文档与 `Phase-2-UNDO.md` 迁移清单、`e2e/` 去向、ADR-0034 链接处理与阶段 0 的 Task 前置。2026-11-23 维护者确认本次重构按重写处理，并补充“业务功能可用、优先复用、必要时重写”的约束（D29）。
+历次独立审核与维护者复核修订集中在 D13–D28（以 D15、D23–D28 为准），2026-11-23 新增重写定位（D29）及目标与验收标准收口（D30–D33）。开工前须获维护者明确指示；进入阶段 1/2 与 3b 前分别通过阶段 0 对应基线核对。

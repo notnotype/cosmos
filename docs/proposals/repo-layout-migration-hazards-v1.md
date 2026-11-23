@@ -2,13 +2,13 @@
 range: 前端文案与配置、脚本、文档检查、CI、测试收集及 HTTP 校验
 tags: [仓库重构, 迁移风险]
 sealed_at: —
-tokens: 4100
+tokens: 4650
 parent: repo-layout-restructure-v1.md
 ---
 
 # 仓库目录重构 · 迁移风险 v1
 
-> 状态：**accepted（主方案分册）**。2026-11-22 由维护者确认分册与迁移边界；2026-11-23 补充重写与复用约束，实施尚未开始。
+> 状态：**accepted（主方案分册）**。2026-11-22 由维护者确认分册与迁移边界；2026-11-23 补充重写与复用约束，并对齐主册 §9 统一门禁总表与 D30–D33 口径，实施尚未开始。
 > 父册为[仓库目录重构主册](repo-layout-restructure-v1.md)。后端模块和进程合同见[后端合同](repo-layout-backend-contract-v1.md)。
 
 按阶段检查容易静默失效的路径和门禁。每次移动和它的调用方、文档链接、CI 收集规则一起交付。回滚时同步还原这些引用与当期基线。复用的代码和重写的代码过同一套行为测试与验收，不因重写降低证据要求。
@@ -17,7 +17,7 @@ parent: repo-layout-restructure-v1.md
 
 [内联文案基线](../../apps/web/src/copy/inline-copy-baseline.json)当前有 **43 个路径键**。键对应产品源码文件，值为仍未迁入文案模块的命中数。[文案测试](../../apps/web/src/copy/messages.test.ts)双向严格比对。扫描结果有新文件或命中数超额会失败。基线中的文件已无命中或命中数已下降也会失败，要求删除或下调登记项。
 
-- 先保存旧路径、命中数和目标路径映射。纯改路径时等量改键，旧键移除，值和合计保持一致。一个源文件拆为多个文件时按搬运的文本逐项对照，登记分摊结果，防止借拆分放宽总量。阶段 2 只有明确迁入 `messages` 的命中可扣减，产品内联文案计数只减不增。
+- 先保存旧路径、命中数和目标路径映射。纯改路径时等量改键，旧键移除，值和合计保持一致。一个源文件拆为多个文件时按搬运的文本逐项对照，登记分摊结果，防止借拆分放宽总量。若因 D29 MVVM 重写合并或重构组件导致无法按旧文件逐行分摊，须在 PR 登记新旧文件映射，保证新基线总命中数不高于原总数且全仓扫描无新增未登记内联文案。阶段 2 只有明确迁入 `messages` 的命中可扣减，产品内联文案计数只减不增。
 - 搬扫描器到 `apps/web/src/shared/copy/` 时，将 `SOURCE_ROOT` 显式定位到 Web 工作区的 `src/`。从 `import.meta.url` 所在目录向上找到 Web 包根，再拼接具名的 `src`，或使用调用端明确传入的源码根。CLI 与测试共用同一锚点，避免继续依赖固定 `..` 深度或调用者的工作目录。[扫描器](../../apps/web/src/copy/scan.ts)
 - `SKIPPED_DIRECTORIES` 将 `component-lab` 换成 `lab`，保留 `copy`。沿用对 `messages` 各分册直接遍历的禁用词断言，覆盖扫描器跳过的集中词典及纯拉丁词。移动后从仓库根和 Web 工作区核对扫描覆盖，至少确认原 `home` 和组件迁入的 feature 都被扫描，实验室夹具仍被排除。
 
@@ -30,6 +30,8 @@ parent: repo-layout-restructure-v1.md
 | ESLint | ESLint 9 Flat Config 自顶层按 `files` 配置独立项，分别匹配 `features/*/view/**` 与 `features/*/viewmodel/**`，以 `no-restricted-imports` 阻断越层引用。Flat Config 不用 `overrides`。用文件检查补域入口和页文件行数。 |
 | 视图限制例外 | `shared/shell/` 和 `lab/` 均豁免针对 feature View 的文件匹配。Shell 承担框架和布局接线，产品取数仍走 Model。Lab 可连实验室夹具和场景，产品 feature 不能反向依赖 Lab。 |
 | Next.js 钩子 | `apps/web/src/instrumentation.ts` 原地保留，验证 `register` 和 `onRequestError` 仍从原入口加载。 |
+| 旧目录清零与人工审查 | 阶段 2 清零 `apps/web/src/app/home/`、`apps/web/src/app/(shell)/home/` 与 `apps/web/src/lib/`（分别归入 `shared/model`、`shared/utils`、`features/board`、对应域 `viewmodel` 或 `features/story/model`）；PR 人工审查须确认 `features/*/model/**` 不引入 `react`、JSX 或 DOM 状态。 |
+| 浏览器 E2E 验收（D31） | 阶段 2 必跑 `bun run test:browser` 并衔接[浏览器验收分桶清单](../testing/browser-acceptance-triage.md)（13 条必须保留、15 条行为契约保留，优先保留 `data-*` 钩子；5 条外观用例随 UI 调整但不丢持久化等行为）。遇[已知不稳定用例](../testing/known-unstable-cases.md)须保存并分析 trace 归因，严禁靠删断言或降级用例过关。 |
 
 先拆分现有基线文件，再迁路径。前端的 `apps/web/src/component-lab/product-fixtures.tsx`、`apps/web/src/components/cosmos/collection-plan-list.tsx`、`e2e/browser/phase2-organization.spec.ts` 在阶段 2 处理。后端的 `packages/storage-prisma/src/repository/sources.ts` 在 3b-1 迁移前处理。同 PR 核对[代码基线](../doc-governance/code-baseline.json)的旧键被移除，且新路径未产生超标项。
 
@@ -70,7 +72,7 @@ parent: repo-layout-restructure-v1.md
 
 阶段 1 只移动四份 Vitest 和两份 Playwright 配置，保持当期测试目录。Vitest 显式解析仓库根和 `@/`、`@cosmos/<包>` 别名，根保留默认配置的薄转发。Playwright 两份配置的 `testDir` 相对 `config/`，每个 `webServer` 对象用 `cwd: ".."` 把脚本工作目录锚回仓库根。阶段 2 把 `testDir` 切为 `../apps/web/test/browser` 与 `../apps/web/test/lab`，两份都设 `testMatch: "**/*.spec.ts"`。
 
-后端和包测试依各自阶段迁入新树。[后端测试落点](repo-layout-backend-contract-v1.md#6-包测试和导出面迁移)。先核对目标已有文件，再切相应 include 或暂同时收集旧、新目录。每阶段用各运行器收集结果和阶段 0 清单做差集，检查没有孤儿或重复。各层数量不得低于迁移前，新增和拆分项单独登记。涉及跨层归属纠正时附旧、新收集映射并单独评审，保住原验证职责。Web 测试如果被 Next 生产编译拖入，单列测试 tsconfig，保留测试类型检查。
+后端和包测试依各自阶段迁入新树。[后端测试落点](repo-layout-backend-contract-v1.md#6-包测试和导出面迁移)。先核对目标已有文件，再切相应 include 或暂同时收集旧、新目录。每阶段用各运行器收集结果和阶段 0 机器可读清单做差集，检查没有孤儿或重复。按 D30，单元测试允许因重写增减文件数，但 PR 必须附“旧测试能力 → 新测试落点”映射表；进程 E2E、浏览器 E2E 与验收层契约覆盖不得减少，新增、拆分与跨层映射各自登记并评审。`test:file` 列为可选辅助命令，不阻塞收口。Web 测试如果被 Next 生产编译拖入，单列测试 tsconfig，保留测试类型检查。
 
 ## 6. CI 门禁挂载
 
@@ -82,7 +84,7 @@ parent: repo-layout-restructure-v1.md
 | `check-shared.ts` | `shared/primitives` 新增项没有两个真实业务模块消费者。HTTP 与存储基础设施按各自职责审查。 |
 | `check-entry-closure.ts` | API 入口完整依赖链引入 Worker 执行代码或插件。 |
 
-每个检查用返回非零的最小反例证明 CI 会拦截。Docs job 继续跑 `docs:check:ci` 与体积门禁。确保路径改动同步至质量、进程 E2E、组件实验室、浏览器及验收 job。[现 CI](../../.github/workflows/ci.yml)
+每个检查在 3b-1 必须用返回非零的最小反例证明 CI 会真实拦截。Docs job 继续跑 `docs:check:ci` 与体积门禁。路径改动同步至 Quality、Acceptance、Node process E2E、Browser E2E 与 Windows Node smoke 全部 6 个 CI job，阶段收口以[主册 §9 与 §9.1](repo-layout-restructure-v1.md#9-分阶段实施与统一门禁总表)为准。[现 CI](../../.github/workflows/ci.yml)
 
 ## 7. 3b-2 · 把 Zod 接入 Nest，请求字段以 api-views 为准
 

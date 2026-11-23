@@ -2,13 +2,13 @@
 range: 后端装配、模块与事务、路由拆分及迁移验收
 tags: [仓库重构, 后端合同]
 sealed_at: —
-tokens: 5800
+tokens: 6400
 parent: repo-layout-restructure-v1.md
 ---
 
 # 仓库目录重构 · 后端合同 v1
 
-> 状态：**accepted（主方案分册）**。2026-11-22 由维护者确认分册与 3b 拆分；2026-11-23 补充重写与复用约束，实施尚未开始。
+> 状态：**accepted（主方案分册）**。2026-11-22 由维护者确认分册与 3b 拆分；2026-11-23 补充重写与复用约束，并对齐主册 §9 统一门禁总表与 D30–D33 口径，实施尚未开始。
 > 父册：[仓库目录重构主册](repo-layout-restructure-v1.md)。跨目录风险和 HTTP 入参校验见[迁移风险](repo-layout-migration-hazards-v1.md)。
 
 本册固定实施时的后端边界。API 和执行角色共用一套业务用例，继续各自运行。用户可见的路由、字段、状态码、数据库和进程故障隔离沿用现有合同。
@@ -105,8 +105,8 @@ Prisma 版 `run` 在一个 `$transaction` 回调中创建上下文，适配器�
 
 | 阶段 | 交付与验收 |
 | --- | --- |
-| **3b-1** | 合并 API/Worker、建立模块和装配、迁 Prisma 与适配器、测试、脚本及 Docker。`apps/backend/src/app.controller.ts` 作为临时例外保留。G03 快照有 130 条路由，其旧表头登记 122。把活动守卫的快照放入后端测试树并将新表头写为 130，历史 Task 快照原样保留。守卫验证 AppController 137 条及原 handler 名，继续单列 StoryDeepRead 四条，测试注释更新为 137。入口独立冷启动、依赖闭包、受影响 typecheck/unit/build、进程 E2E 通过。 |
-| **3b-2** | 将 137 条路由拆进所属模块 controller，解除过渡 facade。守卫从 `AppModule` 的 Nest 注册图收集所有控制器（含递归 imports 的动态模块），用 `MetadataScanner` 读路由元数据，按与阶段 0 相同的前缀规则生成路由。与 160 条 method + path 做零差异比对，不绑定 AppController 类名或 handler 名。补迁移前后同一方式收集的证据，保留 SSE、前缀例外和各行为测试。受影响 typecheck/unit/build、进程 E2E 与路由验收通过，同 PR 改架构 §14 和 ADR-0003。 |
+| **3b-1** | 合并 API/Worker、建立模块和装配、先拆 `storage-prisma/.../sources.ts` 基线文件并迁 Prisma 与适配器、测试、Task 39、脚本及 Docker。`apps/backend/src/app.controller.ts` 作为临时例外保留。G03 快照有 130 条路由，其旧表头登记 122。把活动守卫的快照放入后端测试树并将新表头写为 130，历史 Task 快照原样保留。守卫验证 AppController 137 条及原 handler 名，继续单列 StoryDeepRead 四条，测试注释更新为 137。必过：`bun install --frozen-lockfile`、`db:validate`、`db:generate`、隔离库 `db:migrate`、受影响 typecheck/unit/build、`test:property`、`test:e2e`、`test:acceptance`、双入口冷启动与 `dev:api`(tsx)/`dev:worker`(Bun) 热启动及信号退出、`UnitOfWork` 同事务中途失败回滚测试、3 项 CI 边界检查的最小反例拦截证明，以及 `code-baseline.json` 移除 `sources.ts` 旧键。完整门禁见[主册 §9](repo-layout-restructure-v1.md#9-分阶段实施与统一门禁总表)。 |
+| **3b-2** | 将 137 条路由拆进所属模块 controller，解除过渡 facade 与边界检查临时例外。守卫从 `AppModule` 的 Nest 注册图收集所有控制器（含递归 imports 的动态模块），用 `MetadataScanner` 读路由元数据，按与阶段 0 相同的前缀规则生成路由。与 160 条 method + path 做零差异比对，不绑定 AppController 类名或 handler 名，并补迁移前后同一方式收集的证据。行为测试覆盖 Zod 合法/非法/未知字段、错误信封、状态码、过大请求体、Hook 认证幂等、模型配置 body parser 顺序与 SSE 协议。必过：受影响 typecheck/unit/build、`test:e2e`、`test:acceptance`、`test:browser` 全绿，同 PR 改架构 §14 和 ADR-0003，独立 PR 可单独回滚。完整门禁见[主册 §9](repo-layout-restructure-v1.md#9-分阶段实施与统一门禁总表)。 |
 
 3b-2 独立开 PR 和独立回滚，回到 3b-1 时恢复原守卫和过渡控制器。3b-2 完成才算后端模块化完成。ADR-0003 仅把 executable 隔离的验收改为进程级，原服务边界、TaskStore 权威和禁止 API 同步执行的决定继续有效。
 
@@ -121,7 +121,7 @@ Prisma 版 `run` 在一个 `$transaction` 回调中创建上下文，适配器�
 | 3a | `contracts` 20 个及 `transport-http` 12 个测试归 `packages/api-views/test` 的迁移清单，SPI 相关测试归 `packages/plugin-sdk/test`。阶段 0 逐文件标记若同一文件覆盖 SPI 与 HTTP，则拆到两个测试目录并单独登记。 |
 | 3b-1 | `application` 37、`domain` 3、`storage-prisma` 77、`apps/api` 32、`apps/worker` 12 项为各旧位置盘点数，API/Worker 与三包测试进 `apps/backend/test/{modules,worker,composition,shared}`；`shared/primitives`、`shared/http`、`shared/storage` 的测试随 `test/shared/` 落位，`entries/` 不单列测试目录，由进程 E2E 与入口闭包检查覆盖。已于 3a 迁出的 SPI 测试以映射登记，避免重复迁移。进程 e2e、fixtures 同阶段进后端测试树，合并包的其他测试也须逐文件落实。 |
 | 3b-2 | 改路由守卫与拆分后控制器测试的归属，保留全部行为断言。 |
-| 3c | 删除各旧包前对照逐层测试清单。每项都要能找到新路径及收集命令，新增项单列。 |
+| 3c | 删除各旧包前对照阶段 0 逐层测试基线与 D30 重写能力映射表：单元测试允许随重写调整文件数，但每项原有行为契约须有明确新落点与收集命令；进程 E2E、浏览器 E2E 与验收层覆盖不得减少，新增与跨层映射单列。 |
 
 切换测试 include 前先确认目标目录已有文件。含 `import.meta.dirname`、`import.meta.url`、深相对 import、`repositoryRoot` 和 Prisma 迁移路径的测试逐一改锚点。后端与共享包的 `test/tsconfig.json` 一并进 typecheck，`tsconfig.build.json` 排除测试。3a、3b-1、3b-2、3c 各跑受影响的 typecheck、单测与构建。两个 3b 子阶段及 3c 同时核对根门禁，避免路径变更只在局部通过。
 
@@ -131,4 +131,4 @@ Prisma 版 `run` 在一个 `$transaction` 回调中创建上下文，适配器�
 - Story 验收将 `historicalSchemaPrefix` 固定为 `packages/storage-prisma/prisma`，供冻结 commit 的 `git ls-tree`/`git show` 和临时快照路径使用。`workingSchemaPrefix` 设为 `apps/backend/prisma`，读取工作树叠加层后将其写入同一历史快照目录。保持隔离数据库和来源清单，测试同步从新目录读工作树、从历史布局读临时快照，验收 CI 仍取完整历史。[隔离脚本](../../scripts/acceptance/story-agent-isolation.ts)、[runner 测试](../../scripts/acceptance/story-agent-runner.test.ts)
 - 3b-1 保留 `dev:api` 经 tsx watch、`dev:worker` 经 Bun watch，各指向自己的 TS 入口。后端统一 tsconfig 保留 `experimentalDecorators` 和 `emitDecoratorMetadata`。该选项会改变 tsc 的装饰器元数据输出，Worker 使用同一配置编译但继续不依赖 Nest 注入和反射。分别验证 tsx/Bun 开发启动、构建后的 Node 入口与信号退出，将装饰器和 `reflect-metadata` 依赖限制在 HTTP 一侧。[现 API 开发命令](../../apps/api/package.json)、[现 Worker 开发命令](../../apps/worker/package.json)
 - 3b-1 同 PR 改开发、Prisma、smoke、进程 e2e、acceptance 与 Task 39 的入口、旧包导入和资源路径。更新 Docker COPY、安装工作区清单、Prisma generate 的时机、schema 与 CLI 路径、`start-api.sh`、Compose 两入口。用旧目录已不存在的安装环境确认两进程可启动，避免本地残留掩盖漏改。Docker 和验收不得拖到 3c。[启动脚本](../../docker/start-api.sh)、[Dockerfile](../../docker/Dockerfile)、[Compose](../../docker/compose.yml)
-- 3a、3b-1 与 3c 都重生成 `bun.lock`，分别检查锁与当期工作区一致。3c 的部署工作限清理旧包后最终验证 Docker。若环境缺失，登记未验证项。
+- 3a、3b-1 与 3c 都重生成 `bun.lock`，分别以 `bun install --frozen-lockfile` 核对锁与当期工作区一致。3c 清理旧包后须做最终 `bun run test:docker` 验证；按 D32，若当前机器暂缺 Docker 须显式登记未验证并在阶段 4 收口前在具备 Docker 的环境补跑通过，未实跑不得宣称重构收口完成。

@@ -54,7 +54,7 @@
 
 Worker 注册生成与 `story.agent-candidate.save@1`，候选按 Run 派生固定 ID；保存事务检查 live Run/Job 双租约、Kernel revision 与 Activity 身份，拒绝取消后的旧执行。同一候选幂等，正式接受仍另经原子命令。外呼结果不确定不得自动重发模型；失败/取消可发生在候选提交之后，终态页面查询实际候选列表，不能保证“没有保存”。浏览器在发送前保存同键意图；未知响应只人工恢复同一请求，已知 Run 刷新只 GET 查询。
 
-实现与行为锚点：[入队控制](../../../packages/application/src/story-agent-workflow-control.ts)、[Workflow 与保存 Action](../../../packages/application/src/story-agent-workflow.ts)、[隔离 Worker 行为](../../../apps/worker/src/story-agent-workflow.test.ts)、[完整产品浏览器](../../../e2e/browser/story-agent-generation.spec.ts)。隔离产品验收使用真实 SDK 和合成传输，不替代真实 Provider 验收。
+实现与行为锚点：[入队控制](../../../packages/application/src/story-agent-workflow-control.ts)、[Workflow 与保存 Action](../../../packages/application/src/story-agent-workflow.ts)、[隔离 Worker 行为](../../../apps/worker/src/story-agent-workflow.test.ts)、[完整产品浏览器](../../../apps/web/test/browser/story-agent-generation.spec.ts)。隔离产品验收使用真实 SDK 和合成传输，不替代真实 Provider 验收。
 
 无网络组合测试见 `apps/worker/src/story-agent-invocation.test.ts`：真实 Action Registry、Worker @2 工厂和 pi-ai Adapter，连接/凭证端口及 SDK 响应为合成输入；验证 pending 候选、精确历史版本、模型预算夹取与错误/取消不保存，不替代真实模型或完整产品验收。
 

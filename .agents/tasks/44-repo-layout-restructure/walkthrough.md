@@ -118,3 +118,65 @@
 
 1. 请维护者审阅阶段 1 改动并确认是否提交、`docs:check:ci` 终验、合并至 `master` 及清理阶段 1 worktree。
 2. 合并后申请建阶段 2 worktree 推进**阶段 2 · 前端 MVVM**。
+
+## 10. 阶段 2 · 前端 MVVM 实施记录（2026-11-24）
+
+worktree `.worktree/task44-stage2-frontend-mvvm`，分支 `feat/task44-stage2-frontend-mvvm`，基准 `e4aa599688`（阶段 1 合并后的 `master`）。
+
+### 10.1 目录与分层
+
+- `apps/web/src/` 收敛为四棵树：`app/`（Next 路由外壳）、`features/`（9 个业务域）、`shared/`（跨域 UI、主题、文案、HTTP 客户端）、`lab/`（组件实验室）。
+- 9 个业务域按 `features/<域>/{model,view,viewmodel}` 落位：automation 16、board 11、entities 9、library 5、models 13、organize 8、story 48、system 5、topics 8 个源文件；`app/home`、`app/(shell)/home`、`src/lib` 已清零。
+- 页面组件改为薄路由壳（`view/pages/<name>.tsx` 只做取数与组合），交互下沉到 `viewmodel/`，纯函数与类型进 `model/`。
+- 分层不是只靠约定：`apps/web/eslint.config.mjs` 的 `no-restricted-imports` 禁止 `View` 直接导入 `@cosmos/transport-http`、禁止深链进其他域的 `view/`、`viewmodel/`、`model/`，跨域只走各域 `index.ts`；`scripts/ci/check-web-layers.ts` 补 eslint 表达不了的检查（跨域 barrel、页级 40 行、0 行零字节文件）。
+
+### 10.2 测试树与配置
+
+- 前端测试迁到 `apps/web/test/`：`browser/`（Playwright 真实应用）、`lab/`（组件实验室）、`unit/`（Vitest 单测），与源码同构；共 42 份 `.spec.ts` + 33 份 `.test.ts`。
+- 6 份测试配置集中在 `config/`，根 `vitest.config.ts` 与两个根 Playwright 配置为薄转发；`apps/web/tsconfig.json` 的 vitest 包含规则同步到 `test/**`。
+
+### 10.3 超警戒线文件拆分（阶段 2 门禁要求）
+
+| 原文件 | 拆分结果 | 结果体积 |
+| --- | --- | --- |
+| `component-lab/product-fixtures.tsx`（43.97 KB） | `lab/fixtures/{shared,automation-source,automation-runs,library,story,board}.{ts,tsx}` + 稳定 barrel | 7.3 / 5.0 / 13.2 / 3.5 / 14.8 / 5.4 KB |
+| `components/cosmos/collection-plan-list.tsx`（44.46 KB） | `features/automation/view/collection-plan-list/{format,icon-action,media-policy-form,media-cleanup}.{ts,tsx}` + 主文件 | 3.8 / 2.8 / 10.5 / 4.4 KB；主文件 27.0 KB |
+| `components/cosmos/story-edit-panel.tsx`（30.13 KB） | `features/story/view/story-edit/draft.ts`（草稿合同 `Props`/`StoryDraftBaseline`/`storyDraftBaseline`）+ 主文件 | 4.7 KB；主文件 25.7 KB |
+| `components/cosmos/phase2-organization.spec.ts`（33.43 KB） | 拆为 `test/browser/phase2-story-organization.spec.ts` + `phase2-story-split-evidence.spec.ts` | 均在警戒线下 |
+
+- `docs/doc-governance/code-baseline.json` 从 **6 条降至 3 条**（移除 3 个前端旧键，剩余 3 条为 packages/plugins 存量）。
+- `apps/web/src/shared/copy/inline-copy-baseline.json` 按纯路径搬运拆分键：`collection-plan-list.tsx` 72 处 → `35 + 14 + 11 + 12`，合计不变。
+
+### 10.4 首屏 JS 预算回归与修复（门禁抓到的问题）
+
+- 首次全量 `test:browser` 在 E7 首屏预算用例失败：`Expected <= 335974`、`Received 337890`。
+- 根因：`home-page.tsx` 经各域 `index.ts` barrel 取用，barrel 同时再导出同域其他 `view` 模块，Webpack 无法摇树，把 `SourceForm`、`RunHistory` 等一并拉进首屏 chunk。
+- 修复：首屏路由改为直接导入具体模块（barrel 仍保留给跨域公共 API）；首屏脚本 18 → 16 个，实测 **313.1 KB**，用例通过。
+
+### 10.5 阶段 2 验证结果（worktree 内实测）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `bunx tsc -p apps/web/tsconfig.json --noEmit` | **PASS** |
+| `bun run typecheck`（全仓） | **PASS** |
+| `bun run --cwd apps/web lint` | **PASS**（0 error / 45 warning，与迁移前持平） |
+| `bunx vitest run apps/web/test` | **PASS**（33 文件、253 用例） |
+| `bun run test:browser:component-lab` | **PASS**（64/64） |
+| `bun run test:browser` | **PASS**（71 passed / 2 skipped，含首屏预算用例） |
+| `bun run build:web` | **PASS**（`.next` 全路由产出） |
+| `bun run docs:check` | **PASS**（`failures: []`；本轮同步修复 19 份文档中 93 条指向迁移路径的相对链接） |
+| `python scripts/size-governance.py -c code tests --check --baseline docs/doc-governance/code-baseline.json --fail-on-new --warn-lines 800 --fail-lines 800 --entry-warn-lines 300 --entry-fail-lines 300` | **PASS**（扫描 830 文件，基线 3 条，0 违规） |
+| `git diff --check` | **PASS** |
+| `bun run test`（全仓单测） | **1598 passed / 3 failed**：3 条均为 `packages/storage-prisma/src/prisma-cli.test.ts` 的 bun-store 回退用例。实测报错是被测函数从临时根向父目录找到了本 worktree 的 `node_modules/prisma`；本会话宿主禁止在仓库外写临时目录（EPERM），只能把 `TMPDIR` 指到仓库内，用例假设因此不成立。属环境限制，非代码回归。 |
+
+- **未运行项**：`test:acceptance`、`test:e2e`（阶段 2 不改后端与进程行为）；Docker 与 `test:docker`（阶段 3c 统一终验）。
+
+### 10.6 文档影响结论（阶段 2）
+
+- **需更新（已在本切片完成）**：`docs/proposals/repo-layout-migration-hazards-v1.md`（前端路径与新基线键）、`docs/spec/interfaces/0005-web-client/*`（测试树路径）、`docs/adr/0034-artifact-revision-v1.md`、`docs/testing/README.md` 分册中的前端测试入口、`.agents/tasks/**` 中 6 份含旧前端路径的 walkthrough、`docs/doc-governance/code-baseline.json`、Task 44 记录。
+- **无需更新**：`docs/architecture/**` 的模块与进程图（阶段 2 只动前端目录，后端章节待 3b）；`docs/requirements/**` 原话不动。
+
+## 11. Follow-ups
+
+1. 请维护者审阅阶段 2 改动并授权提交、`docs:check:ci` 终验、`--no-ff` 合并至 `master` 及清理阶段 2 worktree。
+2. 合并后申请建阶段 3a/3b worktree 推进后端 `modules/` 拆分（3b-1 迁移与装配，3b-2 拆分 137 条 AppController 路由并升级守卫）。

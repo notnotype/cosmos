@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { NarrowWindowNotice } from "@/components/shell/narrow-window-notice";
-import { TopBar } from "@/components/shell/top-bar";
-import { ToastHost, ToastProvider } from "@/components/ui/toast";
+import { NarrowWindowNotice } from "@/shared/shell/narrow-window-notice";
+import { TopBar } from "@/shared/shell/top-bar";
+import { ToastHost, ToastProvider } from "@/shared/ui/toast";
 
 /**
  * 阅读组：只保留顶栏（带返回入口），隐藏左侧栏。

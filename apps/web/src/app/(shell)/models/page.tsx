@@ -1,8 +1,8 @@
 "use client";
 
-import { ModelProviderPanel } from "@/components/cosmos/model-provider-panel";
-import { client } from "@/app/home/page-runtime";
-import { messages } from "@/copy/messages";
+import { ModelProviderPanel } from "@/features/models/view/model-provider-panel";
+import { client } from "@/shared/model/client";
+import { messages } from "@/shared/copy/messages";
 
 /*
  * 模型与服务商独立管理；全局默认在设置页选择。

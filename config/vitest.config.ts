@@ -29,6 +29,7 @@ export default defineConfig({
             "packages/**/src/**/*.test.ts",
             "plugins/**/src/**/*.test.ts",
             "apps/**/src/**/*.test.ts",
+            "apps/**/test/**/*.test.ts",
             "scripts/**/*.test.ts",
         ],
         // 验收层（scripts/acceptance、.agents/tasks）会现场构建产物、起真实进程或部署迁移，

@@ -120,7 +120,7 @@
 
 ### 补两个浏览器用例
 
-新增 [`e2e/browser/source-lifecycle-and-search-filters.spec.ts`](../../../e2e/browser/source-lifecycle-and-search-filters.spec.ts)（2 例），补上 Task 32 切片 1 与切片 4 各自记录的「只有组件层证据」缺口：
+新增 [`e2e/browser/source-lifecycle-and-search-filters.spec.ts`](../../../apps/web/test/browser/source-lifecycle-and-search-filters.spec.ts)（2 例），补上 Task 32 切片 1 与切片 4 各自记录的「只有组件层证据」缺口：
 
 1. **删除来源两段确认（AUT-001）**：第一次点击只切确认态并显示「删除来源只移除配置与定时…」、来源仍在；第二次点击后来源从来源健康看板消失；**同时断言已录入的 Story 仍在 Feed 里**（墓碑语义）。
 2. **LIB-001 三个过滤维度**：作者条件命中 0 条（fixture 条目没有 `<author>`，`normalizePublisher` 因此返回 null）；媒体类型「视频」0 条、「文章」命中全部（RSS 连接器固定 `kind: "article"`）；录入状态与媒体类型的条数一律以**同一条件直查 `/api/v1/search`** 为准。

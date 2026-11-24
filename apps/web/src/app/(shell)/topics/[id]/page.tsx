@@ -1,4 +1,4 @@
-import { TopicDetail } from "./topic-detail";
+import { TopicDetail } from "@/features/topics/view/pages/topic-detail";
 
 /**
  * 话题详情页（`/topics/:id`）：改标题与目的、改成员角色、移除与恢复成员。

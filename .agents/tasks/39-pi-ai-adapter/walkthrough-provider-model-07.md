@@ -63,23 +63,23 @@ TDD Route: strict（共享合同、幂等和生产者/消费者边界是仓库�
 
 目标来自已接受的 Proposal [`docs/proposals/connection-credential-entry-v1.md`](../../../docs/proposals/connection-credential-entry-v1.md)：用户可以不先建连接就配置服务商与模型。本轮只做 UI 前半段——服务商凭证与模型目录——连接记录里“挑模型”那半段依赖还不存在的合同，见下文“未纳入”。
 
-入口与路由：新增 `/models` 页（[`apps/web/src/app/(shell)/models/page.tsx`](../../../apps/web/src/app/(shell)/models/page.tsx)，28 行），侧栏“管理”组新增“模型”项（[`apps/web/src/components/shell/side-nav.tsx`](../../../apps/web/src/components/shell/side-nav.tsx)）。做成独立页而不是塞进自动化页：一个只想填 key 的人不该先看到采集计划、运行记录和连接。
+入口与路由：新增 `/models` 页（[`apps/web/src/app/(shell)/models/page.tsx`](../../../apps/web/src/app/(shell)/models/page.tsx)，28 行），侧栏“管理”组新增“模型”项（[`apps/web/src/components/shell/side-nav.tsx`](../../../apps/web/src/shared/shell/side-nav.tsx)）。做成独立页而不是塞进自动化页：一个只想填 key 的人不该先看到采集计划、运行记录和连接。
 
 两个组件，逻辑都抽到纯 `.ts` 供测试固定：
 
-- [`apps/web/src/components/cosmos/model-provider-panel.tsx`](../../../apps/web/src/components/cosmos/model-provider-panel.tsx)（411 行）：服务商列表、新增/编辑对话框、行内展开模型区。同一时刻只展开一个服务商，避免十个模型列表同时发请求。
-- [`apps/web/src/components/cosmos/provider-models-section.tsx`](../../../apps/web/src/components/cosmos/provider-models-section.tsx)（385 行）：某服务商下的模型列表、手动录入、以及一次同步“从服务商拉取模型”；拉回的候选里已配置的显示为已添加，不重复添加。
-- [`apps/web/src/components/cosmos/provider-model-draft.ts`](../../../apps/web/src/components/cosmos/provider-model-draft.ts)（254 行）：表单→命令翻译、表单校验、以及写失败的统一分类；组件本身不判断错误码。
+- [`apps/web/src/components/cosmos/model-provider-panel.tsx`](../../../apps/web/src/features/models/view/model-provider-panel.tsx)（411 行）：服务商列表、新增/编辑对话框、行内展开模型区。同一时刻只展开一个服务商，避免十个模型列表同时发请求。
+- [`apps/web/src/components/cosmos/provider-models-section.tsx`](../../../apps/web/src/features/models/view/provider-models-section.tsx)（385 行）：某服务商下的模型列表、手动录入、以及一次同步“从服务商拉取模型”；拉回的候选里已配置的显示为已添加，不重复添加。
+- [`apps/web/src/components/cosmos/provider-model-draft.ts`](../../../apps/web/src/features/models/model/provider-model-draft.ts)（254 行）：表单→命令翻译、表单校验、以及写失败的统一分类；组件本身不判断错误码。
 
 界面上三个刻意的约束（都有测试守着，不靠注释约定）：
 
 1. **保存不调用模型**。填完 key 就能保存是通过设计的：保存成功只表示配置与凭证落盘，不表示认证通过。因此按钮旁与服务商对话框里都写明“保存不调用模型”，发现按钮才是唯一会外呼的动作。
-2. **已保存的 key 读不出来**。编辑时留空的 key 一律解释为“保留原值”（[`provider-model-draft.ts`](../../../apps/web/src/components/cosmos/provider-model-draft.ts) 的 `toUpdateProviderCommand`）；用户看不到旧值，任何“空 = 清空”的解释都会静默删掉凭证。
+2. **已保存的 key 读不出来**。编辑时留空的 key 一律解释为“保留原值”（[`provider-model-draft.ts`](../../../apps/web/src/features/models/model/provider-model-draft.ts) 的 `toUpdateProviderCommand`）；用户看不到旧值，任何“空 = 清空”的解释都会静默删掉凭证。
 3. **202 不等于已保存**。服务端可能返回“凭证仍在写”的操作快照，界面必须显示成“仍在处理”，不能显示成“已保存”，且此时列表要重读。
 
-失败反馈按状态码与响应体码分类（[`provider-model-draft.ts`](../../../apps/web/src/components/cosmos/provider-model-draft.ts) 的 `writeFailureNotice`）：版本冲突与“已不存在”会关闭编辑框并重读列表，避免用户对着过期数据反复重试；写重放/进行中、清理未完成、凭证写失败分别给不同提示，都不含上游正文或 key。
+失败反馈按状态码与响应体码分类（[`provider-model-draft.ts`](../../../apps/web/src/features/models/model/provider-model-draft.ts) 的 `writeFailureNotice`）：版本冲突与“已不存在”会关闭编辑框并重读列表，避免用户对着过期数据反复重试；写重放/进行中、清理未完成、凭证写失败分别给不同提示，都不含上游正文或 key。
 
-文案与导航：所有新文案进新区域 [`apps/web/src/copy/areas/models.ts`](../../../apps/web/src/copy/areas/models.ts)（103 行），在 [`apps/web/src/copy/messages.ts`](../../../apps/web/src/copy/messages.ts) 注册并同步 [`apps/web/src/copy/messages.test.ts`](../../../apps/web/src/copy/messages.test.ts) 的键清单断言。新组件按仓库约定登记进组件实验室：[`apps/web/src/component-lab/product-fixtures.tsx`](../../../apps/web/src/component-lab/product-fixtures.tsx)（夹具 client，不发 Product API 请求）与 [`apps/web/src/component-lab/registry/definitions-cosmos.tsx`](../../../apps/web/src/component-lab/registry/definitions-cosmos.tsx)，`registry.test.ts` 的公开组件清单同步。
+文案与导航：所有新文案进新区域 [`apps/web/src/copy/areas/models.ts`](../../../apps/web/src/shared/copy/areas/models.ts)（103 行），在 [`apps/web/src/copy/messages.ts`](../../../apps/web/src/shared/copy/messages.ts) 注册并同步 [`apps/web/src/copy/messages.test.ts`](../../../apps/web/test/shared/copy/messages.test.ts) 的键清单断言。新组件按仓库约定登记进组件实验室：[`apps/web/src/component-lab/product-fixtures.tsx`](../../../apps/web/src/lab/product-fixtures.tsx)（夹具 client，不发 Product API 请求）与 [`apps/web/src/component-lab/registry/definitions-cosmos.tsx`](../../../apps/web/src/lab/registry/definitions-cosmos.tsx)，`registry.test.ts` 的公开组件清单同步。
 
 验证（2026-10-20）：`bunx vitest run apps/web/src` 通过 20 文件 132/132（含组件实验室登记表 12/12、文案治理 5/5、表单草稿 8/8）；`bun run --cwd apps/web tsc --noEmit` 0 错误；`bun run docs:check` 检查 1116 文件 `failures=[]`；`git diff --check` 通过。
 

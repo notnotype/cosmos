@@ -1,7 +1,7 @@
 import {Suspense} from "react";
 import {notFound} from "next/navigation";
 
-import {ComponentLabWorkbench} from "@/component-lab/workbench";
+import {ComponentLabWorkbench} from "@/lab/workbench";
 
 export default function ComponentLabPage() {
     if (process.env.NODE_ENV !== "development") {

@@ -52,8 +52,8 @@ Task 35 之后**没有单一的数据请求容器**：`HttpCosmosClient` 与 SSE
 版本化快照写入 `localStorage`，JSON 导入整份原子校验；覆盖只写预览根节点的 inline custom
 properties，不写 `:root`，因此实验室 chrome 与产品页面不受污染。
 
-实现入口：[`apps/web/src/component-lab/registry.tsx`](../../../../apps/web/src/component-lab/registry.tsx)、
-[`apps/web/src/component-lab/workbench.tsx`](../../../../apps/web/src/component-lab/workbench.tsx)、
+实现入口：[`apps/web/src/component-lab/registry.tsx`](../../../../apps/web/src/lab/registry.tsx)、
+[`apps/web/src/component-lab/workbench.tsx`](../../../../apps/web/src/lab/workbench.tsx)、
 [`apps/web/src/app/dev/components/page.tsx`](../../../../apps/web/src/app/dev/components/page.tsx)。
 组件登记、URL/快照/草稿测试和实验室浏览器/生产验收边界见
 [`docs/testing/README.md`](../../../testing/README.md) 与

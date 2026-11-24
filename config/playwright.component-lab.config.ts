@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-    testDir: "../e2e/component-lab",
+    testDir: "../apps/web/test/lab",
+    testMatch: "**/*.spec.ts",
     fullyParallel: false,
     workers: 1,
     retries: process.env.CI ? 2 : 0,

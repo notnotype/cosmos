@@ -40,7 +40,7 @@
 
 ## Task 42 Story 成本浏览器验收
 
-[Story 生成用例](../../e2e/browser/story-agent-generation.spec.ts)与[默认模型设置用例](../../e2e/browser/default-model-settings.spec.ts)运行隔离数据库、真实浏览器/API/Worker；模型响应由 Worker 内仅匹配 `story-agent.e2e.invalid` 的 HTTP fixture 提供，并断言合成 key/body，不向真实 Provider 外呼。费用按 usage 与调用时配置价格计算，不是服务商账单；覆盖 completed 且候选身份匹配才投影 generation 费用、持久候选显示、刷新恢复及改价不重算。离线探测以 Node 替代 OpenCLI，验证合成执行失败后的 `lastError`/`lastCheckedAt` 写回与 UI 一致；不访问 BrowserBridge 或真实账号，不证明登录成功，也不归因为版本校验失败。最终运行结果与未验证项只记于 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)和[项目状态](../status/README.md)，本文不宣称本轮已通过。
+[Story 生成用例](../../apps/web/test/browser/story-agent-generation.spec.ts)与[默认模型设置用例](../../apps/web/test/browser/default-model-settings.spec.ts)运行隔离数据库、真实浏览器/API/Worker；模型响应由 Worker 内仅匹配 `story-agent.e2e.invalid` 的 HTTP fixture 提供，并断言合成 key/body，不向真实 Provider 外呼。费用按 usage 与调用时配置价格计算，不是服务商账单；覆盖 completed 且候选身份匹配才投影 generation 费用、持久候选显示、刷新恢复及改价不重算。离线探测以 Node 替代 OpenCLI，验证合成执行失败后的 `lastError`/`lastCheckedAt` 写回与 UI 一致；不访问 BrowserBridge 或真实账号，不证明登录成功，也不归因为版本校验失败。最终运行结果与未验证项只记于 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)和[项目状态](../status/README.md)，本文不宣称本轮已通过。
 
 ## 勘误
 

@@ -3,9 +3,6 @@
   "generated": "2026-09-24",
   "note": "存量超标登记：条目只允许移除、登记值只允许下调（治理目标）；基线内文件增长只报 warning，不阻塞 CI",
   "files": {
-    "apps/web/src/component-lab/product-fixtures.tsx": 43966,
-    "apps/web/src/components/cosmos/collection-plan-list.tsx": 41708,
-    "e2e/browser/phase2-organization.spec.ts": 33431,
     "packages/logging/src/index.ts": 19935,
     "packages/storage-prisma/src/repository/sources.ts": 31120,
     "plugins/rss/src/index.ts": 21771

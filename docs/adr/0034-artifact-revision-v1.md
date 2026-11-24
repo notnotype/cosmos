@@ -51,7 +51,7 @@ activeStartedAt 仅显示/诊断，禁止按超时盲释放。读投影按 Run �
 
 模型输出不带 id。使用独立、有界的“报告块输入”形状预检，宿主按章节 `s{n}`、该节深度优先块序号 `s{n}-b{m}` 确定性编号后，才进入既有 [contentBlockSchema](../../packages/contracts/src/content-representation.ts#L57) 与递归白名单校验。sections≤8，全报告 blocks≤60（含嵌套），headline 纯文本≤300 字符，heading 纯文本≤200 字符，每节 evidence≤30，quote/list 嵌套≤2 层；块仅 paragraph/list/quote/code，inline 仅 text/link/strong/emphasis/code，链接仅 http(s)。递归拒绝 heading/image/media/embed/table、原始 HTML、source、warnings。
 
-复用 [ContentBlockReader](../../apps/web/src/components/cosmos/content-block-reader.tsx#L86) 且 assets=[]，无 Markdown 依赖、不加载图片、不执行代码块。章节 heading 单独渲染，不承诺跨 Revision 块语义对齐。contentHash 覆盖规范化 headline、确定性编号后的 sections 与 input，确保同 Run 重放稳定。
+复用 [ContentBlockReader](../../apps/web/src/features/story/view/content-block-reader.tsx#L86) 且 assets=[]，无 Markdown 依赖、不加载图片、不执行代码块。章节 heading 单独渲染，不承诺跨 Revision 块语义对齐。contentHash 覆盖规范化 headline、确定性编号后的 sections 与 input，确保同 Run 重放稳定。
 
 evidence 复用 [evidenceRef:122](../../packages/contracts/src/content-representation.ts#L122) 的 entryId/entryRevisionId/representationVersion/blockId?，只允许实际纳入的冻结来源与块。宿主验证引用范围不等于能自动证明结论真伪。
 

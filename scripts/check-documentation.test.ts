@@ -17,6 +17,8 @@ const requiredFiles = [
     "docs/standards/README.md",
     "docs/standards/repository-workflow.md",
     "docs/testing/README.md",
+    "docs/status/README.md",
+    "docs/workbench/README.md",
     ".github/SECURITY.md",
 ] as const;
 
@@ -211,7 +213,7 @@ describe("documentation governance check", () => {
         const result = checkDocumentation(fixture.root, fixture.paths);
 
         expect(result.failures).toContain(
-            "根 README 不得缓存 Git 提交 SHA；当前基线与验证结果只写入 PROJECT-STATUS.md",
+            "根 README 不得缓存 Git 提交 SHA；当前基线与验证结果只写入 docs/status/README.md",
         );
     });
 

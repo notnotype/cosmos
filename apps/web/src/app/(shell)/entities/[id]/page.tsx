@@ -1,4 +1,4 @@
-import { EntityDetailView } from "./entity-detail";
+import { EntityDetailView } from "@/features/entities/view/pages/entity-detail";
 
 /**
  * Entity 详情页（`/entities/:id`）。列表页的每一行都链到这里。

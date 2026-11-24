@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { LiveProvider } from "@/components/shell/live-provider";
-import { messages } from "@/copy/messages";
-import { ThemeProvider } from "@/theme/theme-provider";
-import { COSMOS_THEME_BOOTSTRAP_SCRIPT } from "@/theme/theme-bootstrap";
+import { LiveProvider } from "@/shared/shell/live-provider";
+import { messages } from "@/shared/copy/messages";
+import { ThemeProvider } from "@/shared/theme/theme-provider";
+import { COSMOS_THEME_BOOTSTRAP_SCRIPT } from "@/shared/theme/theme-bootstrap";
 
 import "./globals.css";
 

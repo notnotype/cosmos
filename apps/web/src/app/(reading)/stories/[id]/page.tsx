@@ -1,4 +1,4 @@
-import { StoryReading } from "./story-reading";
+import { StoryReading } from "@/features/story/view/pages/story-reading";
 
 /**
  * Story 阅读页（ADR-0029 决策 7）。`(reading)` 组是工作区里唯一的例外路由：只有顶栏

@@ -57,36 +57,36 @@ tokens_est: 2683
   [`(reading)/layout.tsx`](../../../../apps/web/src/app/%28reading%29/layout.tsx) 与各路由目录；首页看板是
   [`(shell)/page.tsx`](../../../../apps/web/src/app/%28shell%29/page.tsx)，信息库与检索是
   [`(shell)/library/page.tsx`](../../../../apps/web/src/app/%28shell%29/library/page.tsx)，读一条内容是
-  [`(reading)/stories/[id]/story-reading.tsx`](../../../../apps/web/src/app/%28reading%29/stories/%5Bid%5D/story-reading.tsx)。
-- 外壳级单条 SSE、事件→topic 映射与 300 ms 合并：[`components/shell/live-provider.tsx`](../../../../apps/web/src/components/shell/live-provider.tsx) 与
-  [`live-coalesce.ts`](../../../../apps/web/src/components/shell/live-coalesce.ts)。
-- 集中文案与禁用词门禁：[`apps/web/src/copy/messages.ts`](../../../../apps/web/src/copy/messages.ts)、
-  [`copy/scan.ts`](../../../../apps/web/src/copy/scan.ts) 与 [`copy/messages.test.ts`](../../../../apps/web/src/copy/messages.test.ts)。
-- 版面与预算门禁：[`e2e/browser/layout-and-budget.spec.ts`](../../../../e2e/browser/layout-and-budget.spec.ts)；
-  详情页编辑中不被覆盖：[`e2e/browser/story-live-refresh.spec.ts`](../../../../e2e/browser/story-live-refresh.spec.ts)。
+  [`(reading)/stories/[id]/story-reading.tsx`](../../../../apps/web/src/features/story/view/pages/story-reading.tsx)。
+- 外壳级单条 SSE、事件→topic 映射与 300 ms 合并：[`components/shell/live-provider.tsx`](../../../../apps/web/src/shared/shell/live-provider.tsx) 与
+  [`live-coalesce.ts`](../../../../apps/web/src/shared/shell/live-coalesce.ts)。
+- 集中文案与禁用词门禁：[`apps/web/src/copy/messages.ts`](../../../../apps/web/src/shared/copy/messages.ts)、
+  [`copy/scan.ts`](../../../../apps/web/src/shared/copy/scan.ts) 与 [`copy/messages.test.ts`](../../../../apps/web/test/shared/copy/messages.test.ts)。
+- 版面与预算门禁：[`e2e/browser/layout-and-budget.spec.ts`](../../../../apps/web/test/browser/layout-and-budget.spec.ts)；
+  详情页编辑中不被覆盖：[`e2e/browser/story-live-refresh.spec.ts`](../../../../apps/web/test/browser/story-live-refresh.spec.ts)。
 - 文档 metadata、lang、字体、主题引导与 Provider：[`apps/web/src/app/layout.tsx`](../../../../apps/web/src/app/layout.tsx)。
-- 外观主题合同/Provider/引导脚本：[`apps/web/src/theme/theme.ts`](../../../../apps/web/src/theme/theme.ts)、
-  [`theme-provider.tsx`](../../../../apps/web/src/theme/theme-provider.tsx)、
-  [`theme-bootstrap.ts`](../../../../apps/web/src/theme/theme-bootstrap.ts) 与
-  [`theme.test.ts`](../../../../apps/web/src/theme/theme.test.ts)。
-- 三态外观切换器及其实验室登记：[`components/cosmos/theme-switcher.tsx`](../../../../apps/web/src/components/cosmos/theme-switcher.tsx)、
-  [`component-lab/registry.tsx`](../../../../apps/web/src/component-lab/registry.tsx)。
-- 主题浏览器回归：[`e2e/browser/theme.spec.ts`](../../../../e2e/browser/theme.spec.ts)、
-  [`e2e/component-lab/theme.spec.ts`](../../../../e2e/component-lab/theme.spec.ts)。
+- 外观主题合同/Provider/引导脚本：[`apps/web/src/theme/theme.ts`](../../../../apps/web/src/shared/theme/theme.ts)、
+  [`theme-provider.tsx`](../../../../apps/web/src/shared/theme/theme-provider.tsx)、
+  [`theme-bootstrap.ts`](../../../../apps/web/src/shared/theme/theme-bootstrap.ts) 与
+  [`theme.test.ts`](../../../../apps/web/test/shared/theme/theme.test.ts)。
+- 三态外观切换器及其实验室登记：[`components/cosmos/theme-switcher.tsx`](../../../../apps/web/src/shared/theme/theme-switcher.tsx)、
+  [`component-lab/registry.tsx`](../../../../apps/web/src/lab/registry.tsx)。
+- 主题浏览器回归：[`e2e/browser/theme.spec.ts`](../../../../apps/web/test/browser/theme.spec.ts)、
+  [`e2e/component-lab/theme.spec.ts`](../../../../apps/web/test/lab/theme.spec.ts)。
 - Web server instrumentation、logger cache、register/onRequestError：[`apps/web/src/instrumentation.ts`](../../../../apps/web/src/instrumentation.ts)。
-- instrumentation lifecycle/redaction test：[`apps/web/src/instrumentation.test.ts`](../../../../apps/web/src/instrumentation.test.ts)。
+- instrumentation lifecycle/redaction test：[`apps/web/src/instrumentation.test.ts`](../../../../apps/web/test/instrumentation.test.ts)。
 - 全局 Tailwind/theme 样式：[`apps/web/src/app/globals.css`](../../../../apps/web/src/app/globals.css)。
-- 时间线投影与相关内容组合：[`apps/web/src/lib/story-timeline.ts`](../../../../apps/web/src/lib/story-timeline.ts)、
-  [`related-stories.ts`](../../../../apps/web/src/lib/related-stories.ts) 与同目录
+- 时间线投影与相关内容组合：[`apps/web/src/lib/story-timeline.ts`](../../../../apps/web/src/features/story/model/story-timeline.ts)、
+  [`related-stories.ts`](../../../../apps/web/src/features/story/model/related-stories.ts) 与同目录
   `story-timeline.test.ts`、`related-stories.test.ts`。
-- Story 表示的表单映射与显示口径：[`apps/web/src/lib/story-time-range-draft.ts`](../../../../apps/web/src/lib/story-time-range-draft.ts)、
-  [`story-event-time.ts`](../../../../apps/web/src/lib/story-event-time.ts) 与同目录
+- Story 表示的表单映射与显示口径：[`apps/web/src/lib/story-time-range-draft.ts`](../../../../apps/web/src/features/story/model/story-time-range-draft.ts)、
+  [`story-event-time.ts`](../../../../apps/web/src/features/story/model/story-event-time.ts) 与同目录
   `story-time-range-draft.test.ts`、`story-event-time.test.ts`；渲染与编辑器在
-  [`components/cosmos/story-panel/representation.tsx`](../../../../apps/web/src/components/cosmos/story-panel/representation.tsx)、
-  [`representation-form.tsx`](../../../../apps/web/src/components/cosmos/story-panel/representation-form.tsx)。
+  [`components/cosmos/story-panel/representation.tsx`](../../../../apps/web/src/features/story/view/story-panel/representation.tsx)、
+  [`representation-form.tsx`](../../../../apps/web/src/features/story/view/story-panel/representation-form.tsx)。
 - 分类/Topic 浏览、时间线与相关内容的浏览器回归：
-  [`e2e/browser/phase2-organization.spec.ts`](../../../../e2e/browser/phase2-organization.spec.ts)。
-- class merge utility：[`apps/web/src/lib/utils.ts`](../../../../apps/web/src/lib/utils.ts)。
+  [`e2e/browser/phase2-organization.spec.ts`](../../../../apps/web/test/browser/phase2-story-organization.spec.ts)。
+- class merge utility：[`apps/web/src/lib/utils.ts`](../../../../apps/web/src/shared/utils/cn.ts)。
 - Next rewrite/output/logging：[`apps/web/next.config.ts`](../../../../apps/web/next.config.ts)。
 - Web scripts/dependencies：[`apps/web/package.json`](../../../../apps/web/package.json)。
 - HTTP URL/schema/error/SSE behavior：[`packages/transport-http/src/client-base.ts`](../../../../packages/transport-http/src/client-base.ts)、[`packages/transport-http/src/client-platform.test.ts`](../../../../packages/transport-http/src/client-platform.test.ts)。

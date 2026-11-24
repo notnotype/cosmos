@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
-import { NarrowWindowNotice } from "@/components/shell/narrow-window-notice";
-import { SideNav } from "@/components/shell/side-nav";
-import { TopBar } from "@/components/shell/top-bar";
-import { ToastHost, ToastProvider } from "@/components/ui/toast";
+import { NarrowWindowNotice } from "@/shared/shell/narrow-window-notice";
+import { SideNav } from "@/shared/shell/side-nav";
+import { TopBar } from "@/shared/shell/top-bar";
+import { ToastHost, ToastProvider } from "@/shared/ui/toast";
 
 /**
  * 带侧栏的内容组（ADR-0029 决策 2）：顶栏与悬浮侧栏是跨页面常驻框架，切页不重建。

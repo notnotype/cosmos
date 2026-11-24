@@ -15,10 +15,10 @@ parent: repo-layout-restructure-v1.md
 
 ## 1. 阶段 2 · 内联文案基线
 
-[内联文案基线](../../apps/web/src/copy/inline-copy-baseline.json)当前有 **43 个路径键**。键对应产品源码文件，值为仍未迁入文案模块的命中数。[文案测试](../../apps/web/src/copy/messages.test.ts)双向严格比对。扫描结果有新文件或命中数超额会失败。基线中的文件已无命中或命中数已下降也会失败，要求删除或下调登记项。
+[内联文案基线](../../apps/web/src/shared/copy/inline-copy-baseline.json)当前有 **43 个路径键**。键对应产品源码文件，值为仍未迁入文案模块的命中数。[文案测试](../../apps/web/test/shared/copy/messages.test.ts)双向严格比对。扫描结果有新文件或命中数超额会失败。基线中的文件已无命中或命中数已下降也会失败，要求删除或下调登记项。
 
 - 先保存旧路径、命中数和目标路径映射。纯改路径时等量改键，旧键移除，值和合计保持一致。一个源文件拆为多个文件时按搬运的文本逐项对照，登记分摊结果，防止借拆分放宽总量。若因 D29 MVVM 重写合并或重构组件导致无法按旧文件逐行分摊，须在 PR 登记新旧文件映射，保证新基线总命中数不高于原总数且全仓扫描无新增未登记内联文案。阶段 2 只有明确迁入 `messages` 的命中可扣减，产品内联文案计数只减不增。
-- 搬扫描器到 `apps/web/src/shared/copy/` 时，将 `SOURCE_ROOT` 显式定位到 Web 工作区的 `src/`。从 `import.meta.url` 所在目录向上找到 Web 包根，再拼接具名的 `src`，或使用调用端明确传入的源码根。CLI 与测试共用同一锚点，避免继续依赖固定 `..` 深度或调用者的工作目录。[扫描器](../../apps/web/src/copy/scan.ts)
+- 搬扫描器到 `apps/web/src/shared/copy/` 时，将 `SOURCE_ROOT` 显式定位到 Web 工作区的 `src/`。从 `import.meta.url` 所在目录向上找到 Web 包根，再拼接具名的 `src`，或使用调用端明确传入的源码根。CLI 与测试共用同一锚点，避免继续依赖固定 `..` 深度或调用者的工作目录。[扫描器](../../apps/web/src/shared/copy/scan.ts)
 - `SKIPPED_DIRECTORIES` 将 `component-lab` 换成 `lab`，保留 `copy`。沿用对 `messages` 各分册直接遍历的禁用词断言，覆盖扫描器跳过的集中词典及纯拉丁词。移动后从仓库根和 Web 工作区核对扫描覆盖，至少确认原 `home` 和组件迁入的 feature 都被扫描，实验室夹具仍被排除。
 
 ## 2. 阶段 2 · Web 配置与代码基线

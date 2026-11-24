@@ -61,7 +61,7 @@ slice 1a/1b/2a/2b/3 已交付。2b 的 validation_failed 末项已修；Web unit
 - 阶段与目标：实现 Story 左栏深入阅读入口、生成恢复和不可变报告阅读。
 - 可观察验收：①生成/409后读取活动generation、1秒轮询/sessionStorage同键恢复/版本切换/费用与观点标记成立；②来源证据抽屉精确读取revision+representation并定位block，失效固定降级且键盘/焦点可用；③component lab与browser e2e验证1024/1440布局，右栏编辑不变、旧版始终可读。
 - 依赖：slice 2 的 HTTP/Transport 合同与可控fixture。
-- 核心文件：现有 [Story阅读页](../../../apps/web/src/app/(reading)/stories/[id]/story-reading.tsx)、[ContentBlockReader](../../../apps/web/src/components/cosmos/content-block-reader.tsx)，拟新增 deep-read panel/hook、证据抽屉、copy、component-lab场景及browser用例。
+- 核心文件：现有 [Story阅读页](../../../apps/web/src/features/story/view/pages/story-reading.tsx)、[ContentBlockReader](../../../apps/web/src/features/story/view/content-block-reader.tsx)，拟新增 deep-read panel/hook、证据抽屉、copy、component-lab场景及browser用例。
 - 验证层级：Web聚焦单元/组件实验室/隔离浏览器E2E、Web类型/lint；不以组件替身通过代替真实API/Worker浏览器链。
 
 ### Slice 4：规范与门禁

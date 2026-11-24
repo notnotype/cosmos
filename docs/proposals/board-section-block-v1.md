@@ -6,7 +6,7 @@
 >
 > 需求真相源：[`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md)（BRD-002、BRD-003、BRD-004、BRD-006、LIB-005 注记、§13 待决定事项 3、§12 Phase 2 验收「用户可调整看板；删除 Block 不删除底层信息」）与 [`../requirements/0001-original-requirements.md`](../requirements/0001-original-requirements.md)
 >
-> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §5.2（BoardPlacement 拆分）、§7（Spotlight 展示决定）、§8.7（看板精华区 = Board Section 展示选中对象）、§9 关系图（SP/F → B）；公共术语 [`../../CONTEXT.md`](../../CONTEXT.md)；ADR [`0009`](../adr/0009-user-organization-v1.md)（Saved View 条件合同，本片 Feed Block 复用）；Task 13 walkthrough（Saved View 与 `search` 过滤已交付）
+> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §5.2（BoardPlacement 拆分）、§7（Spotlight 展示决定）、§8.7（看板精华区 = Board Section 展示选中对象）、§9 关系图（SP/F → B）；公共术语 [`../../CONTEXT.md`](../workbench/README.md)；ADR [`0009`](../adr/0009-user-organization-v1.md)（Saved View 条件合同，本片 Feed Block 复用）；Task 13 walkthrough（Saved View 与 `search` 过滤已交付）
 
 ## 问题
 

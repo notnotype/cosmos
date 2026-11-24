@@ -88,7 +88,7 @@ tokens_est: 7600
 - 第二次 `bun run test`：**230 files：202 passed / 28 failed；1446 tests：1408 passed / 38 failed**，758.22s。最后仍有 Task 39 @2 smoke 使用旧 43 次迁移结构而配置失败，其余大量用例在后期出现 60s 超时、临时 SQLite EBUSY/ENOTEMPTY。故障与新命令执行器失效发生在同一期间，尚未证明因果，不能一律归为业务缺陷或一律归为环境问题。完整后半输出见本机会话 spill `27b5777faca2-job_output.txt`，不可作为仓库内稳定链接。
 - @2 smoke 必要兼容修正已写未验证：共享 harness 仅新增显式 opt-in，默认 @1 冻结 43 路径/断言保持；@2 两个准备入口才叠加本轮 44，独立目录保留原 snapshot，manifest 披露 base commit、固定迁移名、两文件真实 SHA。real-v2 校验 manifest 与副本 hash，保留 TTY、URL、单次传输与秘密边界。40 项 smoke、最终全仓和该最后差异检查均未执行。
 - 父会话、Node 与测试子代理各自正常 Bash 启动均遇 `EXECUTOR_UNAVAILABLE`：准备私有 niubash/winuxcmd 的 awk/od 硬链接失败，明确 **No command was executed / effects:none / retry:never**。不换 shell、提权或清理运行时缓存。只读插件清单确认现有 dsh-ops 0.5.2；未更改插件或升级。所有本轮后台 job 已收结，未主动终止未知服务；最终只读端口释放确认也被执行器阻断，不能声称已实测清空端口。
-- 文档已同步当前合同、API、HTTP client、Web、架构、[ADR-0032](../../../../docs/adr/0032-model-cache-tiered-pricing.md) 与[项目状态](../../../../PROJECT-STATUS.md)；`bun run docs:check --base ad4c3c44129531d9673c964b436bdada4ec4ed30` 先前仍恰 22 条 Task 40 历史断链，新增 ADR/最终小改后未复跑。未提交、推送、合并、部署或迁移用户数据库；没有真实 Provider 外呼。
+- 文档已同步当前合同、API、HTTP client、Web、架构、[ADR-0032](../../../../docs/adr/0032-model-cache-tiered-pricing.md) 与[项目状态](../../../../docs/status/README.md)；`bun run docs:check --base ad4c3c44129531d9673c964b436bdada4ec4ed30` 先前仍恰 22 条 Task 40 历史断链，新增 ADR/最终小改后未复跑。未提交、推送、合并、部署或迁移用户数据库；没有真实 Provider 外呼。
 
 ## 自动续轮 1：恢复后的实际验证
 
@@ -133,7 +133,7 @@ tokens_est: 7600
 
 Standards 的真实冲突流程测试缺口、Spec 的旧缓存价未知预估和摘要币种/开关缺失均已修复并通过对应真实/聚焦验收。最后验收 overlay 窄复审未确认新阻断问题；独立 diff 可见范围的限制及低优先级留档建议已如实记录，不将建议扩大为无需求的安全框架。
 
-当前 [项目状态](../../../../PROJECT-STATUS.md)、API、公共合同/HTTP/Web spec、架构、已接受 Proposal 与 ADR-0032 已同步最终行为和验证边界。**实现验收结束时尚未 commit、push、merge、创建 PR、部署或运行用户数据库迁移；未执行真实 Provider 外呼、真实来源验收或远端 CI**。全局历史文档/尺寸债务未混入本次功能完成范围。
+当前 [项目状态](../../../../docs/status/README.md)、API、公共合同/HTTP/Web spec、架构、已接受 Proposal 与 ADR-0032 已同步最终行为和验证边界。**实现验收结束时尚未 commit、push、merge、创建 PR、部署或运行用户数据库迁移；未执行真实 Provider 外呼、真实来源验收或远端 CI**。全局历史文档/尺寸债务未混入本次功能完成范围。
 
 ## 本地提交与合并授权（2026-11-11）
 

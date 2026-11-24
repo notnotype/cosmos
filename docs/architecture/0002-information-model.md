@@ -4,7 +4,7 @@
 >
 > 当前实现核对：2026-10-29，代码基线为仓库 HEAD `354e9f9936c7bdb7fda9acd6b4e018deae8b779c`
 >
-> 产品共同语言：[`../../CONTEXT.md`](../../CONTEXT.md)
+> 产品共同语言：[`../../CONTEXT.md`](../workbench/README.md)
 >
 > 总体架构：[`0001-cosmos-foundation.md`](0001-cosmos-foundation.md)
 >
@@ -123,7 +123,7 @@
 
 ## Story 内容表示增量设计（Task 40）
 
-已接受的目标与分层合同见 [Story 内容目标设计](../aegis/specs/2026-10-08-story-content-representation-design.md) 和 [内容表示架构](../aegis/specs/2026-10-08-story-content-representation-architecture.md)，实施与验证由 [Task 40](../../.agents/tasks/40-story-content-representation/README.md) 承接。此处记录已接受设计，不表示全部能力已实现。
+已接受的目标与分层合同见 [Story 内容目标设计](../research/history/aegis/specs/2026-10-08-story-content-representation-design.md) 和 [内容表示架构](../research/history/aegis/specs/2026-10-08-story-content-representation-architecture.md)，实施与验证由 [Task 40](../../.agents/tasks/40-story-content-representation/README.md) 承接。此处记录已接受设计，不表示全部能力已实现。
 
 - Observation 继续唯一拥有原始采集证据；EntryRevision 的来源事实保持不可变。其 `currentRepresentationId` 是可变的表示选择元数据，不构成新的来源修订。
 - ContentRepresentation 是 EntryRevision 下独立持久化、版本化的阅读投影；正文为保留语义顺序的受控块 JSON。重新解析新增表示，保留原表示与版本化证据引用。

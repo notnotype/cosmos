@@ -68,7 +68,7 @@ Non-goals：
 - 依赖：无代码依赖；需要至少有 2 条来自不同来源的 Story 的可运行环境。
 - 受影响合同：无。本切片不产生代码或合同变化，只产生人工验收记录。
 - 验证层级：人工浏览器验收（不能由自动化替代）。
-- 本切片是 Phase 2 收口项之一，选定理由见 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)「当前下一步」。
+- 本切片是 Phase 2 收口项之一，选定理由见 [`PROJECT-STATUS.md`](../../../docs/status/README.md)「当前下一步」。
 
 **验收结果（2026-09-15）**：四条流程功能全部通过（Topic / Entity / 用户组织 / 看板），无卡住步骤、无「预期与实际不符」。结论落在界面而不是功能上：
 
@@ -119,6 +119,6 @@ Non-goals：
 - **UI 文案审查（新方向，待 Proposal 或治理任务）**：把过于专业化的措辞改成普通用户一眼能懂的表述，同时不牺牲准确性（例如 Topic 的六个成员角色名、Entity 的类型与关系名）。需要先定审查范围与判据，避免变成无边界改写。
 - 看板拖拽排序已由维护者升级为**必做**（原为 ADR-0010 的后置项），与本轮 Feed Block 独立取数同属 Task 14 的追加切片。
 - 相关内容的服务端排序与更大候选集并入 Phase 4 推荐体系。（2026-09-18 更正：本行原写「ORG-017 的 Story Revision『时间范围』字段仍未落地」，该结论已过期——时间范围与关键事实随 `20260916120000_story_representation_v1` 落地，含 Web 编辑表单。）
-- Phase 2 需求清单其余条目按 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)「当前下一步」排序；ORG-021（自动聚类/Knowledge Workflow）已于 2026-09-15 改标 Phase 3。
+- Phase 2 需求清单其余条目按 [`PROJECT-STATUS.md`](../../../docs/status/README.md)「当前下一步」排序；ORG-021（自动聚类/Knowledge Workflow）已于 2026-09-15 改标 Phase 3。
 - Read State「未读」过滤仍待后续切片。（2026-09-18 更正：本行原与「看板 Feed Block 绑定分类/Topic 条件」并列——后者已由 Task 14 追加切片落地，`14ce892`，阅读流区块按 `savedViewId` 独立取数并有浏览器 E2E。）
 - 第四条验收标准「重分析不覆盖用户批注和人工关系修正」目前只靠「Phase 2 尚无自动重分析写入路径」在结构上成立，Phase 3 的 Knowledge Workflow 落地后必须重新回归。

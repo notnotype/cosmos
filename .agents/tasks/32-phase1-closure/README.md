@@ -2,7 +2,7 @@
 
 ## User Request / Topic
 
-2026-09-18 维护者复核 Phase 1/2 缺口后指示「先完成 Phase 1 的」。范围、四条语义裁定与执行方式见 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md) 与本文件「已冻结的口径」。
+2026-09-18 维护者复核 Phase 1/2 缺口后指示「先完成 Phase 1 的」。范围、四条语义裁定与执行方式见 [`PROJECT-STATUS.md`](../../../docs/status/README.md) 与本文件「已冻结的口径」。
 
 ## Goal
 

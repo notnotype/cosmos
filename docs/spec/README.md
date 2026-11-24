@@ -6,7 +6,7 @@
 
 SystemConfig 与默认模型设置的当前合同由 [公共 DTO 补充](contracts/0001-public-contracts.md#task-42-当前合同补充)、[Product API 补充](interfaces/0002-product-api-http.md#task-42-当前合同补充)、[HTTP Client 方法](interfaces/0004-http-client.md#task-42-系统配置方法)和 [Web 行为](interfaces/0005-web-client.md#task-42-当前合同补充)分别拥有。相关封口分册中模型 Connection、旧默认模型路径或旧 Story 形状与补充冲突的内容已被替代，重建时先读入口补充，不修改历史册。Connection 仅管理外部账号；模型与默认选择分别由模型目录及系统设置承担。
 
-Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/0008-story-content-representation.md#task-42-费用合同已冻结并验收)，本轮已经从源码核对的持久候选费用、generation 成功与身份约束、Web 候选消费见上述 canonical 补充；未宣称自动重试最终成功或真实 Provider 结算准确。当前完成状态及各层运行证据由 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)与 [项目状态](../../PROJECT-STATUS.md)记录，源码存在不等于验收全部通过。
+Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/0008-story-content-representation.md#task-42-费用合同已冻结并验收)，本轮已经从源码核对的持久候选费用、generation 成功与身份约束、Web 候选消费见上述 canonical 补充；未宣称自动重试最终成功或真实 Provider 结算准确。当前完成状态及各层运行证据由 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)与 [项目状态](../status/README.md)记录，源码存在不等于验收全部通过。
 
 ## 1. 职责、事实来源与阅读方法
 

@@ -11,7 +11,7 @@
 - [`docs/architecture/`](../architecture/) 与 [`docs/adr/`](../adr/)：当前设计和稳定决定。
 - [`.agents/tasks/`](../../.agents/tasks/)：一次实现的范围、过程、验证、偏差和交接。
 - [`docs/spec/`](../spec/)：代码已实现、可观察且可重建的当前行为。
-- [`PROJECT-STATUS.md`](../../PROJECT-STATUS.md)：仓库现状、验证边界和跨任务下一步。
+- [`PROJECT-STATUS.md`](../status/README.md)：仓库现状、验证边界和跨任务下一步。
 
 ## 准入决策表
 

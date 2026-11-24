@@ -1,3 +1,11 @@
+---
+parent: .agents/tasks/40-story-content-representation/walkthrough.md
+range: 2026-10-27 Node recovery 独立诊断
+sealed_at: 2026-10-27
+tags: [task40, recovery, history]
+tokens: 1700
+---
+
 # Task 40 历史：Node recovery 独立诊断
 
 > 已完成过程归档，来自主 walkthrough；除本分册的相对链接层级外，原记录不变。当前状态与有效决定见[主记录](../walkthrough.md)。本分册封口只读。
@@ -8,7 +16,7 @@
 
 ### 2026-10-27：Node recovery 诊断结果
 
-根因是旧测试预期失效，不是 Worker 未接管。批准的 [Host 派发保护](../../../../docs/aegis/plans/2026-10-18-task39-provider-discovery.md)禁止结果未知时自动重发；[持久 owner](../../../../packages/storage-prisma/src/workflow-host-store/activity-store.ts)消费派发授权后，崩溃/租约过期必须终止为 `outcome_unknown`。该规则通用于 Activity，包含 RSS，不只模型请求。原测试仍等第二个 HTTP 请求，故确定超时；未改产品或放宽等待上限。
+根因是旧测试预期失效，不是 Worker 未接管。批准的 [Host 派发保护](../../../../docs/research/history/aegis/plans/2026-10-18-task39-provider-discovery.md)禁止结果未知时自动重发；[持久 owner](../../../../packages/storage-prisma/src/workflow-host-store/activity-store.ts)消费派发授权后，崩溃/租约过期必须终止为 `outcome_unknown`。该规则通用于 Activity，包含 RSS，不只模型请求。原测试仍等第二个 HTTP 请求，故确定超时；未改产品或放宽等待上限。
 
 证据/测试过程：
 

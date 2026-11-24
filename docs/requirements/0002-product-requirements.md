@@ -197,7 +197,7 @@ Cosmos 最终应成为用户可控制的“信息采集与理解层”：
 
 ## Story 内容阅读增量（Task 40）
 
-已接受的产品行为见 [Story 内容目标设计](../aegis/specs/2026-10-08-story-content-representation-design.md)，实施由 [Task 40](../../.agents/tasks/40-story-content-representation/README.md) 承接；这里是验收目标，不是已交付声明。
+已接受的产品行为见 [Story 内容目标设计](../research/history/aegis/specs/2026-10-08-story-content-representation-design.md)，实施由 [Task 40](../../.agents/tasks/40-story-content-representation/README.md) 承接；这里是验收目标，不是已交付声明。
 
 1. 用户阅读新采集内容时，正文与媒体保持来源语义顺序；纯文本、HTML、结构化文章及混合内容使用一致阅读体验，不显示可执行的原始 HTML。
 2. 来源正文明确标示来源；多来源 Story 可选择正文，不默默拼接。旧数据、空正文、解析不完整、媒体未保存或失败均有可理解的提示与回退。

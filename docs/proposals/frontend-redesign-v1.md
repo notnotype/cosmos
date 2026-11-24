@@ -8,7 +8,7 @@
 >
 > 需求真相源：[`../requirements/0001-original-requirements.md`](../requirements/0001-original-requirements.md) 的 2026-09-15 条目（界面职责、UI 文案、实现作废三轮原话）
 >
-> 前序与关联：[`ui-surface-ownership-v1.md`](ui-surface-ownership-v1.md)（accepted，信息架构）、[`ui-surface-ownership/attempt-and-void-2026-09-15.md`](ui-surface-ownership/attempt-and-void-2026-09-15.md)（上次失败记录与重做前置条件）、[`ui-copy-review-v1.md`](ui-copy-review-v1.md)（reviewing，文案判据与术语表）、[`neurobook-theme-system.md`](neurobook-theme-system.md)（accepted，现主题系统）、[`../../PROJECT-STATUS.md`](../../PROJECT-STATUS.md)（当前运维与验证边界）
+> 前序与关联：[`ui-surface-ownership-v1.md`](ui-surface-ownership-v1.md)（accepted，信息架构）、[`ui-surface-ownership/attempt-and-void-2026-09-15.md`](ui-surface-ownership/attempt-and-void-2026-09-15.md)（上次失败记录与重做前置条件）、[`ui-copy-review-v1.md`](ui-copy-review-v1.md)（reviewing，文案判据与术语表）、[`neurobook-theme-system.md`](neurobook-theme-system.md)（accepted，现主题系统）、[`../../PROJECT-STATUS.md`](../status/README.md)（当前运维与验证边界）
 >
 > 分册：[`frontend-redesign/layer-0-product-structure.md`](frontend-redesign/layer-0-product-structure.md)（P0–P6 工作记录与现状证据）；[`frontend-redesign/layer-1-visual-design.md`](frontend-redesign/layer-1-visual-design.md)（V0/V3/V5/V6 完整规格）；[`frontend-redesign/layer-1-v4-design-system.md`](frontend-redesign/layer-1-v4-design-system.md)（V4 token 清单与组件规范）；[`frontend-redesign/layer-1-5-engineering.md`](frontend-redesign/layer-1-5-engineering.md)（E1–E7 工程决策）
 

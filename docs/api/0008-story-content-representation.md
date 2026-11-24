@@ -2,7 +2,7 @@
 
 > 状态：Task 40 已实现接口与生产接线，隔离产品生成链通过，已于 2026-11-05 关闭；本文不代表真实 Provider 验收或已部署。
 >
-> 依据：[已接受目标](../aegis/specs/2026-10-08-story-content-representation-design.md)、[架构](../aegis/specs/2026-10-08-story-content-representation-architecture.md)、[Task 40](../../.agents/tasks/40-story-content-representation/README.md)。
+> 依据：[已接受目标](../research/history/aegis/specs/2026-10-08-story-content-representation-design.md)、[架构](../research/history/aegis/specs/2026-10-08-story-content-representation-architecture.md)、[Task 40](../../.agents/tasks/40-story-content-representation/README.md)。
 >
 > **Task 42 更正优先**：本文下方旧表的 connectionId、连接解析模型和“仅返回”字段清单已被[费用合同与模型选择补充](#task-42-费用合同已冻结并验收)替代；当前可调用形状见 [Product API](../spec/interfaces/0002-product-api-http.md#task-42-当前合同补充)，不能按旧表发送请求。
 

@@ -7,7 +7,7 @@
 判断当前能力时，优先级如下：
 
 1. 当前行为以 [`spec/`](spec/)、对应代码和行为测试为准。
-2. 当前提交基线、最近验证结果、未运行项和跨任务下一步只在 [`PROJECT-STATUS.md`](../PROJECT-STATUS.md) 维护。
+2. 当前提交基线、最近验证结果、未运行项和跨任务下一步只在 [`docs/status/README.md`](status/README.md) 维护。
 3. 架构设计以 [`architecture/`](architecture/) 为准，稳定且改回成本高的取舍以 [`adr/`](adr/) 为准。
 4. 需求、API Draft、Proposal、Research 和 Task 不能替代当前实现证据；Gateway、Redis、多主机等目标设计不能自动视为已实现。
 
@@ -27,15 +27,18 @@
 | [`testing/`](testing/) | 测试层级、fixture、验收、临时数据、验证证据和已知不稳定用例 | 测试者、实现者、验收者 | 验证证据边界；不能以局部测试替代其它验收层 |
 | [`doc-governance/`](doc-governance/) | 文档大小治理、基线、扫描和文档质量检查 | 文档负责人、Task Leader、评审者 | 治理规则与扫描依据，不是产品架构合同 |
 | [`research/`](research/) | 外部项目、数据源、算法和技术验证材料 | 调研者、架构决策人 | 非合同；结论须经 Proposal/架构/ADR 接受后才生效 |
-| [`aegis/`](aegis/) | Aegis 相关规格和计划工作材料 | Aegis 相关实现者、评审者 | 按各文件状态使用；未标为当前合同的内容不可当作实现依据 |
-| [`superpowers/`](superpowers/) | Agent 工作流相关规格和计划材料 | Agent/流程维护者、Task 负责人 | 工作材料；不替代根规则、Task 或当前 spec |
+| [`status/`](status/README.md) | 当前提交基线、状态快照、验证边界和历史分册（[`status/history/`](status/history/)） | 所有贡献者、评审者、维护者 | 唯一当前状态入口；历史分册只留作证据 |
+| [`workbench/`](workbench/README.md) | 原 `CONTEXT.md` 拆出的工作台材料与共同语言分册 | 产品/架构讨论者、实现者 | 工作台材料，不是稳定合同 |
+| [`history/`](history/Phase-2-UNDO.md) | Phase 2 回退/历史过程记录（原 `docs/Phase-2-UNDO.md` 及分册） | 历史追溯者 | 已封口历史，不作为当前能力依据 |
+| [`research/history/aegis/`](research/history/aegis/) | Aegis 工具过程工作材料历史归档 | Aegis 相关实现者、评审者 | 历史工具工作材料，不作为当前实现依据 |
+| [`research/history/superpowers/`](research/history/superpowers/) | Agent 工作流过程工作材料历史归档 | Agent/流程维护者、Task 负责人 | 历史工具工作材料，不替代根规则、Task 或当前 spec |
 | [`../.agents/tasks/`](../.agents/tasks/) | 重大任务的范围、过程、决定、验证、偏差和交接 | Task Leader、实现代理、审核者 | 实施过程证据；不替代当前 spec 或架构入口 |
 
-## 根级文档与历史材料
+## 状态、工作台与历史分区
 
-- [`Phase-2-UNDO.md`](Phase-2-UNDO.md)：Phase 2 相关回退/历史材料及其索引；仅在需要追溯该历史上下文时阅读，不作为当前能力依据。
-- [`../PROJECT-STATUS.md`](../PROJECT-STATUS.md)：当前 HEAD、状态快照、验证边界和未完成事项；历史分册位于 [`../PROJECT-STATUS/`](../PROJECT-STATUS/)。
-- [`../CONTEXT.md`](../CONTEXT.md)：跨模块共同语言、当前解释和待讨论边界；不是完整实体清单或冻结合同。
+- [`docs/status/README.md`](status/README.md)：当前 HEAD、状态快照、验证边界和未完成事项；历史分册位于 [`docs/status/history/`](status/history/)。
+- [`docs/workbench/README.md`](workbench/README.md)：跨模块共同语言、当前解释和待讨论边界；不是完整实体清单或冻结合同。
+- [`docs/history/Phase-2-UNDO.md`](history/Phase-2-UNDO.md)：Phase 2 相关回退/历史材料及其索引；仅在需要追溯该历史上下文时阅读，不作为当前能力依据。
 
 ## 读取与变更顺序
 

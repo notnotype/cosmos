@@ -1,6 +1,6 @@
 # 测试入口与验收边界
 
-本文是 Cosmos 测试层级、fixture、验收、临时数据和验证证据合同的真相源。当前默认门禁离线、可重复，不读取用户真实 `.cosmos` 数据，也不要求 Docker、公网来源或 OpenCLI；具体某次运行结果和未运行项只在对应 Task 与 [`PROJECT-STATUS.md`](../../PROJECT-STATUS.md) 记录。
+本文是 Cosmos 测试层级、fixture、验收、临时数据和验证证据合同的真相源。当前默认门禁离线、可重复，不读取用户真实 `.cosmos` 数据，也不要求 Docker、公网来源或 OpenCLI；具体某次运行结果和未运行项只在对应 Task 与 [`PROJECT-STATUS.md`](../status/README.md) 记录。
 
 维护者先按分层入口选命令，再按主题读分册。测试只用隔离库与文件根，进程使用动态端口并在结束时清理。各册继承离线、隔离和证据边界；可选验收须遵守册内前置与逐次授权。未来有效规则变化由入口指向新增或替代册；封口册仅保历史证据，勘误记于入口。
 
@@ -36,11 +36,11 @@
 
 ## 证据边界
 
-测试通过只证明对应层的可观察合同：单元测试不替代进程 E2E，Node E2E 不替代浏览器验收，浏览器验收不替代 Docker 或真实来源。受控 RSS、SSE 消费和结构化日志是当前 Cosmos 的可复现测试边界；当前哪些层级已通过或未运行，以 [`PROJECT-STATUS.md`](../../PROJECT-STATUS.md) 为准。本文不引入 Agent/LLM replay。**会「同一条用例既过又挂」的情况登记在 [`known-unstable-cases.md`](known-unstable-cases.md)**：报出某层绿灯前先看那里，已登记的不稳定用例不要用重跑结案。浏览器验收 33 条用例按「断言到底在查什么」分成产品契约 / UI 机制 / 外观三桶，见 [`browser-acceptance-triage.md`](browser-acceptance-triage.md)——**重做 UI 之前先看它**，避免把产品契约断言连同界面形状一起丢掉。
+测试通过只证明对应层的可观察合同：单元测试不替代进程 E2E，Node E2E 不替代浏览器验收，浏览器验收不替代 Docker 或真实来源。受控 RSS、SSE 消费和结构化日志是当前 Cosmos 的可复现测试边界；当前哪些层级已通过或未运行，以 [`PROJECT-STATUS.md`](../status/README.md) 为准。本文不引入 Agent/LLM replay。**会「同一条用例既过又挂」的情况登记在 [`known-unstable-cases.md`](known-unstable-cases.md)**：报出某层绿灯前先看那里，已登记的不稳定用例不要用重跑结案。浏览器验收 33 条用例按「断言到底在查什么」分成产品契约 / UI 机制 / 外观三桶，见 [`browser-acceptance-triage.md`](browser-acceptance-triage.md)——**重做 UI 之前先看它**，避免把产品契约断言连同界面形状一起丢掉。
 
 ## Task 42 Story 成本浏览器验收
 
-[Story 生成用例](../../e2e/browser/story-agent-generation.spec.ts)与[默认模型设置用例](../../e2e/browser/default-model-settings.spec.ts)运行隔离数据库、真实浏览器/API/Worker；模型响应由 Worker 内仅匹配 `story-agent.e2e.invalid` 的 HTTP fixture 提供，并断言合成 key/body，不向真实 Provider 外呼。费用按 usage 与调用时配置价格计算，不是服务商账单；覆盖 completed 且候选身份匹配才投影 generation 费用、持久候选显示、刷新恢复及改价不重算。离线探测以 Node 替代 OpenCLI，验证合成执行失败后的 `lastError`/`lastCheckedAt` 写回与 UI 一致；不访问 BrowserBridge 或真实账号，不证明登录成功，也不归因为版本校验失败。最终运行结果与未验证项只记于 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)和[项目状态](../../PROJECT-STATUS.md)，本文不宣称本轮已通过。
+[Story 生成用例](../../e2e/browser/story-agent-generation.spec.ts)与[默认模型设置用例](../../e2e/browser/default-model-settings.spec.ts)运行隔离数据库、真实浏览器/API/Worker；模型响应由 Worker 内仅匹配 `story-agent.e2e.invalid` 的 HTTP fixture 提供，并断言合成 key/body，不向真实 Provider 外呼。费用按 usage 与调用时配置价格计算，不是服务商账单；覆盖 completed 且候选身份匹配才投影 generation 费用、持久候选显示、刷新恢复及改价不重算。离线探测以 Node 替代 OpenCLI，验证合成执行失败后的 `lastError`/`lastCheckedAt` 写回与 UI 一致；不访问 BrowserBridge 或真实账号，不证明登录成功，也不归因为版本校验失败。最终运行结果与未验证项只记于 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)和[项目状态](../status/README.md)，本文不宣称本轮已通过。
 
 ## 勘误
 

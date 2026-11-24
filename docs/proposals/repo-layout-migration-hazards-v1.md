@@ -45,7 +45,7 @@ parent: repo-layout-restructure-v1.md
 
 3b-1 将 `.agents/tasks/39-pi-ai-adapter/` 的 `connection-smoke.ts`、`connection-smoke-v2.ts`、`connection-smoke-harness.ts`、`connection-smoke.test.ts`、`product-flow-acceptance.test.ts` 移至 `scripts/acceptance/pi-ai-adapter/`。随迁更新旧包导入、schema 和产物路径，并保持验收隔离。五个现有 harness 引用点是 `scripts/acceptance/` 下的 `story-agent-generation.ts`、`story-agent-acceptance.ts`、`story-agent-runner.ts`、`story-body-acceptance.ts`、`story-body-runner.ts`。
 
-`.agents` 中保留 Task 的 README、walkthrough 和历史资料。D15 允许更新历史链接目标并迁出可执行代码与测试，文档正文保持原样。验收配置确认新目录中的两条测试都被实际收集，并保留其余 Task 现有验收覆盖。[Task 39 入口](../../.agents/tasks/39-pi-ai-adapter/README.md)、[现验收配置](../../vitest.acceptance.config.ts)
+`.agents` 中保留 Task 的 README、walkthrough 和历史资料。D15 允许更新历史链接目标并迁出可执行代码与测试，文档正文保持原样。验收配置确认新目录中的两条测试都被实际收集，并保留其余 Task 现有验收覆盖。[Task 39 入口](../../.agents/tasks/39-pi-ai-adapter/README.md)、[现验收配置](../../config/vitest.acceptance.config.ts)
 
 ## 4. 阶段 1 · 项目状态与文档检查
 

@@ -6,7 +6,8 @@ import { isActiveMarkdown, type Snapshot } from "./scope.js";
 const requiredIndexes = [
     ".agents/README.md", ".agents/tasks/README.md", ".agents/tasks/AGENTS.md", ".local/README.md",
     "docs/README.md", "docs/proposals/README.md", "docs/standards/README.md",
-    "docs/standards/repository-workflow.md", "docs/testing/README.md", ".github/SECURITY.md",
+    "docs/standards/repository-workflow.md", "docs/testing/README.md",
+    "docs/status/README.md", "docs/workbench/README.md", ".github/SECURITY.md",
 ];
 
 function hasTarget(urls: readonly string[], expected: string): boolean {
@@ -30,7 +31,7 @@ export function checkGovernance(snapshot: Snapshot, failures: string[]): void {
     for (const path of requiredIndexes) {
         if (!files.has(path)) failures.push(`缺少文档治理入口：${path}`);
     }
-    for (const path of ["docs/tasks/", "docs/testing.md"]) {
+    for (const path of ["docs/tasks/", "docs/testing.md", "PROJECT-STATUS.md", "PROJECT-STATUS/", "CONTEXT.md"]) {
         if (snapshot.exists(path)) failures.push(`已退休文档路径仍然存在：${path}`);
     }
     if (files.has("README.md")) {
@@ -39,7 +40,7 @@ export function checkGovernance(snapshot: Snapshot, failures: string[]): void {
             failures.push("根文档入口缺少 Agent 治理链接：README.md -> .agents/README.md");
         }
         if (/\b[0-9a-f]{7,40}\b/iu.test(markdown)) {
-            failures.push("根 README 不得缓存 Git 提交 SHA；当前基线与验证结果只写入 PROJECT-STATUS.md");
+            failures.push("根 README 不得缓存 Git 提交 SHA；当前基线与验证结果只写入 docs/status/README.md");
         }
     }
     const workflow = "docs/standards/repository-workflow.md";

@@ -70,7 +70,7 @@ Task 导航：
 
 - [`44-repo-layout-restructure/`](44-repo-layout-restructure/)：仓库目录重构（前端 MVVM、后端模块化单体双进程、3 共享包与镜像分离测试树）；编号 44 由维护者 2026-11-23 分配，当前已完成阶段 0 冻结基线与可重放核验脚本，待维护者审阅放行阶段 1。
 
-当前提交基线、验证结果和未完成边界只在 [`../../PROJECT-STATUS.md`](../../PROJECT-STATUS.md) 维护。
+当前提交基线、验证结果和未完成边界只在 [`../../PROJECT-STATUS.md`](../../docs/status/README.md) 维护。
 
 实现规格入口：[`../../docs/spec/README.md`](../../docs/spec/README.md)。先读 spec 索引与公共合同，再按组件读取
 spec 和测试锚点；Task walkthrough 记录过程与偏差，不替代已合入实现规格。

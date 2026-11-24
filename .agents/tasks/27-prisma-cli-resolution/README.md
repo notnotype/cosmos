@@ -52,7 +52,7 @@ Non-goals：
   `scripts/prisma.ts` 与 Prisma 配置的当前行为。
 - [`docs/spec/operations/0001-deployment.md`](../../../docs/spec/operations/0001-deployment.md)：Dockerfile 默认主进程。
 - [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml)：质量门禁顺序（`db:validate` → `db:generate` → typecheck → test → property → lint → build）。
-- [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md) 2026-09-16 的两条 CI bullet（诊断与暂不修改的指示）。
+- [`PROJECT-STATUS.md`](../../../docs/status/README.md) 2026-09-16 的两条 CI bullet（诊断与暂不修改的指示）。
 
 ## Current State
 

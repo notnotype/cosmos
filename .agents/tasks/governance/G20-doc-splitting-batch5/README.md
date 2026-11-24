@@ -8,7 +8,7 @@
 
 | 对象 | 处理 |
 |---|---|
-| [PROJECT-STATUS.md](../../../../PROJECT-STATUS.md) | Task 35/36/38/39/40/42 的完成补记（原「当前下一步」44–58 行）迁入 [history-2026-11-completed-tasks.md](../../../../PROJECT-STATUS/history-2026-11-completed-tasks.md)，原位留当前状态摘要与有效边界 |
+| [PROJECT-STATUS.md](../../../../docs/status/README.md) | Task 35/36/38/39/40/42 的完成补记（原「当前下一步」44–58 行）迁入 [history-2026-11-completed-tasks.md](../../../../docs/status/history/history-2026-11-completed-tasks.md)，原位留当前状态摘要与有效边界 |
 | [01-implementation-2026-10.md](../../40-story-content-representation/walkthrough/01-implementation-2026-10.md) | 2026-11-04 阶段 1/2 与 2026-11-05 代码审查（原 252–518 行）迁入 [02-acceptance-2026-11.md](../../40-story-content-representation/walkthrough/02-acceptance-2026-11.md)，01 的 range 收窄为 2026-10 |
 | [Task 40 主 walkthrough](../../40-story-content-representation/walkthrough.md) | 顶部单条归档链接改为两册索引 |
 

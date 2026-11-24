@@ -2,7 +2,7 @@
 
 > 状态：**已完成**（维护者 2026-09-15 执行，结果见下方记录表与「开发者总结」）
 >
-> 关联：[`README.md`](README.md)（Task 15 验收补完）、PRD §12 Phase 2 验收、[`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)
+> 关联：[`README.md`](README.md)（Task 15 验收补完）、PRD §12 Phase 2 验收、[`PROJECT-STATUS.md`](../../../docs/status/README.md)
 
 ## 这份脚本解决什么
 

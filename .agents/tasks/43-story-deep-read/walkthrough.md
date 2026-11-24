@@ -20,7 +20,7 @@
 
 - `bun run docs:check`：PASS，failures=[]；比较基线为HEAD `9b35d604eb6b310f3d52a26d82fe1f774cdcd96c`，工作树含untracked；changedFiles仅本轮7份授权文档，链接与导航检查未发现断链。
 - `git diff --check`：PASS，无空白错误。
-- `py -3 scripts/size-governance.py -c docs --check --baseline docs/doc-governance/docs-baseline.json --fail-on-new`：本轮已重新运行，PASS；仅既有 [CONTEXT.md](../../../CONTEXT.md) 37.37KB高于登记37.24KB的非阻断warning，本轮未改此文件。新增Task/API及两份接受文档均在健康区。
+- `py -3 scripts/size-governance.py -c docs --check --baseline docs/doc-governance/docs-baseline.json --fail-on-new`：本轮已重新运行，PASS；仅既有 [CONTEXT.md](../../../docs/workbench/README.md) 37.37KB高于登记37.24KB的非阻断warning，本轮未改此文件。新增Task/API及两份接受文档均在健康区。
 - Task与API索引已登记；Proposal/ADR与Task/API互链。本轮未修改PRD、架构、spec或PROJECT-STATUS；这些属于slice4。无运行/测试层验收结论。
 
 ## 2026-11-19：Slice 1 拆为 1a / 1b，1a 开始

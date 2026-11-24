@@ -52,10 +52,10 @@ Cosmos 已有运行时代码和依赖。开始修改前先读取 PROJECT-STATUS.
 | 文档 | 用途 |
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | 开发 Agent 和工程实现的长期规则 |
-| [`PROJECT-STATUS.md`](PROJECT-STATUS.md) | 当前能力、风险和未完成边界 |
+| [`PROJECT-STATUS.md`](docs/status/README.md) | 当前能力、风险和未完成边界 |
 | [`docs/requirements/0001-original-requirements.md`](docs/requirements/0001-original-requirements.md) | 用户原始需求，按时间追加 |
 | [`docs/requirements/0002-product-requirements.md`](docs/requirements/0002-product-requirements.md) | 当前产品范围、需求编号和验收条件 |
-| [`CONTEXT.md`](CONTEXT.md) | 产品共同语言、当前解释和待决问题 |
+| [`CONTEXT.md`](docs/workbench/README.md) | 产品共同语言、当前解释和待决问题 |
 | [`docs/architecture/`](docs/architecture/) | 当前系统设计和领域边界 |
 | [`.agents/tasks/`](.agents/tasks/README.md) | 重大任务的目标、决策、过程、证据和偏差 |
 | [`docs/adr/`](docs/adr/) | 稳定、需要长期保留的架构决定 |

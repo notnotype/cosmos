@@ -6,7 +6,7 @@
 >
 > 需求真相源：[`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md)（LIB-003、LIB-004、LIB-005、LIB-008、ORG-015、REC-013、§7.4、§11 数据保留）与 [`../requirements/0001-original-requirements.md`](../requirements/0001-original-requirements.md)
 >
-> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §2「知识关系」、§8.2（Collection 结果单位为 Story）、§9 关系图、§11 不变量 16/24；公共术语 [`../../CONTEXT.md`](../../CONTEXT.md)；ADR [`0006`](../adr/0006-story-domain-v1.md) / [`0007`](../adr/0007-topic-domain-v1.md) / [`0008`](../adr/0008-entity-relation-v1.md)（复用其 command/别名/当前关系/provenance 已验证模式）；Task 10/11/12 walkthrough [`../../.agents/tasks/12-entity-relation/README.md`](../../.agents/tasks/12-entity-relation/README.md)
+> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §2「知识关系」、§8.2（Collection 结果单位为 Story）、§9 关系图、§11 不变量 16/24；公共术语 [`../../CONTEXT.md`](../workbench/README.md)；ADR [`0006`](../adr/0006-story-domain-v1.md) / [`0007`](../adr/0007-topic-domain-v1.md) / [`0008`](../adr/0008-entity-relation-v1.md)（复用其 command/别名/当前关系/provenance 已验证模式）；Task 10/11/12 walkthrough [`../../.agents/tasks/12-entity-relation/README.md`](../../.agents/tasks/12-entity-relation/README.md)
 
 ## 问题
 

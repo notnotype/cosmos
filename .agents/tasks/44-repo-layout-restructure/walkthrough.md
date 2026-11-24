@@ -82,7 +82,39 @@
 3. 批准新建独立分支与 `.worktree/task44-stage1-root-docs` 推进**阶段 1 · 根目录与文档**。
 4. **进 3b 前后端结构确认通过**：同意 `modules/catalog` 独立为叶子模块、54 表唯一写入所有权、3 处破环设计（`BoardTargetReaderPort`、`ContentIngestPort`+`StoryProjectionWriterPort`、`UserDataExportReaderPort`/`StorageStatsReaderPort`）以及 7 处跨模块事务统一走 `UnitOfWork`。
 
-## 8. Follow-ups
+## 8. 选项 A 与阶段 1 实施记录（2026-11-23 ~ 2026-11-24）
 
-1. 完成选项 A 拆分并提交至 `master`。
-2. 在 `.worktree/task44-stage1-root-docs` 中交付阶段 1 并跑通全部阶段 1 门禁。
+### 8.1 选项 A（前置基线修复）
+
+- 已将 `packages/storage-prisma/src/story-deep-read-repository.test.ts`（35.99 KB）拆分为 `story-deep-read-repository.fixtures.ts` + `story-deep-read-repository.test.ts`（28 用例）+ `story-deep-read-repository-publish.test.ts`（14 用例），全部 42 用例与 `storage-prisma typecheck` 全绿，CI `code+tests` 体积门禁恢复 PASS；同步更新阶段 0 基线并提交至 `master`（`e4aa599688`）。
+
+### 8.2 阶段 1 · 根目录与文档（worktree `.worktree/task44-stage1-root-docs`，分支 `feat/task44-stage1-root-docs`）
+
+- **测试配置迁移**：新增 `config/{vitest.config.ts,vitest.property.config.ts,vitest.e2e.config.ts,vitest.acceptance.config.ts,playwright.config.ts,playwright.component-lab.config.ts}`（显式 `root: resolve(import.meta.dirname, "..")` 与 Playwright `webServer.cwd: ".."`），根 `vitest.config.ts` 改为单行薄转发，删除 5 份旧根配置并更新 `package.json` 测试脚本路径。
+- **工作台拆分**：将原 `CONTEXT.md`（38.27 KB）拆分为 `docs/workbench/{README.md,01-core-language.md,02-architecture-review-2026-08.md,03-naming-and-deferrals.md}`，三份分册均补齐元数据并落在健康区（9.6–15.9 KB / 3.1k–5.2k token）；从 `docs/doc-governance/docs-baseline.json` 移除 `CONTEXT.md`（基线由 3 条降至 2 条）。
+- **状态与历史迁移**：`PROJECT-STATUS.md` → `docs/status/README.md`，`PROJECT-STATUS/*` → `docs/status/history/*`（修复全部 45 条既有断链、37 条下移链接与 11 个 `parent`，并规范 5 份历史分册 frontmatter）；`docs/Phase-2-UNDO*` → `docs/history/Phase-2-UNDO*`（修复 `parent` 与相对链接，补齐 3 份历史分册 frontmatter）；`docs/{aegis,superpowers}/**` → `docs/research/history/{aegis,superpowers}/**`（逐文件追加历史工具工作材料性质说明）；同步重写全仓 55 份活跃 Markdown 内 94 条入链及 `README.md`、`docs/README.md`、`AGENTS.md` 入口说明（含修复 Task 40 `history-node-recovery.md` 缺失 frontmatter）。
+- **文档检查升级**：`scripts/documentation-check/governance.ts` 将 `docs/status/README.md` 与 `docs/workbench/README.md` 纳入必选入口、将 `PROJECT-STATUS.md`/`PROJECT-STATUS/`/`CONTEXT.md` 列入已退休路径、将根 README SHA 报错指向 `docs/status/README.md`；`metadata.ts` 的 `correspondingMain()` 显式把 `docs/status/history/` 归属 `docs/status/README.md`；补 3 条单测覆盖新规则并更新 1 条旧 `PROJECT-STATUS.md` 夹具测试。
+
+### 8.3 阶段 1 验证结果（worktree 内实测）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `bun install --frozen-lockfile && bun run build:contracts && bun run db:generate` | **PASS**（worktree 依赖、合同构建与 Prisma Client 就绪） |
+| 6 层测试发现零差异校验（`vitest list` × 4 + `playwright --list` × 2 对照阶段 0 基线） | **PASS**：unit 241/241、property 3/3、e2e 7/7、acceptance 7/7、browser 31/31、componentLab 9/9，全部 `match=true`（总计 298 文件） |
+| `bunx vitest run scripts/documentation-check` | **PASS**（2 文件、50/50 用例通过） |
+| `bun run scripts/check-documentation.ts --all` | **PASS**（`failures: []`，1399 文件、全仓活跃 Markdown 锚点与空白检查零失败） |
+| `python scripts/size-governance.py -c docs --check --baseline docs/doc-governance/docs-baseline.json --fail-on-new` | **PASS**（扫描 464 文件，基线 2 条，无 `CONTEXT.md`） |
+| `python scripts/size-governance.py -c code tests --check --baseline docs/doc-governance/code-baseline.json --fail-on-new --warn-lines 800 --fail-lines 800 --entry-warn-lines 300 --entry-fail-lines 300` | **PASS**（扫描 794 文件，基线 6 条，0 违规） |
+| `git diff --check` | **PASS**（零格式与空白问题） |
+
+- **未运行项**：`bun run docs:check:ci`（校验已提交 HEAD，须待维护者批准提交阶段 1 后在提交态执行）；阶段 1 未改动业务代码，未运行 `typecheck` / 全量单测 / E2E / 浏览器验收 / Docker。
+
+### 8.4 文档影响结论（阶段 1）
+
+- **需更新（已在本切片完成）**：`docs/status/**`、`docs/workbench/**`、`docs/history/Phase-2-UNDO*`、`docs/research/history/{aegis,superpowers}/**`、`docs/doc-governance/docs-baseline.json`、`docs/README.md`、`README.md`、`AGENTS.md`、55 份活跃 Markdown 入链与 Task 44 记录。
+- **无需更新**：`docs/architecture/`、`docs/adr/`、`docs/spec/` 内容保持阶段 1 不动（仅重写指向迁出文档的相对链接），待后续代码阶段按主册 §9 更新。
+
+## 9. Follow-ups
+
+1. 请维护者审阅阶段 1 改动并确认是否提交、`docs:check:ci` 终验、合并至 `master` 及清理阶段 1 worktree。
+2. 合并后申请建阶段 2 worktree 推进**阶段 2 · 前端 MVVM**。

@@ -51,10 +51,10 @@ Read the sources relevant to the task before making changes:
 | Document | Purpose |
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | Long-lived rules for coding agents and implementation |
-| [`PROJECT-STATUS.md`](PROJECT-STATUS.md) | Current capability, risks, and unfinished boundaries |
+| [`PROJECT-STATUS.md`](docs/status/README.md) | Current capability, risks, and unfinished boundaries |
 | [`docs/requirements/0001-original-requirements.md`](docs/requirements/0001-original-requirements.md) | Append-only record of user wording |
 | [`docs/requirements/0002-product-requirements.md`](docs/requirements/0002-product-requirements.md) | Current product scope, requirement IDs, and acceptance criteria |
-| [`CONTEXT.md`](CONTEXT.md) | Shared product language, current interpretations, and open decisions |
+| [`CONTEXT.md`](docs/workbench/README.md) | Shared product language, current interpretations, and open decisions |
 | [`docs/architecture/`](docs/architecture/) | Current system design and domain boundaries |
 | [`.agents/tasks/`](.agents/tasks/README.md) | Goals, decisions, process, evidence, and deviations for major work |
 | [`docs/adr/`](docs/adr/) | Stable architecture decisions that must remain available |

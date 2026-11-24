@@ -6,7 +6,7 @@
 >
 > 需求真相源：[`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md)（Phase 2 定义、ORG-001/004/006/008/011/012/013/014/016/017/020、BRD-007）与 [`../requirements/0001-original-requirements.md`](../requirements/0001-original-requirements.md)
 >
-> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md)（Draft v0.11）、总体架构 [`../architecture/0001-cosmos-foundation.md`](../architecture/0001-cosmos-foundation.md)、Phase 1 Task [`../../.agents/tasks/02-rss-ingestion/README.md`](../../.agents/tasks/02-rss-ingestion/README.md)（已 close）、公共术语 [`../../CONTEXT.md`](../../CONTEXT.md)
+> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md)（Draft v0.11）、总体架构 [`../architecture/0001-cosmos-foundation.md`](../architecture/0001-cosmos-foundation.md)、Phase 1 Task [`../../.agents/tasks/02-rss-ingestion/README.md`](../../.agents/tasks/02-rss-ingestion/README.md)（已 close）、公共术语 [`../../CONTEXT.md`](../workbench/README.md)
 
 ## 问题
 

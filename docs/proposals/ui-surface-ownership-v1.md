@@ -10,7 +10,7 @@
 >
 > 验收来源：[`../../.agents/tasks/15-phase2-acceptance/manual-acceptance.md`](../../.agents/tasks/15-phase2-acceptance/manual-acceptance.md)（维护者 2026-09-15 真人验收）
 >
-> 关联：[`../../CONTEXT.md`](../../CONTEXT.md) §核心语言（用户可读术语）；架构 [`0001-cosmos-foundation/part-07-12.md`](../architecture/0001-cosmos-foundation/part-07-12.md) §11.4 深入页面；ADR [`0006`](../adr/0006-story-domain-v1.md) / [`0007`](../adr/0007-topic-domain-v1.md) / [`0008`](../adr/0008-entity-relation-v1.md) / [`0009`](../adr/0009-user-organization-v1.md) / [`0010`](../adr/0010-board-section-block-v1.md) / [`0020`](../adr/0020-story-split-user-state-migration-v1.md)
+> 关联：[`../../CONTEXT.md`](../workbench/README.md) §核心语言（用户可读术语）；架构 [`0001-cosmos-foundation/part-07-12.md`](../architecture/0001-cosmos-foundation/part-07-12.md) §11.4 深入页面；ADR [`0006`](../adr/0006-story-domain-v1.md) / [`0007`](../adr/0007-topic-domain-v1.md) / [`0008`](../adr/0008-entity-relation-v1.md) / [`0009`](../adr/0009-user-organization-v1.md) / [`0010`](../adr/0010-board-section-block-v1.md) / [`0020`](../adr/0020-story-split-user-state-migration-v1.md)
 
 ## 问题
 

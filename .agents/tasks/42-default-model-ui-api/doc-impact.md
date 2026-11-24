@@ -43,7 +43,7 @@
 - [组件规格入口](../../../docs/spec/README.md)
 - [Provider/Model API 草案](../../../docs/api/0009-provider-model-configuration.md)
 - [架构入口](../../../docs/architecture/README.md)
-- [项目状态](../../../PROJECT-STATUS.md)
+- [项目状态](../../../docs/status/README.md)
 
 不为满足模板新建不存在的用户手册目录、Changelog 或版本记录；封口册的更新走既定勘误流程。
 

@@ -30,4 +30,4 @@
 
 ## 生效规则
 
-`draft` 和 `reviewing` 只供讨论，不能作为代码、测试或 Agent 的当前行为依据。`accepted` 只授权更新稳定文档和开始 Task；被接受的目标应写入 [`requirements/`](../requirements/)、[`architecture/`](../architecture/) 或 [`adr/`](../adr/)，一次实现记录进入 [`.agents/tasks/`](../../.agents/tasks/)。行为由代码和测试实现后，当前事实收敛到 [`docs/spec/`](../spec/) 和 [`PROJECT-STATUS.md`](../../PROJECT-STATUS.md)。
+`draft` 和 `reviewing` 只供讨论，不能作为代码、测试或 Agent 的当前行为依据。`accepted` 只授权更新稳定文档和开始 Task；被接受的目标应写入 [`requirements/`](../requirements/)、[`architecture/`](../architecture/) 或 [`adr/`](../adr/)，一次实现记录进入 [`.agents/tasks/`](../../.agents/tasks/)。行为由代码和测试实现后，当前事实收敛到 [`docs/spec/`](../spec/) 和 [`PROJECT-STATUS.md`](../status/README.md)。

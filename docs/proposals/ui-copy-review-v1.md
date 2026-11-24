@@ -20,7 +20,7 @@
 >
 > 验收来源：[`../../.agents/tasks/15-phase2-acceptance/manual-acceptance.md`](../../.agents/tasks/15-phase2-acceptance/manual-acceptance.md)
 >
-> 关联：[`../../CONTEXT.md`](../../CONTEXT.md) §核心语言与「当前命名结论」；[`../standards/repository-workflow.md`](../standards/repository-workflow.md)（准入决策表）；[`../../AGENTS.md`](../../AGENTS.md)「面向用户的文字」一条；界面骨架见 [`ui-surface-ownership-v1.md`](ui-surface-ownership-v1.md)
+> 关联：[`../../CONTEXT.md`](../workbench/README.md) §核心语言与「当前命名结论」；[`../standards/repository-workflow.md`](../standards/repository-workflow.md)（准入决策表）；[`../../AGENTS.md`](../../AGENTS.md)「面向用户的文字」一条；界面骨架见 [`ui-surface-ownership-v1.md`](ui-surface-ownership-v1.md)
 
 ## 问题
 
@@ -43,7 +43,7 @@
 「不要暴露用户看不懂的内部概念」不是新政策，仓库里已经有两处写明：
 
 - 根 [`AGENTS.md`](../../AGENTS.md)：「面向用户的文字写用户能做什么，解释必要术语、限制、回退和未验证部分，**不暴露无上下文的内部实现名**」。
-- [`CONTEXT.md`](../../CONTEXT.md) §核心语言与「当前命名结论」：已经给用户可读的最小单元定名「信息条目 / Entry」、长期聚合定名「话题 / Topic」、展示角色定名「热点 / Spotlight」，并明确「Workspace」在**界面**按 kind 显示「栏目」「专题」「学习计划」或「工作区」。
+- [`CONTEXT.md`](../workbench/README.md) §核心语言与「当前命名结论」：已经给用户可读的最小单元定名「信息条目 / Entry」、长期聚合定名「话题 / Topic」、展示角色定名「热点 / Spotlight」，并明确「Workspace」在**界面**按 kind 显示「栏目」「专题」「学习计划」或「工作区」。
 
 也就是说：仓库已经决定过「内部用哪个词、界面用哪个词」这件事，只是从来没有把它落实到界面文案上。本 Proposal 是把已有规则执行到 UI，不是新立一套政策——这一点很重要，它意味着大部分文案改动**没有产品歧义**，只有少数几个词需要你裁定。
 
@@ -143,7 +143,7 @@ R0 的实际作用是把「改成什么」从口味问题变成可判定问题�
 
 ### A. 仓库已定过用户词——直接执行，无需裁定
 
-依据是 [`CONTEXT.md`](../../CONTEXT.md)「当前命名结论」与 Phase 1/2 已落地的界面用词。这些是**改动量最大的一批**（`Entry`/`Topic`/`Spotlight` 等现在都以英文出现在界面上）。
+依据是 [`CONTEXT.md`](../workbench/README.md)「当前命名结论」与 Phase 1/2 已落地的界面用词。这些是**改动量最大的一批**（`Entry`/`Topic`/`Spotlight` 等现在都以英文出现在界面上）。
 
 | 内部术语 | 架构里的实际含义 | 界面展示名 | 依据 |
 | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ R0 的实际作用是把「改成什么」从口味问题变成可判定问题�
 
 维护者 2026-09-15 裁定按建议执行：在「分类」的含义被定义前，界面上只用「标签」和「已保存视图」两个已定词，并删掉相关内容空态里的「分类」（现在写的是「给本条 Story 添加分类或关联 Entity 后会自动出现」）。
 
-理由留档：[PROJECT-STATUS.md](../../PROJECT-STATUS.md)「后置决定」里「『分类』是稳定导航分区、自由标签，还是二者的上位概念」**至今未决定**；界面先用了它，等于把一个未定概念推给用户去猜。等该概念被定义后，再决定是否把它引入界面。
+理由留档：[PROJECT-STATUS.md](../status/README.md)「后置决定」里「『分类』是稳定导航分区、自由标签，还是二者的上位概念」**至今未决定**；界面先用了它，等于把一个未定概念推给用户去猜。等该概念被定义后，再决定是否把它引入界面。
 
 ## 影响
 
@@ -219,7 +219,7 @@ R0 的实际作用是把「改成什么」从口味问题变成可判定问题�
 
 ## 对稳定文档的预期改动（接受后执行）
 
-- 新增 [`../standards/`](../standards/) 下的 UI 文案标准文档（建议 `ui-copy.md`，健康区大小）：放 R1–R5 判据、术语表、禁用词清单和检查方法。**建议放 standards 而不是 [`CONTEXT.md`](../../CONTEXT.md)**：`CONTEXT.md` 是工作台性质且已超出文档健康区，而 UI 文案判据是长期规则；术语的**含义**变更仍回到 `CONTEXT.md` 的「当前命名结论」维护。
+- 新增 [`../standards/`](../standards/) 下的 UI 文案标准文档（建议 `ui-copy.md`，健康区大小）：放 R1–R5 判据、术语表、禁用词清单和检查方法。**建议放 standards 而不是 [`CONTEXT.md`](../workbench/README.md)**：`CONTEXT.md` 是工作台性质且已超出文档健康区，而 UI 文案判据是长期规则；术语的**含义**变更仍回到 `CONTEXT.md` 的「当前命名结论」维护。
 - [`../README.md`](../README.md) 文档入口：登记新标准文档。
 - `docs/spec/`：行为落地后更新 interfaces 相关页面规格；文案本身不进 spec（spec 记录行为，不记录措辞）。
 - [`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md)：术语表 B/C/E 三组只改界面展示名、不改概念，因此 PRD 无需改动；只有表 E（「分类」）的裁定结果需要写入 §8.2/§8.6 注记。

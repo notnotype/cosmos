@@ -1,5 +1,5 @@
 # Task 07：Deferred Workflow、Cosmos Host 与本地 Worker 收敛
-> 本文件只维护 Task 07 的稳定目标、范围、阶段门禁和完成定义。实施过程、偏差、验证结果与历史基线追加到 [`walkthrough.md`](walkthrough.md)；仓库当前提交、已验证能力和未完成边界以 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md) 为准。
+> 本文件只维护 Task 07 的稳定目标、范围、阶段门禁和完成定义。实施过程、偏差、验证结果与历史基线追加到 [`walkthrough.md`](walkthrough.md)；仓库当前提交、已验证能力和未完成边界以 [`PROJECT-STATUS.md`](../../../docs/status/README.md) 为准。
 
 总体架构：[`../../../docs/architecture/0001-cosmos-foundation.md`](../../../docs/architecture/0001-cosmos-foundation.md)
 
@@ -15,7 +15,7 @@ API/DTO 草案：[`../../../docs/api/README.md`](../../../docs/api/README.md)
 
 Walkthrough：[`walkthrough.md`](walkthrough.md)
 
-项目状态：[`../../../PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)
+项目状态：[`../../../PROJECT-STATUS.md`](../../../docs/status/README.md)
 
 ## 1. User Request / Topic
 
@@ -36,7 +36,7 @@ Durable Host、固定 Ingest parity 和 Worker Admin API。
 
 ## 2. 状态与证据读取
 
-- 仓库当前提交、已验证能力、未完成边界和跨任务下一步：[`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)。
+- 仓库当前提交、已验证能力、未完成边界和跨任务下一步：[`PROJECT-STATUS.md`](../../../docs/status/README.md)。
 - 已实现、可观察且可重建的组件行为：[`docs/spec/README.md`](../../../docs/spec/README.md) 及对应代码和行为测试。
 - Task 07 的实施过程、历史基线、验证命令、实际结果、偏差与 leader 判定：[`walkthrough.md`](walkthrough.md)。
 - Draft、Planned、Reserved API、历史 Spike 和保护区 worktree 不能作为当前实现证据。
@@ -624,6 +624,6 @@ nb-workflow Deferred Activity conformance 通过
 
 ## 14. 下一步选择规则
 
-leader 从第 7 节阶段门禁、第 10 节验收矩阵和第 13 节完成定义中选择仍未满足的最小垂直切片，并把精确范围、负责人、验证结果、偏差与下一步追加到 [`walkthrough.md`](walkthrough.md)。仓库当前状态和跨任务优先级只在 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md) 维护。
+leader 从第 7 节阶段门禁、第 10 节验收矩阵和第 13 节完成定义中选择仍未满足的最小垂直切片，并把精确范围、负责人、验证结果、偏差与下一步追加到 [`walkthrough.md`](walkthrough.md)。仓库当前状态和跨任务优先级只在 [`PROJECT-STATUS.md`](../../../docs/status/README.md) 维护。
 
 所有恢复、parity、生产和审查门禁通过前，保留旧 Ingest 路径作为回滚边界；不得把局部测试、代码合入、push、PR 或单层验收写成 Task 07 完成。

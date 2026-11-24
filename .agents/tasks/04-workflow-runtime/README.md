@@ -14,7 +14,7 @@
 >
 > 产品需求：[`../../../docs/requirements/0002-product-requirements.md`](../../../docs/requirements/0002-product-requirements.md)
 >
-> 当前实现状态：[`../../../PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)
+> 当前实现状态：[`../../../PROJECT-STATUS.md`](../../../docs/status/README.md)
 
 ## 历史分册索引
 

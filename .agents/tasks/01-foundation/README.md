@@ -1,6 +1,6 @@
 # Cosmos Foundation（历史基线）
 
-> 本 Task 记录仓库初始化和 Phase 0 文档基线。它不是当前实现状态真相源；当前状态以 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)、总体架构和后续持续 Task 为准。
+> 本 Task 记录仓库初始化和 Phase 0 文档基线。它不是当前实现状态真相源；当前状态以 [`PROJECT-STATUS.md`](../../../docs/status/README.md)、总体架构和后续持续 Task 为准。
 
 ## User Request / Topic
 
@@ -100,7 +100,7 @@
 - `BranchProtection=PASS`：`master` 未配置保护规则，符合当前阶段决定。
 - `RemoteTree=PASS (29 files)`：远端 `master` 与本地首个提交一致。
 - `RemoteLabels=PASS (33 expected, 6 extra retained)`：本地清单标签已同步，GitHub 默认额外标签未删除。
-- 当时未运行类型检查、测试、构建、浏览器或真实来源验收；这只描述 Foundation Task 当时的状态，不代表当前仓库。当前验证边界见 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)。
+- 当时未运行类型检查、测试、构建、浏览器或真实来源验收；这只描述 Foundation Task 当时的状态，不代表当前仓库。当前验证边界见 [`PROJECT-STATUS.md`](../../../docs/status/README.md)。
 
 ## Follow-ups
 

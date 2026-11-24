@@ -6,7 +6,7 @@
 >
 > 需求真相源：[`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md)（ORG-003、ORG-021、REC-008/009/012、§7.5、§9.2）与 [`../requirements/0001-original-requirements.md`](../requirements/0001-original-requirements.md)
 >
-> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §2「知识关系」、§4.5、§9；公共术语 [`../../CONTEXT.md`](../../CONTEXT.md)「关系速记」；ADR [`0006`](../adr/0006-story-domain-v1.md) / [`0007`](../adr/0007-topic-domain-v1.md)（复用其 revision/alias/command 已验证模式）；Task 10/11 walkthrough [`../../.agents/tasks/10-story-domain/README.md`](../../.agents/tasks/10-story-domain/README.md)、[`../../.agents/tasks/11-topic-domain/README.md`](../../.agents/tasks/11-topic-domain/README.md)（已收口）
+> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §2「知识关系」、§4.5、§9；公共术语 [`../../CONTEXT.md`](../workbench/README.md)「关系速记」；ADR [`0006`](../adr/0006-story-domain-v1.md) / [`0007`](../adr/0007-topic-domain-v1.md)（复用其 revision/alias/command 已验证模式）；Task 10/11 walkthrough [`../../.agents/tasks/10-story-domain/README.md`](../../.agents/tasks/10-story-domain/README.md)、[`../../.agents/tasks/11-topic-domain/README.md`](../../.agents/tasks/11-topic-domain/README.md)（已收口）
 
 ## 问题
 

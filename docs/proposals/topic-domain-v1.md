@@ -6,7 +6,7 @@
 >
 > 需求真相源：[`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md)（ORG-002/006/007/008/009/012/015/016/018/020、BRD-007、§8.3、§9.2）与 [`../requirements/0001-original-requirements.md`](../requirements/0001-original-requirements.md)（2026-08-07 条目：Subject → Topic、Topic 只收录 Story）
 >
-> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §5、公共术语 [`../../CONTEXT.md`](../../CONTEXT.md)「话题（Topic）」、ADR [`0006`](../adr/0006-story-domain-v1.md)（Story 域模型 v1，本切片复用其已验证模式）、Task 10 walkthrough [`../../.agents/tasks/10-story-domain/README.md`](../../.agents/tasks/10-story-domain/README.md)（已收口）
+> 关联：信息模型 [`../architecture/0002-information-model.md`](../architecture/0002-information-model.md) §5、公共术语 [`../../CONTEXT.md`](../workbench/README.md)「话题（Topic）」、ADR [`0006`](../adr/0006-story-domain-v1.md)（Story 域模型 v1，本切片复用其已验证模式）、Task 10 walkthrough [`../../.agents/tasks/10-story-domain/README.md`](../../.agents/tasks/10-story-domain/README.md)（已收口）
 
 ## 问题
 

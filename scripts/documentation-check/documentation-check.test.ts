@@ -141,10 +141,10 @@ describe("incremental documentation contracts", () => {
     });
 
     it("accepts the explicit active-volume date marker and parent outside docs", () => {
-        const root = fixture({ "PROJECT-STATUS.md": "# Status\n" });
-        put(root, "docs/undo.md", volume("PROJECT-STATUS.md").replace("2026-02-28", "—"));
+        const root = fixture({ ".agents/tasks/01-test/README.md": "# Status\n" });
+        put(root, "docs/undo.md", volume(".agents/tasks/01-test/README.md").replace("2026-02-28", "—"));
         expect(runDocumentationCheck(root).failures).toEqual([]);
-        put(root, "docs/undo.md", volume("PROJECT-STATUS.md").replace("2026-02-28", "unknown"));
+        put(root, "docs/undo.md", volume(".agents/tasks/01-test/README.md").replace("2026-02-28", "unknown"));
         expect(runDocumentationCheck(root).failures).toContainEqual(expect.stringContaining("sealed_at"));
     });
 
@@ -181,5 +181,35 @@ describe("incremental documentation contracts", () => {
         expect(runDocumentationCheck(root).failures).toEqual([]);
         put(root, "docs/old.md", "# Edited \n\n");
         expect(runDocumentationCheck(root).failures).toEqual([]);
+    });
+
+    it("accepts docs/status/README.md as parent for status history volumes and rejects stale parent", () => {
+        const root = fixture({ "docs/status/README.md": "# Project Status\n" });
+        put(root, "docs/status/history/history-2026-11.md", volume("docs/status/README.md"));
+        expect(runDocumentationCheck(root).failures).toEqual([]);
+        put(root, "docs/status/history/history-2026-11.md", volume("../README.md"));
+        expect(runDocumentationCheck(root).failures).toEqual([]);
+        put(root, "docs/status/history/history-2026-11.md", volume("PROJECT-STATUS.md"));
+        expect(runDocumentationCheck(root).failures).toContainEqual(expect.stringContaining("parent"));
+    });
+
+    it("rejects broken links inside docs/status/history and keeps status/other READMEs exempt from volume headers", () => {
+        const root = fixture({
+            "docs/status/README.md": "# Project Status\n",
+            "docs/other/README.md": "# Other\n",
+        });
+        put(root, "docs/status/history/history-2026-11.md", `${volume("docs/status/README.md")}\n[broken](../../missing.md)\n`);
+        expect(runDocumentationCheck(root).failures).toContainEqual(expect.stringContaining("missing.md"));
+        put(root, "docs/status/history/history-2026-11.md", `${volume("docs/status/README.md")}\n[ok](../README.md)\n`);
+        expect(runDocumentationCheck(root).failures).toEqual([]);
+    });
+
+    it("rejects retired root status/context paths and points root README SHA failures to docs/status/README.md", () => {
+        const root = fixture();
+        put(root, "PROJECT-STATUS.md", "# Old\n");
+        put(root, "README.md", "# Fixture\n\n[agents](.agents/README.md)\n\nabcdef1\n");
+        const report = runDocumentationCheck(root);
+        expect(report.failures).toContainEqual(expect.stringContaining("PROJECT-STATUS.md"));
+        expect(report.failures).toContainEqual(expect.stringContaining("docs/status/README.md"));
     });
 });

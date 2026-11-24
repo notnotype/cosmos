@@ -1,6 +1,6 @@
 # Task 07 Walkthrough：Deferred Workflow、Cosmos Host 与本地 Worker 收敛
 
-> 本文件按 Round 追加 Task 07 的实施过程、历史基线、验证结果、偏差和 leader 判定；不得覆盖既有 Round。仓库当前提交、已验证能力和未完成边界以 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md) 为准，稳定目标与完成定义见 [`README.md`](README.md)。
+> 本文件按 Round 追加 Task 07 的实施过程、历史基线、验证结果、偏差和 leader 判定；不得覆盖既有 Round。仓库当前提交、已验证能力和未完成边界以 [`PROJECT-STATUS.md`](../../../docs/status/README.md) 为准，稳定目标与完成定义见 [`README.md`](README.md)。
 
 > Task：[`README.md`](README.md)
 

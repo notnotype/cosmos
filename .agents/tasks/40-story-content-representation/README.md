@@ -20,8 +20,8 @@
 
 ## Authority / Dependencies
 
-- [已确认目标设计](../../../docs/aegis/specs/2026-10-08-story-content-representation-design.md)
-- [已确认目标架构](../../../docs/aegis/specs/2026-10-08-story-content-representation-architecture.md)
+- [已确认目标设计](../../../docs/research/history/aegis/specs/2026-10-08-story-content-representation-design.md)
+- [已确认目标架构](../../../docs/research/history/aegis/specs/2026-10-08-story-content-representation-architecture.md)
 - [用户真相保护 ADR](../../../docs/adr/0028-user-truth-protection-v1.md)
 - [当前实现规格入口](../../../docs/spec/README.md)与[测试隔离规范](../../../docs/testing/README.md)
 - [Task 38](../38-agent-invocation/README.md) 的 Invocation Port；[Task 39](../39-pi-ai-adapter/README.md) 已完成连接配置、真实 Adapter 与 Worker `agent.invoke@2` 注册。Task 40 负责消费该能力；当前 Story 生成按显式模型或默认模型→API 入队→Worker @2→候选→人工决定接通。

@@ -172,7 +172,7 @@ evidence 复用 `entryId/entryRevisionId/representationVersion/blockId?`，宿�
 | [ADR-0034](../adr/0034-artifact-revision-v1.md) | 批准前 proposed，批准后 accepted，固定身份/版本/发布/归属边界 |
 | [API 草案](../api/README.md) | 新增 Draft：四路由、strict DTO/上限、键账本、活动期不同键409、sourceStatus、精确证据复用及 conformance |
 | [spec](../spec/README.md) | 交付后更新 contracts、storage、interfaces（HTTP/Transport/Web）、application；分别拥有 wire shape、三表与共享事务 helper、产品面、冻结与 Workflow，仅写已实现/验证事实 |
-| [项目状态](../../PROJECT-STATUS.md) | Phase 3 第二主线证据、失败费用不可见/retry fence 风险及文件包/Workspace 后置，不能凭草稿宣称交付 |
+| [项目状态](../status/README.md) | Phase 3 第二主线证据、失败费用不可见/retry fence 风险及文件包/Workspace 后置，不能凭草稿宣称交付 |
 
 批准后才能进入稳定文档和实施 Task 流程，本次不建 Task。若共享事务 helper 或冻结合同不可行，必须停止回到 Leader，不能降级成功。
 

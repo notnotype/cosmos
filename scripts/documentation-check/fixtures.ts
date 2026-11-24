@@ -31,7 +31,7 @@ export function fixture(files: Readonly<Record<string, string>> = {}, committed 
     mkdirSync(fixtureParent, { recursive: true });
     const root = mkdtempSync(resolve(fixtureParent, "case-"));
     roots.push(root);
-    const indexes = [".agents/README.md", ".agents/tasks/README.md", ".agents/tasks/AGENTS.md", ".local/README.md", "docs/README.md", "docs/proposals/README.md", "docs/standards/README.md", "docs/testing/README.md", ".github/SECURITY.md"];
+    const indexes = [".agents/README.md", ".agents/tasks/README.md", ".agents/tasks/AGENTS.md", ".local/README.md", "docs/README.md", "docs/proposals/README.md", "docs/standards/README.md", "docs/testing/README.md", "docs/status/README.md", "docs/workbench/README.md", ".github/SECURITY.md"];
     for (const path of indexes) put(root, path, "# Index\n");
     put(root, "README.md", "# Fixture\n\n[agents](.agents/README.md)\n");
     put(root, "docs/standards/repository-workflow.md", [

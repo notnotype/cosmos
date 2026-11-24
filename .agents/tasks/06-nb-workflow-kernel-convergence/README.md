@@ -20,7 +20,7 @@
 >
 > Walkthrough：[`walkthrough.md`](walkthrough.md)
 >
-> 当前状态：[`../../../PROJECT-STATUS.md`](../../../PROJECT-STATUS.md)
+> 当前状态：[`../../../PROJECT-STATUS.md`](../../../docs/status/README.md)
 
 ## 1. 目标
 

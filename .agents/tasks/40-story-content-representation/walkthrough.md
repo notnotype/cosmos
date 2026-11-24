@@ -13,7 +13,7 @@ Task39 已完成，本 Task 消费其能力。Leader 为唯一记录写入者。
 
 ## 设计依据与决定
 
-依据：[目标设计](../../../docs/aegis/specs/2026-10-08-story-content-representation-design.md)、[架构](../../../docs/aegis/specs/2026-10-08-story-content-representation-architecture.md)。
+依据：[目标设计](../../../docs/research/history/aegis/specs/2026-10-08-story-content-representation-design.md)、[架构](../../../docs/research/history/aegis/specs/2026-10-08-story-content-representation-architecture.md)。
 
 目标：新采集正文保留图文顺序、安全可读；Web 与 Agent 共用版本化内容投影；旧数据继续可读；候选接受前不改正式事实。
 

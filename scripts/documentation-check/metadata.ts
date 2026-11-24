@@ -25,6 +25,9 @@ function explicit(values: Map<string, string>): boolean {
 }
 
 function correspondingMain(snapshot: Snapshot, path: string): string | undefined {
+    if (path.startsWith("docs/status/history/") && snapshot.files.includes("docs/status/README.md")) {
+        return "docs/status/README.md";
+    }
     let directory = posix.dirname(path);
     while (directory !== ".") {
         if (snapshot.files.includes(`${directory}.md`)) return `${directory}.md`;

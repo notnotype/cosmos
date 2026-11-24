@@ -2,7 +2,7 @@
 
 Cosmos 是一个面向单个本地用户、可编排的信息聚合与个人情报工作台。它持续从用户配置的渠道收集信息，把已录入的正文、图片、附件和来源关系保存在本地，再通过可配置看板、Agent 深入研究和后续消息推送，把“到处浏览”变成“集中理解和行动”。
 
-当前已经实现的行为和边界以[实现规格](docs/spec/README.md)为准；当前基线、分层验证结果、未验证风险和下一工程切片只在 [`PROJECT-STATUS.md`](PROJECT-STATUS.md) 维护。需求、架构、ADR、API Draft 与 Task 分别保存产品意图、稳定设计、候选接口和实施证据，不替代当前实现规格。
+当前已经实现的行为和边界以[实现规格](docs/spec/README.md)为准；当前基线、分层验证结果、未验证风险和下一工程切片只在 [`docs/status/README.md`](docs/status/README.md) 维护。需求、架构、ADR、API Draft 与 Task 分别保存产品意图、稳定设计、候选接口和实施证据，不替代当前实现规格。
 
 Cosmos 使用 `@notnotype/nb-workflow@0.2.0` 作为规范脚本 Kernel，Cosmos 负责 Durable Host。Worker 默认走 Durable Host；只有显式 `COSMOS_WORKFLOW_HOST_ENABLED=false` 才回退旧路径。当前代码包含固定 `cosmos.ingest@1` 执行路径和 Worker Admin direct loopback HTTP；远程 Worker Gateway、Redis 和多主机运行时仍不是当前实现。
 
@@ -119,7 +119,7 @@ Workspace Update 使用 `queued`、`running`、`waiting`、`succeeded`、`failed
   通过受控 SQLite SQL Adapter 使用。WAL/busy timeout 是 Local Durable 目标，
   当前尚未显式验证，不能算已交付能力。
 - SQL TaskStore 是 Job、retry 和 lease 的唯一真相；本地默认自适应 polling。WakeupBus/Redis Streams 只做可选通知、限流和缓存，Worker 收到通知后仍回 SQL claim。
-- `nb-workflow@0.2.0` 提供规范脚本 Kernel；当前实现已包含 Durable Host、固定 Ingest durable path 和 Worker Admin direct loopback。代码和测试只证明 [`docs/spec/`](docs/spec/) 与 [`PROJECT-STATUS.md`](PROJECT-STATUS.md) 记录的边界，不把完整 parity 或跨进程生产恢复写成已证明。
+- `nb-workflow@0.2.0` 提供规范脚本 Kernel；当前实现已包含 Durable Host、固定 Ingest durable path 和 Worker Admin direct loopback。代码和测试只证明 [`docs/spec/`](docs/spec/) 与 [`docs/status/README.md`](docs/status/README.md) 记录的边界，不把完整 parity 或跨进程生产恢复写成已证明。
 - manifest-only Product API 已有当前 catalog/公开投影实现；Worker 独占 executable。Worker Admin 是独立 loopback 运维面。它们的 Docker/browser/真实来源与 SIGTERM 活跃 Attempt deadline 验收仍待完成。
 - 具体包拆分、远程 Worker Gateway 和多主机存储仍按各自 Task/门禁推进。
 - 多主机目标是 PostgreSQL + S3/MinIO + 可选 Redis；不通过共享 SQLite 网络盘实现。远程 Worker 通过 Gateway 主动连接，不直接访问数据库或 Data Root；当前 Gateway、Redis、多主机实现均不存在。
@@ -167,7 +167,7 @@ Workspace Update 使用 `queued`、`running`、`waiting`、`succeeded`、`failed
 | Phase 4：推荐与广度 | 接入推荐页、关注账号和搜索来源，建立非 LLM 默认排序与反馈 |
 | Phase 5：摘要与推送 | 生成一致的网页/图片摘要，可靠投递到 Telegram、Email、QQ 等渠道 |
 
-各阶段的当前完成度、验证边界和下一工程切片只在 [`PROJECT-STATUS.md`](PROJECT-STATUS.md) 维护；本文件保留稳定路线，不缓存提交、测试数量、worktree 或远端操作状态。
+各阶段的当前完成度、验证边界和下一工程切片只在 [`docs/status/README.md`](docs/status/README.md) 维护；本文件保留稳定路线，不缓存提交、测试数量、worktree 或远端操作状态。
 
 ## 脚手架开发
 
@@ -181,7 +181,7 @@ bun run dev
 
 ## 文档入口
 
-- [产品共同语言](CONTEXT.md)：记录经常使用且容易歧义的核心概念、关系和待讨论边界。
+- [产品共同语言](docs/workbench/README.md)：记录经常使用且容易歧义的核心概念、关系和待讨论边界。
 - [完整产品需求](docs/requirements/0002-product-requirements.md)：当前整理后的产品范围、编号需求、验收条件和待决策项。
 - [原始需求记录](docs/requirements/0001-original-requirements.md)：按时间追加用户原文，不做改写。
 - [总体架构设计](docs/architecture/0001-cosmos-foundation.md)：当前可调整的领域、运行时、存储和扩展设计。
@@ -193,7 +193,7 @@ bun run dev
 - [工程标准](docs/standards/README.md)：仓库维护和跨功能域工程流程。
 - [Agent 治理](.agents/README.md)：开发 Agent 的版本化治理入口、Task 规则和本地资产边界。
 - [Task Walkthroughs](.agents/tasks/README.md)：重大实现的过程、验证、偏差和交接；Task 不替代当前实现规格。
-- [项目状态](PROJECT-STATUS.md)：本地合入基线、已验证能力、未验证边界和下一步。
+- [项目状态](docs/status/README.md)：本地合入基线、已验证能力、未验证边界和下一步。
 - [Foundation Task](.agents/tasks/01-foundation/README.md)：本轮建立仓库与设计基线的过程和验证。
 - [Phase 1 Task](.agents/tasks/02-rss-ingestion/README.md)：RSS/RSSHub + fixture 录入、离线查询和最小 Story projection 的实现 walkthrough。
 - [Durable Workflow Runtime ADR](docs/adr/0001-durable-workflow-runtime.md)：Job + Workflow、脚本优先执行语义和恢复边界。

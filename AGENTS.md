@@ -40,7 +40,7 @@ Leader 的阶段判断不等于外部操作授权。commit、push、创建 PR、
 ## 文档
 
 - 代码实现子代理不得直接修改文档库，包括导航入口与规则；只提交带依据的修改建议，由主代理审核后另派专职文档代理修改。每项交付都须记录文档影响结论“需更新/无需更新”及理由，流程见[日常文档更新与代理协作](docs/standards/repository-workflow.md#日常文档更新与代理协作)。
-- `PROJECT-STATUS.md` 记录仓库现状、风险和未完成边界；`docs/README.md` 是文档入口；`CONTEXT.md` 是工作台，不是稳定合同，候选名称和工作假设不能伪装成已确认决定。
+- `docs/status/README.md` 记录仓库现状、风险和未完成边界；`docs/README.md` 是文档入口；`docs/workbench/README.md` 是工作台，不是稳定合同，候选名称和工作假设不能伪装成已确认决定。
 - 按任务读对应权威：需求读 `docs/requirements/`，当前设计读 `docs/architecture/`，稳定决定读 `docs/adr/`，调研归档读 `docs/research/`，重大任务过程读 `.agents/tasks/`（先读[索引](.agents/tasks/README.md)与 [Task 规则](.agents/tasks/AGENTS.md)）；测试、fixture、验收或临时数据改动读 [测试入口](docs/testing/README.md)，新功能/模糊 Bug/长期行为变化读 [提案入口](docs/proposals/README.md)，Git/Issue/PR/合并/发布读[仓库维护流程](docs/standards/repository-workflow.md)。
 - 需求变更按固定顺序维护：原话追加到 `docs/requirements/0001-original-requirements.md`；存在产品歧义或长期取舍时先按 [提案入口](docs/proposals/README.md) 评审；接受后更新 PRD、架构或 ADR 并创建或复用 Task；代码与测试落地后更新 `docs/spec/`。
 - 复用 Task 时优先选择仍 active 且明确覆盖受影响合同和文件的 Task；多个候选时在选定 Task 记录理由；只有确需新建 Task 才请求维护者分配编号。

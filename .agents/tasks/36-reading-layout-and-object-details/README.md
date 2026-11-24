@@ -2,7 +2,7 @@
 
 > 编号 36 由维护者 2026-10-02 分配。本 Task 承接 Task 35 移交的四项；移交清单原文见
 > [`../35-frontend-redesign/README.md`](../35-frontend-redesign/README.md) 的 Follow-ups，
-> 现状摘要见 [`PROJECT-STATUS.md`](../../../PROJECT-STATUS.md) 的「当前下一步」。
+> 现状摘要见 [`PROJECT-STATUS.md`](../../../docs/status/README.md) 的「当前下一步」。
 
 ## User Request / Topic
 

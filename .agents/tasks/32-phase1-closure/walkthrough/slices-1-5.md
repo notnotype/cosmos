@@ -33,9 +33,9 @@ Test Files  1 failed (1)
 
 ### GREEN
 
-- [`packages/contracts/src/search.ts`](../../../../packages/contracts/src/search.ts)：`searchQuerySchema` 增加三个可选字段与口径注释。
+- [`packages/contracts/src/search.ts`](../../../../packages/api-views/src/search.ts)：`searchQuerySchema` 增加三个可选字段与口径注释。
 - [`packages/storage-prisma/src/repository/search.ts`](../../../../packages/storage-prisma/src/repository/search.ts)：作者用 `json_extract(r.publisherJson, '$.name'/'$.handle') LIKE ? ESCAPE '\'`（含 LIKE 通配符转义，`a_b` 不会匹配 `axb`）；媒体类型 `r.contentKind = ?`；录入状态 `EXISTS (SELECT 1 FROM Asset a WHERE a.entryRevisionId = r.id AND a.status = ?)`。JSON1 的 `json_extract` 在本仓库 SQLite 上实测可用（该用例转绿即证据）。
-- [`packages/transport-http/src/client-content.ts`](../../../../packages/transport-http/src/client-content.ts)：`search()` 拼上三个 query 参数。
+- [`packages/transport-http/src/client-content.ts`](../../../../packages/api-views/src/http/client-content.ts)：`search()` 拼上三个 query 参数。
 - Web：[`feed-browser.tsx`](../../../../apps/web/src/features/library/view/feed-browser.tsx) 表单加「作者」输入与「媒体类型」「录入状态」两个下拉（受管枚举，用 `contentKindSchema`/`assetStatusSchema` 收窄类型），筛选回显 chip 同步；[`page.tsx`](../../../../apps/web/src/app/%28shell%29/page.tsx)（2026-09-24 由 `apps/web/src/app/page.tsx` 移入路由组）的默认值、`onSearch`、结果提示同步；[`use-feed-workspace.ts`](../../../../apps/web/src/features/library/viewmodel/use-feed-workspace.ts) 的套用视图显式清空这三个条件。
 
 ```text
@@ -54,7 +54,7 @@ Test Files  1 passed (1)
 | 命令 | 结果 |
 |---|---|
 | `bunx vitest run packages/storage-prisma/src/search-filters.test.ts` | 1 passed（新增） |
-| `bunx vitest run packages/transport-http apps/web/src/components/cosmos/feed-browser.test.ts` | 10 文件 / 32 用例全绿（新增 [`client-content.test.ts`](../../../../packages/transport-http/src/client-content.test.ts) 2 例：参数确实拼上 query、未传时不出现；`feed-browser.test.ts` 新增 3 例：默认值、trim 与受管枚举、越界值被拒） |
+| `bunx vitest run packages/transport-http apps/web/src/components/cosmos/feed-browser.test.ts` | 10 文件 / 32 用例全绿（新增 [`client-content.test.ts`](../../../../packages/api-views/test/http/client-content.test.ts) 2 例：参数确实拼上 query、未传时不出现；`feed-browser.test.ts` 新增 3 例：默认值、trim 与受管枚举、越界值被拒） |
 | `bunx vitest run packages/storage-prisma packages/contracts packages/transport-http apps/web apps/api` | 76 文件 / 415 用例全绿 |
 | `bun run typecheck` | 0 |
 
@@ -69,7 +69,7 @@ Test Files  1 passed (1)
 ### 实现
 
 - [`packages/domain/src/index.ts`](../../../../packages/domain/src/index.ts)：新增 `discoveryChannels`（account / recommendation / search / announcement / email / manual / related / agent / unknown）与 `DiscoveryChannel`；`NormalizedIngestItem.discoveryChannel?` 加为**可选**，并注明它不进内容指纹——同一条内容换一种发现方式不产生新 Revision（`fingerprintEntryRevision` 的入参本来就只含标题/摘要/正文/URL/kind/发布者，未改）。
-- [`packages/contracts/src/base.ts`](../../../../packages/contracts/src/base.ts)：`discoveryChannelSchema`（wire 校验）；[`action.ts`](../../../../packages/contracts/src/action.ts) 的 `normalizedIngestItemSchema` 与 [`entry-relation.ts`](../../../../packages/contracts/src/entry-relation.ts) 的 `observationSnapshotSchema` 各加一个可选字段；`entry-surface.txt` 重新生成（+2）。
+- [`packages/contracts/src/base.ts`](../../../../packages/api-views/src/base.ts)：`discoveryChannelSchema`（wire 校验）；[`action.ts`](../../../../packages/api-views/src/action.ts) 的 `normalizedIngestItemSchema` 与 [`entry-relation.ts`](../../../../packages/api-views/src/entry-relation.ts) 的 `observationSnapshotSchema` 各加一个可选字段；`entry-surface.txt` 重新生成（+2）。
 - 连接器：RSS → `account`；Bilibili `mode=hot` → `recommendation`、`mode=feed` → `account`；AI HOT → `recommendation`。
 - 仓储：写入 `discoveryContextJson` 时在既有 `kind`（触发类型）旁加 `channel`；读投影 `observationDiscoveryChannel()` 用受管枚举校验，缺失或非法值一律降级 `unknown`（升级前的行没有该字段）。
 - Web：Story 面板的 Observation 徽标显示渠道文案（新增 `DISCOVERY_CHANNEL_LABELS`）。

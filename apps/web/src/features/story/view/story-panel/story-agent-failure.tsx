@@ -1,4 +1,4 @@
-import type { StoryAgentGeneration } from "@cosmos/contracts";
+import type { StoryAgentGeneration } from "@cosmos/api-views";
 import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { messages } from "@/shared/copy/messages";

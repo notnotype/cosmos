@@ -3,7 +3,7 @@
 import { Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import type { FavoriteItem } from "@cosmos/contracts";
+import type { FavoriteItem } from "@cosmos/api-views";
 
 import type { OrganizeClient } from "@/features/organize/model/organize-client";
 import { readError } from "@/shared/model/client";

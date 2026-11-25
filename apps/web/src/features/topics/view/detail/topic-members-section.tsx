@@ -7,7 +7,7 @@ import {
     type TopicDetail,
     type TopicMember,
     type TopicMemberRole,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 import { Button } from "@/shared/ui/button";
 import { messages } from "@/shared/copy/messages";

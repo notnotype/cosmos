@@ -98,7 +98,7 @@
 | `splitStory` 的后继 Revision | `human` | split 是人工动作 |
 | ingest 的 Entry→Story 投影 | `system` | 确定性投影 |
 
-**取舍理由**：判据必须由**写入方身份**决定而不是调用方可选参数。今天 `updateStoryRevisionCommandSchema` 的 `actor` 是可选自由文本（[`story.ts`](../../packages/contracts/src/story.ts) 第 147 行），拿它当判据等于让调用方自证，且 Web 根本不传。把 producer 定为「写入方声明 + 服务端赋值」，调用方无法伪装。
+**取舍理由**：判据必须由**写入方身份**决定而不是调用方可选参数。今天 `updateStoryRevisionCommandSchema` 的 `actor` 是可选自由文本（[`story.ts`](../../packages/api-views/src/story.ts) 第 147 行），拿它当判据等于让调用方自证，且 Web 根本不传。把 producer 定为「写入方声明 + 服务端赋值」，调用方无法伪装。
 
 **不采用的替代**：复用 `actorJson != null` 作判据。它今天区分不了人工与自动（两者都是 null），且 `actor` 是显示用自由文本，未来 Agent 写入也会填——判据会被污染。
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { ConfiguredModelSnapshot } from "@cosmos/contracts";
-import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/transport-http";
+import type { ConfiguredModelSnapshot } from "@cosmos/api-views";
+import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/api-views";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

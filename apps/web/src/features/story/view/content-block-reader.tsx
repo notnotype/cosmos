@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { ContentBlockContract, PublicAssetSnapshot } from "@cosmos/contracts";
+import type { ContentBlockContract, PublicAssetSnapshot } from "@cosmos/api-views";
 
 import { RevisionAssets } from "@/features/story/view/story-panel/revision-assets";
 import { messages } from "@/shared/copy/messages";

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ContentBlockContract, StructuredContentViewContract } from "@cosmos/contracts";
+import type { ContentBlockContract, StructuredContentViewContract } from "@cosmos/api-views";
 
 import { ContentBlockReader } from "@/features/story/view/content-block-reader";
 import { StorySourceReader } from "@/features/story/view/story-source-reader";

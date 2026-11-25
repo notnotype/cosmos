@@ -4,7 +4,7 @@ import { ArrowLeft, RefreshCcw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import type { TopicDetail } from "@cosmos/contracts";
+import type { TopicDetail } from "@cosmos/api-views";
 
 import { useNoticeToast } from "@/shared/shell/use-notice-toast";
 import { useStoryWorkspace } from "@/features/story";

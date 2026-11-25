@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { storyDetailSchema, structuredContentViewSchema, type StoryDetail } from "@cosmos/contracts";
+import { storyDetailSchema, structuredContentViewSchema, type StoryDetail } from "@cosmos/api-views";
 import { openStory, waitForStoryIds } from "../support/story-flow";
 
 const origin = "https://reading-degradation.e2e.invalid";

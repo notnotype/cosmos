@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { z } from "zod";
-import { deepReadGenerationSchema, storyDeepReadRevisionDetailSchema, type ArtifactRead, type DeepReadGeneration, type StoryDeepReadRevisionDetail } from "@cosmos/contracts";
-import { CosmosTransportError } from "@cosmos/transport-http";
+import { deepReadGenerationSchema, storyDeepReadRevisionDetailSchema, type ArtifactRead, type DeepReadGeneration, type StoryDeepReadRevisionDetail } from "@cosmos/api-views";
+import { CosmosTransportError } from "@cosmos/api-views";
 import { DeepReadPanel } from "@/features/story/view/deep-read-panel";
 import type { DeepReadClient } from "@/features/story/viewmodel/use-deep-read";
 import type { LabProps } from "./types";

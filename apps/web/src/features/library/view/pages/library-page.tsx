@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { type SearchQuery, type SourceSnapshot } from "@cosmos/contracts";
+import { type SearchQuery, type SourceSnapshot } from "@cosmos/api-views";
 
 import { useFeedWorkspace } from "@/features/library/viewmodel/use-feed-workspace";
 import { useStoryWorkspace } from "@/features/story";

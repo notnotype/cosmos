@@ -16,10 +16,8 @@
         "typecheck": "tsc -p tsconfig.json --noEmit"
     },
     "dependencies": {
-        "@cosmos/application": "workspace:*",
-        "@cosmos/contracts": "workspace:*",
-        "@cosmos/domain": "workspace:*",
         "@cosmos/logging": "workspace:*",
+        "@cosmos/plugin-sdk": "workspace:*",
         "fast-xml-parser": "^5.2.5"
     }
 }

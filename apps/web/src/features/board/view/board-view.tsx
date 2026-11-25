@@ -9,8 +9,8 @@ import type {
     CollectionSummary,
     SavedView,
     TopicSummary,
-} from "@cosmos/contracts";
-import type { HttpCosmosClient } from "@cosmos/transport-http";
+} from "@cosmos/api-views";
+import type { HttpCosmosClient } from "@cosmos/api-views";
 
 import { BoardBlockContent } from "@/features/board/view/board-view/blocks";
 import { AddBlockForm, AddSectionForm, BlockEditor, SectionEditor } from "@/features/board/view/board-view/editor";

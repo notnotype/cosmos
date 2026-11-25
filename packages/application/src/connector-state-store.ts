@@ -1,17 +1,5 @@
-import type { JsonValue } from "@notnotype/nb-workflow";
-
-/**
- * Namespaced + versioned non-secret connector state (ADR-0017): cursor, ETag,
- * pagination token, rate state. Adapters may define their own state schema;
- * Cosmos owns the namespace, version, concurrency and recovery. Secret values
- * must never be written here (OPS-005/009).
- */
-export interface ConnectorStateEntry {
-    value: JsonValue;
-    /** Monotonic CAS token; pass it back to `putState` to avoid lost updates. */
-    version: number;
-}
-
+import type { ConnectorStateEntry, JsonValue } from "@cosmos/plugin-sdk";
+export type { ConnectorStateEntry };
 /** 抽屉的归属（ADR-0026）：今天只有采集计划会写状态，所以归属就是计划。 */
 export interface ConnectorStateOwner {
     planId: string;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type {
     SourceConfigProbeResult,
     SourceDefinitionManifest,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 export const sourceFormSchema = z.object({
     name: z.string().trim().min(1, "请填写来源名称。").max(200, "来源名称不能超过 200 字符。"),

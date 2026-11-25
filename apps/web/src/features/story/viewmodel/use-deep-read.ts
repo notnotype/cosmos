@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { deepReadGenerationRequestSchema, type ArtifactSnapshot, type DeepReadGeneration, type DeepReadGenerationRequest } from "@cosmos/contracts";
-import { CosmosTransportError } from "@cosmos/transport-http";
+import { deepReadGenerationRequestSchema, type ArtifactSnapshot, type DeepReadGeneration, type DeepReadGenerationRequest } from "@cosmos/api-views";
+import { CosmosTransportError } from "@cosmos/api-views";
 import { client } from "@/shared/model/client";
 import { messages } from "@/shared/copy/messages";
 

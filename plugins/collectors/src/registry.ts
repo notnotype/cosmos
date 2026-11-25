@@ -1,6 +1,5 @@
-import { ConnectorRegistry } from "@cosmos/application";
+import { ConnectorRegistry, type IngestConnector, type LoggerPort } from "@cosmos/plugin-sdk";
 import { createFixtureRssConnector, createRssConnector } from "@cosmos/plugin-rss";
-import type { IngestConnector, LoggerPort } from "@cosmos/application";
 import { createAiHotConnector } from "./aihot-connector.js";
 import { createBilibiliConnector, createOpenCliConnector } from "./bilibili-connector.js";
 import type { AiHotConnectorOptions } from "./aihot-connector.js";

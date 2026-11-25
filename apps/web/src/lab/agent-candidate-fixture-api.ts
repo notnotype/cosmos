@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { storyAgentCandidateRecordSchema, storyAgentGenerationRequestSchema,
-    storyAgentGenerationSchema, type StoryAgentCandidateRecordContract, type StoryAgentGenerationRequest, type StoryDetail } from "@cosmos/contracts";
+    storyAgentGenerationSchema, type StoryAgentCandidateRecordContract, type StoryAgentGenerationRequest, type StoryDetail } from "@cosmos/api-views";
 
 export type AgentCandidateFixtureBehavior = {
     loseResponse: boolean; hold: boolean; fail: boolean; saveThenFail: boolean;

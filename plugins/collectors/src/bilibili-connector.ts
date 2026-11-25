@@ -1,8 +1,14 @@
-import type { IngestConnector, LoggerPort } from "@cosmos/application";
-import { ConnectorExecutionError } from "@cosmos/application";
-import { bilibiliSearchSourceConfigSchema, bilibiliSourceConfigSchema, openCliProfileSchema } from "@cosmos/contracts";
-import type { SourceConnectionProjection, SourceExecutionSnapshot } from "@cosmos/contracts";
-import type { NormalizedIngestItem } from "@cosmos/domain";
+import {
+    ConnectorExecutionError,
+    bilibiliSearchSourceConfigSchema,
+    bilibiliSourceConfigSchema,
+    openCliProfileSchema,
+    type IngestConnector,
+    type LoggerPort,
+    type NormalizedIngestItem,
+    type SourceConnectionProjection,
+    type SourceExecutionSnapshot,
+} from "@cosmos/plugin-sdk";
 import { normalizeBilibiliOutput } from "./bilibili-normalize.js";
 import { assertOpenCliDoctor, assertOpenCliVersion, createNodeOpenCliRunner, readBilibiliAccountName } from "./opencli-runner.js";
 import type { BilibiliExecutionPlan } from "./bilibili-normalize.js";

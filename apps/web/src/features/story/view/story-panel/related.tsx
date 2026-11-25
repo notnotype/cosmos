@@ -1,4 +1,4 @@
-import type { StoryDetail } from "@cosmos/contracts";
+import type { StoryDetail } from "@cosmos/api-views";
 
 import type { RelatedStory } from "@/features/story/model/related-stories";
 

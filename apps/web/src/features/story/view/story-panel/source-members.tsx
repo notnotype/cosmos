@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import type { EntryRelation, EntryRelationType, StoryDetail } from "@cosmos/contracts";
+import type { EntryRelation, EntryRelationType, StoryDetail } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";

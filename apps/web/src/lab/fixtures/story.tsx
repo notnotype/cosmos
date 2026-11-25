@@ -1,5 +1,5 @@
 import { fixtureTimestamp, labStorySubtypeOptions, textProp, optionProp } from "./shared";
-import type { EntityDetail, EntitySummary, EntryDetail, StoryDetail, TopicDetail } from "@cosmos/contracts";
+import type { EntityDetail, EntitySummary, EntryDetail, StoryDetail, TopicDetail } from "@cosmos/api-views";
 import {StoryEditPanel} from "@/features/story/view/story-edit-panel";
 import {StoryReadingContent} from "@/features/story/view/story-reading-content";
 import {TopicPanel} from "@/features/topics";

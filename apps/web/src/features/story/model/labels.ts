@@ -1,7 +1,7 @@
 import {
     PublicAssetSnapshot,
     type DiscoveryChannel,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 export const RELATION_TYPE_LABELS: Record<string, string> = {
     evidence_for: "证据",

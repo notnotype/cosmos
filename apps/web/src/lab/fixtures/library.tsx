@@ -1,7 +1,7 @@
 import { fixtureTimestamp, textProp, optionProp } from "./shared";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {useForm} from "react-hook-form";
-import type { FeedItem } from "@cosmos/contracts";
+import type { FeedItem } from "@cosmos/api-views";
 import { FeedBrowser } from "@/features/library/view/feed-browser";
 import { searchSchema, type SearchFormValues } from "@/features/library/model/search-form";
 import type {LabProps} from "../types";

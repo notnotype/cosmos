@@ -2,7 +2,7 @@ import {useEffect, useRef} from "react";
 import type {ReactNode} from "react";
 
 import {Toast as ToastPrimitive} from "@base-ui/react/toast";
-import type {FeedItem} from "@cosmos/contracts";
+import type {FeedItem} from "@cosmos/api-views";
 
 import {AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger} from "@/shared/ui/alert-dialog";
 import {Button} from "@/shared/ui/button";

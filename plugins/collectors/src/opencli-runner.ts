@@ -1,9 +1,7 @@
 import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import { promisify } from "node:util";
-import type { LoggerPort } from "@cosmos/application";
-import { ConnectorExecutionError } from "@cosmos/application";
-import { openCliProfileSchema } from "@cosmos/contracts";
+import { ConnectorExecutionError, openCliProfileSchema, type LoggerPort } from "@cosmos/plugin-sdk";
 import { firstText, parseJsonDocument } from "./shared.js";
 
 export const execFileAsync = promisify(execFile);

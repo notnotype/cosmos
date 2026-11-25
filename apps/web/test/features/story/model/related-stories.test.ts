@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import type { StoryDetail } from "@cosmos/contracts";
+import type { StoryDetail } from "@cosmos/api-views";
 
 import {loadRelatedStories, type RelatedStoryPorts} from "@/features/story/model/related-stories";
 

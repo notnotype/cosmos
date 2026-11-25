@@ -14,10 +14,10 @@ import {
     type MediaCleanupReport,
     type SourceMediaPolicy,
     type SourceSnapshot,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     CosmosTransportError,
-} from "@cosmos/transport-http";
+} from "@cosmos/api-views";
 import { readManifestFields, toConfigFromFields, validateManifestFields, type ProbeState, type SourceDefinitionState } from "@/features/automation/model/source-form-schema";
 import { client, delay, readError } from "@/shared/model/client";
 import { toScheduleIntervalMs, RSS_SOURCE_DEFINITION_REF, RSS_OPERATION_ID, PROBE_POLL_INTERVAL_MS, PROBE_POLL_TIMEOUT_MS } from "@/features/automation/model/source-defaults";

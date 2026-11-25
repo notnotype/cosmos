@@ -1,6 +1,6 @@
 import { fixtureTimestamp, labConnections, textProp, optionProp, booleanProp } from "./shared";
-import type { CollectionPlanSnapshot, ConnectionInstance, RunControlResult, RunSnapshot } from "@cosmos/contracts";
-import { HttpCosmosClient } from "@cosmos/transport-http";
+import type { CollectionPlanSnapshot, ConnectionInstance, RunControlResult, RunSnapshot } from "@cosmos/api-views";
+import { HttpCosmosClient } from "@cosmos/api-views";
 import {ConnectionPanel} from "@/features/automation/view/connection-panel";
 import {RunControl} from "@/features/automation/view/run-control";
 import {RunHistory} from "@/features/automation/view/run-history";

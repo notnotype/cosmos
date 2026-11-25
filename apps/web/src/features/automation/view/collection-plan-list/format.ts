@@ -1,4 +1,4 @@
-import type { CollectionPlanSnapshot, ConnectionInstance } from "@cosmos/contracts";
+import type { CollectionPlanSnapshot, ConnectionInstance } from "@cosmos/api-views";
 
 /** 稳定的中文运行时间；解析失败按“尚未运行”处理。 */
 export function formatLastRun(value: string | null): string {

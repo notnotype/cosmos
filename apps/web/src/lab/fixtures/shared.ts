@@ -1,4 +1,4 @@
-import type { ConnectionInstance, SourceConfigProbeResult, SourceDefinitionManifest, StorySubtype } from "@cosmos/contracts";
+import type { ConnectionInstance, SourceConfigProbeResult, SourceDefinitionManifest, StorySubtype } from "@cosmos/api-views";
 import type {LabProps} from "../types";
 
 export const fixtureTimestamp = "2026-01-01T00:00:00.000Z";

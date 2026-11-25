@@ -1,4 +1,4 @@
-import type { ConfiguredModelSnapshot } from "@cosmos/contracts";
+import type { ConfiguredModelSnapshot } from "@cosmos/api-views";
 import { messages } from "@/shared/copy/messages";
 
 const copy = messages.pages.settings.defaultModel;

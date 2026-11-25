@@ -1,4 +1,4 @@
-import { storyAgentGenerationSchema } from "@cosmos/contracts";
+import { storyAgentGenerationSchema } from "@cosmos/api-views";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";

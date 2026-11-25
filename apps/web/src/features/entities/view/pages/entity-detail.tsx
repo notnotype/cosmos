@@ -4,8 +4,8 @@ import { RefreshCcw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type { EntityRelationType } from "@cosmos/contracts";
-import { CosmosTransportError } from "@cosmos/transport-http";
+import type { EntityRelationType } from "@cosmos/api-views";
+import { CosmosTransportError } from "@cosmos/api-views";
 
 import { client, readError } from "@/shared/model/client";
 import { useEntityWorkspace } from "@/features/entities";

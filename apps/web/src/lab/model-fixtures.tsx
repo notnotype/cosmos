@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { configuredModelSnapshotSchema, createConfiguredModelCommandSchema, updateConfiguredModelCommandSchema } from "@cosmos/contracts";
-import {CosmosTransportError, type HttpCosmosClient} from "@cosmos/transport-http";
+import { configuredModelSnapshotSchema, createConfiguredModelCommandSchema, updateConfiguredModelCommandSchema } from "@cosmos/api-views";
+import {CosmosTransportError, type HttpCosmosClient} from "@cosmos/api-views";
 
 import {DefaultModelPanel} from "@/features/models/view/default-model-panel";
 import {StoryAgentTimeoutPanel} from "@/features/models/view/story-agent-timeout-panel";

@@ -1,6 +1,6 @@
 import { fixtureTimestamp, optionProp } from "./shared";
-import type { BoardBlock, BoardDetail } from "@cosmos/contracts";
-import { HttpCosmosClient } from "@cosmos/transport-http";
+import type { BoardBlock, BoardDetail } from "@cosmos/api-views";
+import { HttpCosmosClient } from "@cosmos/api-views";
 import { BoardView } from "@/features/board/view/board-view";
 import { BoardBlockList, BoardDndProvider } from "@/features/board/view/board-sortable-blocks";
 import type {LabProps} from "../types";

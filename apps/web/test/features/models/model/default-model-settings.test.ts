@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { CosmosTransportError } from "@cosmos/transport-http";
-import type { ConfiguredModelSnapshot, ModelProviderSnapshot } from "@cosmos/contracts";
+import { CosmosTransportError } from "@cosmos/api-views";
+import type { ConfiguredModelSnapshot, ModelProviderSnapshot } from "@cosmos/api-views";
 
 import { defaultModelErrorMessage, loadDefaultModelSettings, type ModelSettingsClient } from "@/features/models/model/default-model-settings";
 

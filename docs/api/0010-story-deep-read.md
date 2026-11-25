@@ -86,7 +86,7 @@ Artifact入队即存在；有身份无发布时generation可有值、revisions=[
 
 RevisionDetail为摘要加 `sections` 与 `input`，无自由JSON透传。已发布正文不可原地改写。单条持久报告JSON（含input/provenance）UTF-8≤200KiB；详情投影同样受200KiB单版上限。摘要没有sections/input来源正文。
 
-usage复用 [agentInvocationUsageSchema](../../packages/contracts/src/agent.ts#L75)：inputTokens/outputTokens/totalTokens非负整数，cacheWriteTokens/cacheReadTokens可缺省。cost复用 [调用费用](../../packages/contracts/src/agent.ts#L89)：input/output/total有限非负数，cacheWrite/cacheRead可选，currency按已有模型币种合同；strict，不换汇、不按当前价格重算历史。未得到费用不填零。
+usage复用 [agentInvocationUsageSchema](../../packages/api-views/src/agent.ts#L75)：inputTokens/outputTokens/totalTokens非负整数，cacheWriteTokens/cacheReadTokens可缺省。cost复用 [调用费用](../../packages/api-views/src/agent.ts#L89)：input/output/total有限非负数，cacheWrite/cacheRead可选，currency按已有模型币种合同；strict，不换汇、不按当前价格重算历史。未得到费用不填零。
 
 ### InputProjection
 

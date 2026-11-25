@@ -1,4 +1,4 @@
-import type { SystemConfigDto } from "@cosmos/contracts";
+import type { SystemConfigDto } from "@cosmos/api-views";
 import { describe, expect, it } from "vitest";
 
 import { getStoryAgentConfigState } from "@/features/story/viewmodel/use-story-agent-config";

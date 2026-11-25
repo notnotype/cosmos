@@ -1,4 +1,4 @@
-import type { StoryKeyFact, StoryTimeRange, TemporalValue } from "@cosmos/contracts";
+import type { StoryKeyFact, StoryTimeRange, TemporalValue } from "@cosmos/api-views";
 
 /**
  * Story 事件时间的展示口径（ADR-0021 决定 2）：有准确时刻按本地时间显示到分钟，

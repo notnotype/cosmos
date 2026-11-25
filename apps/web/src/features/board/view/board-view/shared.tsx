@@ -1,4 +1,4 @@
-import type { BoardBlock } from "@cosmos/contracts";
+import type { BoardBlock } from "@cosmos/api-views";
 
 
 const BLOCK_TYPE_LABELS: Record<string, string> = {

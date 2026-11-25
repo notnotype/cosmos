@@ -1,4 +1,4 @@
-import type { StoryKeyFact } from "@cosmos/contracts";
+import type { StoryKeyFact } from "@cosmos/api-views";
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/button";

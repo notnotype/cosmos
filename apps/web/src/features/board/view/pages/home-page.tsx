@@ -13,7 +13,7 @@ import { useForm } from "react-hook-form";
 
 import {
     type SourceSnapshot,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 import { useBoardWorkspace } from "@/features/board/viewmodel/use-board-workspace";
 import { useEntityWorkspace } from "@/features/entities/viewmodel/use-entity-workspace";

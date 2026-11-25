@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SystemConfigDto } from "@cosmos/contracts";
+import type { SystemConfigDto } from "@cosmos/api-views";
 import { Button } from "@/shared/ui/button";
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,

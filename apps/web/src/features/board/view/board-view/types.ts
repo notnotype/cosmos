@@ -5,8 +5,8 @@ import type {
     CollectionSummary,
     SavedView,
     TopicSummary,
-} from "@cosmos/contracts";
-import type { HttpCosmosClient } from "@cosmos/transport-http";
+} from "@cosmos/api-views";
+import type { HttpCosmosClient } from "@cosmos/api-views";
 
 import type { BoardCommands } from "@/features/board/model/board-commands";
 

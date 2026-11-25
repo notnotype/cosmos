@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { assetStatusSchema, contentKindSchema } from "@cosmos/contracts";
+import { assetStatusSchema, contentKindSchema } from "@cosmos/api-views";
 
 export const searchSchema = z.object({
     text: z.string().trim().max(500).default(""),

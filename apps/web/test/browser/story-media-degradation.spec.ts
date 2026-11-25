@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { storyDetailSchema, structuredContentViewSchema, type StoryDetail } from "@cosmos/contracts";
+import { storyDetailSchema, structuredContentViewSchema, type StoryDetail } from "@cosmos/api-views";
 import { ingestFeed, openStory, waitForStoryIds } from "../support/story-flow";
 
 async function startMediaFixture() {

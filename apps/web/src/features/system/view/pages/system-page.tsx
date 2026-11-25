@@ -4,7 +4,7 @@ import { RefreshCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import type { FeedItem } from "@cosmos/contracts";
+import type { FeedItem } from "@cosmos/api-views";
 
 import { client, readError } from "@/shared/model/client";
 

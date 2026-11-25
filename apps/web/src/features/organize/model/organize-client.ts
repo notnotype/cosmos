@@ -1,4 +1,4 @@
-import type { HttpCosmosClient } from "@cosmos/transport-http";
+import type { HttpCosmosClient } from "@cosmos/api-views";
 
 /**
  * 整理域 View 需要的读命令面。由页面（组合根）注入，View 自己不持有客户端单例。

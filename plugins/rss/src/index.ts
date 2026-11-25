@@ -4,21 +4,15 @@ import { isAbsolute, resolve } from "node:path";
 import { XMLParser } from "fast-xml-parser";
 import {
     ConnectorExecutionError,
-    mediaDownloadCapability,
-    type LoggerPort,
-    type IngestConnector,
-} from "@cosmos/application";
-import type {
-    SourceExecutionSnapshot,
-} from "@cosmos/contracts";
-import type {
-    NormalizedAssetInput,
-    NormalizedIngestItem,
-} from "@cosmos/domain";
-import {
     createTemporalValue,
+    mediaDownloadCapability,
     normalizePublisher,
-} from "@cosmos/domain";
+    type IngestConnector,
+    type LoggerPort,
+    type NormalizedAssetInput,
+    type NormalizedIngestItem,
+    type SourceExecutionSnapshot,
+} from "@cosmos/plugin-sdk";
 
 export const rssConnectorId = "rss";
 export const fixtureRssConnectorId = "fixture-rss";

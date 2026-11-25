@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CosmosTransportError } from "@cosmos/transport-http";
+import { CosmosTransportError } from "@cosmos/api-views";
 import { Dialog } from "@/shared/ui/dialog";
 import { createDeepReadFixtureApi, deepReadRevisionFixture } from "@/lab/deep-read-fixtures";
 import { deepReadHttpError } from "@/features/story/viewmodel/use-deep-read";

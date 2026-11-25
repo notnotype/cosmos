@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import type { StoryTimeRange, TemporalValue} from "@cosmos/contracts";
+import type { StoryTimeRange, TemporalValue} from "@cosmos/api-views";
 
 import {
     emptyStoryTimeRangeDraft,

@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import type { EntityRelation, EntityRelationType } from "@cosmos/contracts";
+import type { EntityRelation, EntityRelationType } from "@cosmos/api-views";
 
 import { RELATION_TYPE_OPTIONS, relationTypeLabel } from "@/features/entities";
 import { Badge } from "@/shared/ui/badge";

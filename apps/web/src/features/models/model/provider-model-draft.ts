@@ -8,7 +8,7 @@ import {
     type ModelProviderSnapshot,
     type ProviderModelDiscoveryCandidate,
     type ProviderModelDiscoveryErrorCode,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 import type { DraftResult } from "./provider-form-draft";
 export {

@@ -8,8 +8,8 @@ import {
     type TopicMemberRole,
     type TopicSummary,
     type UpdateTopicCommand,
-} from "@cosmos/contracts";
-import { CosmosTransportError } from "@cosmos/transport-http";
+} from "@cosmos/api-views";
+import { CosmosTransportError } from "@cosmos/api-views";
 import {
     client,
     readError,

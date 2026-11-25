@@ -4,7 +4,7 @@ import {
 import {
     type BoardDetail,
     type BoardSummary,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     type BoardCommands,
 } from "@/features/board/model/board-commands";

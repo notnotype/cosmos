@@ -1,4 +1,4 @@
-import type {HttpCosmosClient} from "@cosmos/transport-http";
+import type {HttpCosmosClient} from "@cosmos/api-views";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DefaultModelPanel} from "@/features/models/view/default-model-panel";

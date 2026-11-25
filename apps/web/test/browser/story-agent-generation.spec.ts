@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { configuredModelSnapshotSchema, modelProviderSnapshotSchema, systemConfigDtoSchema,
     storyAgentCandidateRecordSchema, contentRebuildResultSchema, structuredContentViewSchema,
-    storyAgentGenerationRequestSchema, storyAgentGenerationSchema, storyDetailSchema, runSnapshotSchema } from "@cosmos/contracts";
+    storyAgentGenerationRequestSchema, storyAgentGenerationSchema, storyDetailSchema, runSnapshotSchema } from "@cosmos/api-views";
 import { ingestFeed, openStory, waitForStoryId } from "../support/story-flow";
 
 test("Story generation persists actual cost through Worker, decisions and model repricing", async ({ page }) => {

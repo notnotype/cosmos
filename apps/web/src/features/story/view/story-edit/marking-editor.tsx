@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { StoryDetail } from "@cosmos/contracts";
+import type { StoryDetail } from "@cosmos/api-views";
 
 import { StoryMarkingSection } from "@/features/story/view/story-panel/story-marking";
 import { messages } from "@/shared/copy/messages";
@@ -17,12 +17,12 @@ type Props = {
     busy: boolean;
     setBusy: (value: boolean) => void;
     setActionError: (value: string | null) => void;
-    labelOptions?: readonly import("@cosmos/contracts").LabelRef[];
+    labelOptions?: readonly import("@cosmos/api-views").LabelRef[];
     collections?: readonly Pick<
-        import("@cosmos/contracts").CollectionSummary,
+        import("@cosmos/api-views").CollectionSummary,
         "id" | "name" | "containsStory"
     >[];
-    annotations?: readonly import("@cosmos/contracts").Annotation[];
+    annotations?: readonly import("@cosmos/api-views").Annotation[];
     onAttachLabel?: (labelId: string) => Promise<void>;
     onDetachLabel?: (labelId: string) => Promise<void>;
     onToggleCollection?: (collectionId: string, member: boolean) => Promise<void>;

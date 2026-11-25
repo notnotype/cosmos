@@ -3,7 +3,7 @@
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
-import type { EntityStoryLink } from "@cosmos/contracts";
+import type { EntityStoryLink } from "@cosmos/api-views";
 
 import { Button } from "@/shared/ui/button";
 import { messages } from "@/shared/copy/messages";

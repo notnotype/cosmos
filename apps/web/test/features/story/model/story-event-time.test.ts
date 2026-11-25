@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import type { StoryTimeRange} from "@cosmos/contracts";
+import type { StoryTimeRange} from "@cosmos/api-views";
 
 import {keyFactSourceLabel, storyEventTimeView} from "@/features/story/model/story-event-time";
 

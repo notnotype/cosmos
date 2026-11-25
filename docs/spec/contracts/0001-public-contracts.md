@@ -44,7 +44,7 @@
 
 ## Task 42 当前合同补充
 
-本节取代封口分册中冲突的默认模型与 Connection 选模型说明；公共 JSON 形状以本节及[源码](../../../packages/contracts/src/system-config.ts)为准，HTTP 状态与事务行为由 [Product API](../interfaces/0002-product-api-http.md#task-42-当前合同补充)拥有。
+本节取代封口分册中冲突的默认模型与 Connection 选模型说明；公共 JSON 形状以本节及[源码](../../../packages/api-views/src/system-config.ts)为准，HTTP 状态与事务行为由 [Product API](../interfaces/0002-product-api-http.md#task-42-当前合同补充)拥有。
 
 - 系统配置（`SystemConfigDto`）为 strict `{defaultModelId:string|null, defaultModel:ConfiguredModelSnapshot|null, storyAgentTimeoutSeconds:number}`。三个字段必需；超时为 30–1800 的整数秒，系统默认 300；已删除模型的旧 ID 仍可读取，模型投影为 null。快照包含模型 ID/Provider ID、上游标识、名称、上下文窗口、最大输出、版本、时间戳及下节定价配置；未知价格省略，0 保留，不包含凭证。旧模型原两价保留，新增缓存价格未知不补零；新建模型普通四价必填，不再接受省略价格依赖数据库默认值。
 - 更新配置（`UpdateSystemConfigCommand`）为 strict `{defaultModelId?:string|null, storyAgentTimeoutSeconds?:number}`，至少有一个字段；超时必须是 30–1800 的整数，拒绝 null、字符串、小数及未知字段。非空 ID 长 1–200、必须等于其 trim 值并通过控制字符约束，null 清除。省略字段保持原值，组合更新原子提交；PUT 仅返回本次已保存字段，完整 GET DTO 与 PUT 确认响应不是同一形状。
@@ -54,7 +54,7 @@
 
 - 连接探测结果 `ConnectionProbeResult.reason` 最多 500 字符；[Application 探测边界](../../../packages/application/src/connection-probe.ts#L72)对适配器 reason 统一 `slice(0,500)` 后，用同值返回结果并写入连接 `lastError`；active 时两者均为 null，`checkedAt` 写回 `lastCheckedAt`。该限制只约束探测写回，不能推导整个 Connection.lastError 字段或人工更新也最多 500。重建须覆盖超长 outcome 原因与 ConnectorExecutionError 原因的截断、返回/持久值一致及 active 清空，见[探测测试](../../../packages/application/src/connection-probe.test.ts)。
 
-验收锚点：[SystemConfig DTO 测试](../../../packages/contracts/src/system-config.test.ts)、[Story DTO](../../../packages/contracts/src/story-agent.ts)。重建至少验证 strict 额外字段拒绝、null 与缺失区别、未知价格省略及 0 合法。contracts 本身无持久状态、不执行设置、删除或费用计算。
+验收锚点：[SystemConfig DTO 测试](../../../packages/api-views/test/system-config.test.ts)、[Story DTO](../../../packages/api-views/src/story-agent.ts)。重建至少验证 strict 额外字段拒绝、null 与缺失区别、未知价格省略及 0 合法。contracts 本身无持久状态、不执行设置、删除或费用计算。
 
 ## 模型定价与调用费用当前合同
 
@@ -65,7 +65,7 @@
 - 调用用量（`AgentInvocationOutput.usage`）保留 inputTokens/outputTokens/totalTokens，新增 optional cacheWriteTokens/cacheReadTokens 兼容历史。新运行输出完整四类非负安全整数用量，并按四项之和重建 totalTokens；非法计数或总和超出安全整数返回 malformed_payload。inputTokens 是不含缓存的普通输入；prompt 总输入为 inputTokens + cacheWriteTokens + cacheReadTokens，output 不参与选档。启用且 prompt 总输入严格大于阈值时，整次调用四类全部用高档：阈值 272000 时，272000 普通、272001 高档，不分段累进。
 - cost 四项按各自互斥用量乘同一档单价/1000000，total 为四项之和，币种来自模型，旧模型 USD，不换汇。普通输入/输出价格任一未知或非法始终省略整个 cost；缓存价格未知且对应非零用量也省略，缓存为 0 时该项费用可为 0。阶梯启用却阈值非法/高档缺失，以及金额运算溢出时省略 cost，不生成部分总额。可计价的新运行即使缓存为 0 也输出缓存分项；历史缺项仍缺项，已持久化实际 cost 不重算。
 
-重建验收须覆盖创建缺四价拒绝、合法零价、关闭清空、启用缺项拒绝、完整组 PATCH/metadata-only 保留、旧快照解析、缓存未知 0/非0、272000/272001 整次选档、总量安全整数与金额溢出、历史费用不变。实现/测试锚点：[配置 schema](../../../packages/contracts/src/provider-model.ts)、[配置测试](../../../packages/contracts/src/provider-model.test.ts)、[调用 schema](../../../packages/contracts/src/agent.ts)、[调用适配器](../../../packages/agent-pi-ai/src/invocation-v2.ts)、[调用行为测试](../../../packages/agent-pi-ai/src/invocation-v2.test.ts)。
+重建验收须覆盖创建缺四价拒绝、合法零价、关闭清空、启用缺项拒绝、完整组 PATCH/metadata-only 保留、旧快照解析、缓存未知 0/非0、272000/272001 整次选档、总量安全整数与金额溢出、历史费用不变。实现/测试锚点：[配置 schema](../../../packages/api-views/src/provider-model.ts)、[配置测试](../../../packages/api-views/test/provider-model.test.ts)、[调用 schema](../../../packages/api-views/src/agent.ts)、[调用适配器](../../../packages/agent-pi-ai/src/invocation-v2.ts)、[调用行为测试](../../../packages/agent-pi-ai/src/invocation-v2.test.ts)。
 
 ## 非目标/边界
 

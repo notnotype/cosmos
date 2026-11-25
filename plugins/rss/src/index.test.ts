@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createLogger } from "@cosmos/logging";
-import type { ConnectorStateHandle } from "@cosmos/application";
+import type { ConnectorStateHandle } from "@cosmos/plugin-sdk";
 
 import {
     createRssConnector,

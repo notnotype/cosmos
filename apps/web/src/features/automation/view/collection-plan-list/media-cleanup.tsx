@@ -1,4 +1,4 @@
-import type { MediaCleanupReport } from "@cosmos/contracts";
+import type { MediaCleanupReport } from "@cosmos/api-views";
 
 import { Button } from "@/shared/ui/button";
 import { formatBytes } from "@/features/automation/view/collection-plan-list/format";

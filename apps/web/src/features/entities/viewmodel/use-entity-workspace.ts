@@ -8,7 +8,7 @@ import {
     type EntitySummary,
     type EntityType,
     type UpdateEntityCommand,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     client,
     readError,

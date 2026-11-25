@@ -3,8 +3,8 @@
 import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import type { ModelProviderOperationSnapshot, ModelProviderSnapshot } from "@cosmos/contracts";
-import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/transport-http";
+import type { ModelProviderOperationSnapshot, ModelProviderSnapshot } from "@cosmos/api-views";
+import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/api-views";
 
 import {
     AlertDialog,

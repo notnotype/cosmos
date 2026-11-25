@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { EntryRelationType, EntryStoryRelationType, StoryDetail } from "@cosmos/contracts";
+import type { EntryRelationType, EntryStoryRelationType, StoryDetail } from "@cosmos/api-views";
 
 import { messages } from "@/shared/copy/messages";
 

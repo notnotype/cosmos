@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import type { SavedView } from "@cosmos/contracts";
+import type { SavedView } from "@cosmos/api-views";
 
 import type { OrganizeClient } from "@/features/organize/model/organize-client";
 import { readError } from "@/shared/model/client";

@@ -3,7 +3,7 @@ import {
     updateModelProviderCommandSchema,
     type CreateModelProviderCommand,
     type UpdateModelProviderCommand,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 export type ProviderFormValues = {
     name: string;

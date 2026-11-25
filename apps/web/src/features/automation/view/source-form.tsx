@@ -2,7 +2,7 @@ import type {FormEventHandler} from "react";
 import type {UseFormReturn} from "react-hook-form";
 import {RotateCcw} from "lucide-react";
 
-import type { ConnectionInstance } from "@cosmos/contracts";
+import type { ConnectionInstance } from "@cosmos/api-views";
 
 import {
     SOURCE_FORM_DEFAULTS,

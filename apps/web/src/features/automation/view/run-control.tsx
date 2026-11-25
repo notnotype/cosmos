@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { Ban, RefreshCw, RotateCcw } from "lucide-react";
 
-import type { RunControlResult, RunSnapshot } from "@cosmos/contracts";
+import type { RunControlResult, RunSnapshot } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";

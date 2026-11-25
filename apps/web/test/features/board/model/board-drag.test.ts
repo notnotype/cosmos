@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { BoardBlock, BoardDetail } from "@cosmos/contracts";
+import type { BoardBlock, BoardDetail } from "@cosmos/api-views";
 
 import { applyLocalMove, findBlock, resolveDropTarget } from "@/features/board/model/board-drag";
 

@@ -1,4 +1,4 @@
-import type { EntitySummary, StoryDetail, TopicMemberRole, TopicSummary } from "@cosmos/contracts";
+import type { EntitySummary, StoryDetail, TopicMemberRole, TopicSummary } from "@cosmos/api-views";
 import { useState } from "react";
 
 import { StoryLinkEntitySection } from "@/features/story/view/story-panel/link-entity";

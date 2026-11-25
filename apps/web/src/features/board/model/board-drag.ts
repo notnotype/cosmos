@@ -1,4 +1,4 @@
-import type { BoardDetail } from "@cosmos/contracts";
+import type { BoardDetail } from "@cosmos/api-views";
 
 /**
  * 拖拽落点解析。

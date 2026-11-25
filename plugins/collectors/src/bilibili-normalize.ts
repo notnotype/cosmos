@@ -1,5 +1,10 @@
-import { createTemporalValue, normalizePublisher } from "@cosmos/domain";
-import type { ContentMetrics, NormalizedAssetInput, NormalizedIngestItem } from "@cosmos/domain";
+import {
+    createTemporalValue,
+    normalizePublisher,
+    type ContentMetrics,
+    type NormalizedAssetInput,
+    type NormalizedIngestItem,
+} from "@cosmos/plugin-sdk";
 import { asRecord, createMetadataAsset, extractRows, firstText, firstUrl, isRecord, normalizeContentMetrics, parseJsonDocument, readRecordValue } from "./shared.js";
 
 export function normalizeBilibiliOutput(

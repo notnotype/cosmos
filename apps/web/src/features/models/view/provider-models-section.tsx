@@ -3,8 +3,8 @@
 import { Download, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { ConfiguredModelSnapshot, ModelProviderSnapshot } from "@cosmos/contracts";
-import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/transport-http";
+import type { ConfiguredModelSnapshot, ModelProviderSnapshot } from "@cosmos/api-views";
+import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";

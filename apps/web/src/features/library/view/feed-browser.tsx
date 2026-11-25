@@ -3,8 +3,8 @@ import type { FormEventHandler, ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
-import type { AssetStatus, ContentKind, FeedItem, LabelRef, SearchQuery, SourceSnapshot, TopicSummary } from "@cosmos/contracts";
-import { assetStatusSchema, contentKindSchema } from "@cosmos/contracts";
+import type { AssetStatus, ContentKind, FeedItem, LabelRef, SearchQuery, SourceSnapshot, TopicSummary } from "@cosmos/api-views";
+import { assetStatusSchema, contentKindSchema } from "@cosmos/api-views";
 
 import {
     EMPTY_SEARCH_VALUES,

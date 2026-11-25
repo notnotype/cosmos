@@ -1,6 +1,6 @@
 "use client";
 
-import type { MigrateStoryUserStateCommand, StoryDetail } from "@cosmos/contracts";
+import type { MigrateStoryUserStateCommand, StoryDetail } from "@cosmos/api-views";
 import { useEffect, useRef, useState } from "react";
 
 import type { StoryUserStateSnapshot } from "@/features/story/model/story-user-state";

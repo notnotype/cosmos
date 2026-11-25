@@ -2,12 +2,12 @@ import type {
     SplitStoryCommand,
     StorySubtype,
     TopicSummary,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import { type Dispatch, type FormEventHandler, type SetStateAction } from "react";
 import { Trash2 } from "lucide-react";
 import {
     StoryDetail,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     Button,
 } from "@/shared/ui/button";
@@ -19,7 +19,7 @@ import {
 } from "./story-subtype-select";
 import { SplitTargetSelect } from "./split-target-select";
 import { messages } from "@/shared/copy/messages";
-import { storySplitSuccessorMinCount } from "@cosmos/contracts";
+import { storySplitSuccessorMinCount } from "@cosmos/api-views";
 
 type Props = {
     addSplitSuccessor: () => void;

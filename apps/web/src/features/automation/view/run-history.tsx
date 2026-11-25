@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 
-import type { JobSnapshot, RunControlResult, RunSnapshot } from "@cosmos/contracts";
-import type { HttpCosmosClient } from "@cosmos/transport-http";
+import type { JobSnapshot, RunControlResult, RunSnapshot } from "@cosmos/api-views";
+import type { HttpCosmosClient } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { RunControl } from "@/features/automation/view/run-control";

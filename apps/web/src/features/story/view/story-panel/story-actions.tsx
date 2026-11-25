@@ -1,10 +1,10 @@
 import type {
     StorySubtype,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import { type Dispatch, type FormEventHandler, type SetStateAction } from "react";
 import {
     StoryDetail,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     Button,
 } from "@/shared/ui/button";

@@ -2,7 +2,7 @@ import { fixtureTimestamp, labConnections, textProp, optionProp, labSourceDefini
 import {useMemo, useState} from "react";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {useForm} from "react-hook-form";
-import type { HealthResponse } from "@cosmos/contracts";
+import type { HealthResponse } from "@cosmos/api-views";
 import { SourceForm } from "@/features/automation/view/source-form";
 import { sourceFormSchema, type ProbeState, type SourceDefinitionState, type SourceFormValues } from "@/features/automation/model/source-form-schema";
 import {

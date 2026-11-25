@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ConnectionInstance } from "@cosmos/contracts";
+import type { ConnectionInstance } from "@cosmos/api-views";
 
 import { externalConnections, isExternalConnector } from "@/features/automation/view/connection-panel";
 

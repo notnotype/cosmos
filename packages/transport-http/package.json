@@ -16,7 +16,6 @@
         "typecheck": "tsc -p tsconfig.json --noEmit"
     },
     "dependencies": {
-        "@cosmos/contracts": "workspace:*",
-        "zod": "^4.0.0"
+        "@cosmos/api-views": "workspace:*"
     }
 }

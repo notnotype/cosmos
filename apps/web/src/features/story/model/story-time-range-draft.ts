@@ -1,4 +1,4 @@
-import { storyTimeRangeSchema, type StoryTimeRange } from "@cosmos/contracts";
+import { storyTimeRangeSchema, type StoryTimeRange } from "@cosmos/api-views";
 
 /**
  * Story 时间范围的表单映射（ADR-0021 决定 2）。

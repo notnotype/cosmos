@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { configuredModelSnapshotSchema, modelProviderSnapshotSchema, systemConfigDtoSchema, storyDeepReadRevisionDetailSchema } from "@cosmos/contracts";
+import { configuredModelSnapshotSchema, modelProviderSnapshotSchema, systemConfigDtoSchema, storyDeepReadRevisionDetailSchema } from "@cosmos/api-views";
 import { ingestFeed, openStory, waitForStoryId } from "../support/story-flow";
 
 test("deep read generation, precise evidence, revision history and refresh recovery use isolated Worker model", async ({ page }) => {

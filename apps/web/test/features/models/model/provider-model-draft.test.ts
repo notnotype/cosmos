@@ -1,4 +1,4 @@
-import { configuredModelSnapshotSchema } from "@cosmos/contracts";
+import { configuredModelSnapshotSchema } from "@cosmos/api-views";
 import { describe, expect, it } from "vitest";
 
 import {

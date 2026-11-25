@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ArtifactSnapshot, EvidenceRefContract, StoryDeepReadRevisionDetail } from "@cosmos/contracts";
+import type { ArtifactSnapshot, EvidenceRefContract, StoryDeepReadRevisionDetail } from "@cosmos/api-views";
 import { ContentBlockReader } from "./content-block-reader";
 import { DeepReadEvidence } from "@/features/story/view/story-panel/deep-read-evidence";
 import { useDeepRead, type DeepReadClient } from "@/features/story/viewmodel/use-deep-read";

@@ -1,7 +1,7 @@
 import {
     CosmosTransportError,
     HttpCosmosClient,
-} from "@cosmos/transport-http";
+} from "@cosmos/api-views";
 
 import { messages } from "@/shared/copy/messages";
 

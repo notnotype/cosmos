@@ -1,4 +1,4 @@
-import { storyAgentCandidateRecordSchema, type AgentInvocationOutput, type StoryAgentCandidateRecordContract } from "@cosmos/contracts";
+import { storyAgentCandidateRecordSchema, type AgentInvocationOutput, type StoryAgentCandidateRecordContract } from "@cosmos/api-views";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";

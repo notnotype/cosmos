@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { TopicDetail } from "@cosmos/contracts";
+import type { TopicDetail } from "@cosmos/api-views";
 
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

@@ -41,17 +41,17 @@
 | 事实 | 证据 |
 | --- | --- |
 | 四个内置 manifest 都只声明一个 operation，`auth.kind` 只有 `none`/`external` | 【代码核实】[`catalog.ts`](../../packages/application/src/catalog.ts) 的 `createBuiltinManifestCatalog`：`operationIds: ["fetch"]`、`noAuth`/`externalAuth` |
-| **连接器看不到连接**：执行快照没有连接身份 | 【代码核实】`sourceExecutionSnapshotSchema` 无 `connectionId`（[`base.ts`](../../packages/contracts/src/base.ts)），只有产品读投影 `SourceSnapshot` 有；入队时 `sourceExecutionSnapshotSchema.parse` 非 strict，**多余字段被静默剥掉**（[`workflow-control.ts`](../../packages/application/src/workflow-control.ts)） |
+| **连接器看不到连接**：执行快照没有连接身份 | 【代码核实】`sourceExecutionSnapshotSchema` 无 `connectionId`（[`base.ts`](../../packages/api-views/src/base.ts)），只有产品读投影 `SourceSnapshot` 有；入队时 `sourceExecutionSnapshotSchema.parse` 非 strict，**多余字段被静默剥掉**（[`workflow-control.ts`](../../packages/application/src/workflow-control.ts)） |
 | **连接器没有非秘密连接配置或凭证的入口** | 【代码核实】`IngestConnector.fetchItems` 入参只有 `source/cursor/idempotencyKey/signal/state`（[`connector-ports.ts`](../../packages/application/src/connector-ports.ts)） |
 | Bilibili 拿 profile 的唯一通道是来源配置 | 【代码核实】`config.profile` → 子进程环境 `OPENCLI_PROFILE`（[`plugins/collectors/src/index.ts`](../../plugins/collectors/src/index.ts)）；`feed` 模式强制要求 profile（canonical config schema） |
-| 连接**没有**放「适配器非秘密配置」的字段 | 【代码核实】`ConnectionInstance` 只有 `name/connectorId/account/scopeJson/status/secretRef/lastError`（[`schema.prisma`](../../packages/storage-prisma/prisma/schema.prisma)、[`base.ts`](../../packages/contracts/src/base.ts)）；`docs/api/` 的 Draft 早就预留了 `safeConfiguration`/`safeMetadata`（[`part-02-04.md`](../api/0003-product-dtos/part-02-04.md)） |
+| 连接**没有**放「适配器非秘密配置」的字段 | 【代码核实】`ConnectionInstance` 只有 `name/connectorId/account/scopeJson/status/secretRef/lastError`（[`schema.prisma`](../../packages/storage-prisma/prisma/schema.prisma)、[`base.ts`](../../packages/api-views/src/base.ts)）；`docs/api/` 的 Draft 早就预留了 `safeConfiguration`/`safeMetadata`（[`part-02-04.md`](../api/0003-product-dtos/part-02-04.md)） |
 | 登录状态没有自动写入方 | 【文档核实】[`0005-web-client.md`](../spec/interfaces/0005-web-client.md) 第 23 条与 ERRATA 2026-09-23 的 AUT-009 行都自述「这两个字段今天没有自动写入方」 |
 | Bilibili 的凭证不在 Cosmos，且不该在 | 【文档核实】调研记录「凭证全程留在 Chrome，CLI/daemon 不接触账号密码或 Cookie 明文」（[`2026-08-06-opencli-bilibili-research.md`](../research/2026-08-06-opencli-bilibili-research.md)）；架构决策 51「OpenCLI 的浏览器登录态由 OpenCLI/Browser Bridge 管理，Cosmos 只保存 profile 引用」 |
 | 未登录已经是可分类错误 | 【代码核实】OpenCLI exit 77 → `authentication_required`（不重试）（[`0002-managed-collectors.md`](../spec/connectors/0002-managed-collectors.md)） |
 | 登录门控命令可探测登录态 | 【文档核实】`opencli bilibili me` 在已登录环境下返回真实账号（同一调研记录）；`doctor` 报告扩展与 profile 连接状态 |
-| **用户可填配置 schema 每个定义只有一份** | 【代码核实】`sourceDefinitionManifestSchema.configurationSchema` 一份（[`source.ts`](../../packages/contracts/src/source.ts)）；canonical 校验按 `sourceDefinitionRef` 单键检索（[`base.ts`](../../packages/contracts/src/base.ts) 的 `getSourceConfigurationSchema`）；Web 按定义渲染、**永远提交首个 `operationId`**（[`0005-web-client.md`](../spec/interfaces/0005-web-client.md) §1/§2） |
+| **用户可填配置 schema 每个定义只有一份** | 【代码核实】`sourceDefinitionManifestSchema.configurationSchema` 一份（[`source.ts`](../../packages/api-views/src/source.ts)）；canonical 校验按 `sourceDefinitionRef` 单键检索（[`base.ts`](../../packages/api-views/src/base.ts) 的 `getSourceConfigurationSchema`）；Web 按定义渲染、**永远提交首个 `operationId`**（[`0005-web-client.md`](../spec/interfaces/0005-web-client.md) §1/§2） |
 | ingest 管线对所有 operation 一视同仁 | 【代码核实】`cosmos.ingest@1` 只调用 `source.fetch@1`，抓到的 items 全部进 `library.ingest`（[`workflow-ingest.ts`](../../packages/application/src/workflow-ingest.ts)）；没有「按 operation 选 action」的路由 |
-| 已有 `search` 这个发现上下文 | 【代码核实】`discoveryChannelSchema` 含 `"search"`（[`base.ts`](../../packages/contracts/src/base.ts)） |
+| 已有 `search` 这个发现上下文 | 【代码核实】`discoveryChannelSchema` 含 `"search"`（[`base.ts`](../../packages/api-views/src/base.ts)） |
 | 搜索命令实测可用且免登录 | 【文档核实】`opencli bilibili search "<词>" --limit N -f json`，字段含 rank/title/author/score/url，**`url` 可为空、必须容忍**（同一调研记录） |
 | SecretStore 的 ref 今天只有 webhook 一个真实用户 | 【代码核实】全仓 `secrets.put` 仅 webhook 一处（[`sources.ts`](../../packages/storage-prisma/src/repository/sources.ts)）；`createConnection` 收的是调用方自带的 `secretRef`，可指向不存在的密钥 |
 | API 不执行外部平台调用，Worker 独占 executable | 【文档核实】EXT-008/架构：Catalog Query 在没有 Connector executable 的 API 构建中也必须可用 |

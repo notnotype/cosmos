@@ -1,10 +1,10 @@
 import type {
     TopicSummary,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import { type Dispatch, type SetStateAction } from "react";
 import {
     TopicMemberRole,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     Button,
 } from "@/shared/ui/button";

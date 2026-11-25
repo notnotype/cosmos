@@ -4,7 +4,7 @@ import { FileText } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import type { FeedItem } from "@cosmos/contracts";
+import type { FeedItem } from "@cosmos/api-views";
 
 /*
  * 「系统产出」区块：列出由系统或 Agent 产生的 Story。

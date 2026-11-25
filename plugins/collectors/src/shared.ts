@@ -1,5 +1,8 @@
-import { ConnectorExecutionError } from "@cosmos/application";
-import type { ContentMetrics, NormalizedAssetInput } from "@cosmos/domain";
+import {
+    ConnectorExecutionError,
+    type ContentMetrics,
+    type NormalizedAssetInput,
+} from "@cosmos/plugin-sdk";
 
 export function parseJsonDocument(output: string): unknown {
     const trimmed = output.trim();

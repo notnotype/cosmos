@@ -1,4 +1,4 @@
-import type { EntryRevisionSnapshot, StoryDetail } from "@cosmos/contracts";
+import type { EntryRevisionSnapshot, StoryDetail } from "@cosmos/api-views";
 
 export type StoryTimelineEvent = {
     id: string;

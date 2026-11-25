@@ -3,7 +3,7 @@
 import { FileText, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import type { Annotation } from "@cosmos/contracts";
+import type { Annotation } from "@cosmos/api-views";
 
 import type { OrganizeClient } from "@/features/organize/model/organize-client";
 import { readError } from "@/shared/model/client";

@@ -10,7 +10,7 @@ import type {
     TopicMemberRole,
     TopicSummary,
     UpdateStoryRevisionCommand,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 import type { StoryEntryOption } from "@/features/story/model/entry-option";
 import {

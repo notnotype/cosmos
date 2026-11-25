@@ -5,7 +5,7 @@ import type {
     CollectionSummary,
     LabelRef,
     StoryDetail,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import { X } from "lucide-react";
 import { useState } from "react";
 

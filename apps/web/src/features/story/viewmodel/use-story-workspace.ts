@@ -16,7 +16,7 @@ import {
     type StoryDetail,
     type StorySubtype,
     type UpdateStoryRevisionCommand,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     loadRelatedStories,
     type RelatedStory,

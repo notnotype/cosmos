@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { EvidenceRefContract, StructuredContentViewContract } from "@cosmos/contracts";
+import type { EvidenceRefContract, StructuredContentViewContract } from "@cosmos/api-views";
 import { ContentBlockReader } from "@/features/story/view/content-block-reader";
 import { DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";

@@ -1,4 +1,4 @@
-import type { SourceMediaPolicy } from "@cosmos/contracts";
+import type { SourceMediaPolicy } from "@cosmos/api-views";
 
 /**
  * 全局默认与上界（ADR-0014 决策 2）。界面只允许把来源策略调得更小，

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { configuredModelSnapshotSchema, modelProviderSnapshotSchema, systemConfigDtoSchema } from "@cosmos/contracts";
+import { configuredModelSnapshotSchema, modelProviderSnapshotSchema, systemConfigDtoSchema } from "@cosmos/api-views";
 
 test("default model settings save, recover from a refused write, show deletion and clear", async ({page}) => {
     test.setTimeout(120_000);

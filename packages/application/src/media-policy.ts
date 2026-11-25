@@ -1,15 +1,6 @@
 import { mediaPolicyCeilings, mediaRetryCeiling } from "@cosmos/contracts";
 import type { SourceMediaPolicy } from "@cosmos/contracts";
-
-/**
- * Application-owned media acquisition (ADR-0005). The connector only extracts
- * candidates; this module performs the bounded image download, security checks
- * and per-run byte budget in one reviewed place. It never touches the Blob
- * Root: saved bytes are handed back as domain Uint8Array and the existing
- * toJsonItem/persist chain writes them.
- */
-export const mediaDownloadCapability = "media-download";
-
+export { mediaDownloadCapability } from "@cosmos/plugin-sdk";
 export const mediaAcquisitionDefaults = {
     maxFileBytes: mediaPolicyCeilings.maxFileBytes,
     maxRunBytes: mediaPolicyCeilings.maxRunBytes,

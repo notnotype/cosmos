@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { connectionInstanceSchema, connectionProbeJobSnapshotSchema } from "@cosmos/contracts";
+import { connectionInstanceSchema, connectionProbeJobSnapshotSchema } from "@cosmos/api-views";
 
 /** 授权范围、失效原因与恢复写回属于外部账号合同，模型独立配置后仍须保留。 */
 test("账号面板显示并记录授权范围与失效原因", async ({ page }) => {

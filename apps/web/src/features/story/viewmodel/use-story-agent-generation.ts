@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
-import { storyAgentGenerationRequestSchema, type StoryAgentGeneration, type StoryAgentGenerationRequest } from "@cosmos/contracts";
-import { CosmosTransportError } from "@cosmos/transport-http";
+import { storyAgentGenerationRequestSchema, type StoryAgentGeneration, type StoryAgentGenerationRequest } from "@cosmos/api-views";
+import { CosmosTransportError } from "@cosmos/api-views";
 import { client } from "@/shared/model/client";
 import { messages } from "@/shared/copy/messages";
 import { storyAgentErrorCopy } from "@/features/story/model/story-agent-error";

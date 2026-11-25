@@ -1,7 +1,7 @@
 import type {
     BoardDetail,
     BoardSummary,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";

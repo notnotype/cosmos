@@ -1,4 +1,4 @@
-import type { EntryListItem } from "@cosmos/contracts";
+import type { EntryListItem } from "@cosmos/api-views";
 
 /**
  * 关键事实出处与证据关系共用的信息条目候选：`isMember` 让界面把本 Story 的条目

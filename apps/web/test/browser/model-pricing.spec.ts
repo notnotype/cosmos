@@ -1,6 +1,6 @@
 import {expect, test, type Locator, type Page} from "@playwright/test";
 import {randomUUID} from "node:crypto";
-import {configuredModelSnapshotSchema, modelProviderSnapshotSchema, type ConfiguredModelSnapshot} from "@cosmos/contracts";
+import {configuredModelSnapshotSchema, modelProviderSnapshotSchema, type ConfiguredModelSnapshot} from "@cosmos/api-views";
 
 async function verifyPricingConflict(page: Page, editor: Locator, modelRow: Locator, modelPath: string,
     current: {version: number}, remember: (snapshot: ConfiguredModelSnapshot) => void) {

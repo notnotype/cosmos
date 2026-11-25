@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ContentBlockContract, PublicAssetSnapshot } from "@cosmos/contracts";
+import type { ContentBlockContract, PublicAssetSnapshot } from "@cosmos/api-views";
 
 import { ContentBlockReader } from "@/features/story/view/content-block-reader";
 

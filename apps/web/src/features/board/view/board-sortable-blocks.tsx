@@ -22,7 +22,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-import type { BoardBlock, BoardDetail } from "@cosmos/contracts";
+import type { BoardBlock, BoardDetail } from "@cosmos/api-views";
 
 import { GripVertical } from "lucide-react";
 

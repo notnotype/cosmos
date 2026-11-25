@@ -180,3 +180,61 @@ worktree `.worktree/task44-stage2-frontend-mvvm`，分支 `feat/task44-stage2-fr
 
 1. 请维护者审阅阶段 2 改动并授权提交、`docs:check:ci` 终验、`--no-ff` 合并至 `master` 及清理阶段 2 worktree。
 2. 合并后申请建阶段 3a/3b worktree 推进后端 `modules/` 拆分（3b-1 迁移与装配，3b-2 拆分 137 条 AppController 路由并升级守卫）。
+
+## 12. 阶段 3a · 插件与 HTTP 合同（2026-11-24）
+
+worktree `.worktree/task44-stage3a-plugin-api-views`，分支 `feat/task44-stage3a-plugin-api-views`，基准 `d7a77af`（阶段 2 合并后的 `master`）。
+
+### 12.1 已完成：`@cosmos/api-views`
+
+- 用 `git mv` 把 `packages/contracts/src/**`（42 个文件）与 `packages/transport-http/src/**`（23 个文件）迁入 `packages/api-views/src/**` 与 `packages/api-views/src/http/**`，入口 `src/index.ts` 合并两者门面。
+- `packages/contracts` 与 `packages/transport-http` 退化为薄转发壳（`export * from "@cosmos/api-views"`），声明 `@cosmos/api-views: workspace:*` 依赖；两包按主册在**阶段 3c 删除**。
+- 全仓 29 个 HTTP 消费文件与 `apps/web/package.json` 从 `@cosmos/transport-http` 切到 `@cosmos/api-views`。
+- 32 个测试（contracts 20 + transport-http 12）迁到 `packages/api-views/test/**`，相对导入与 `packages/**/test/**/*.test.ts` 收集规则同步；`packages/api-views/test/tsconfig.json` 与包 `typecheck` 脚本一并进 typecheck，`tsconfig.build.json` 仍排除测试。
+- 入口合同：`scripts/entry-export-surface.ts` 生成 `packages/api-views/entry-surface.txt`（**626 个导出**），新增 `packages/api-views/test/entry-contract.test.ts`；删除被取代的两份旧入口合同与旧 `entry-surface.txt`。
+- 4 份 `config/vitest.*.config.ts` 补 `@cosmos/api-views` 别名（缺别名时 Vite 会落到不存在的 `dist/`）。
+- 根脚本新增 `build:api-views`，并置于 `build:packages` 首位。
+
+### 12.2 已完成部分的验证（worktree 内实测）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `bun install` | PASS（新工作区包已链接，`bun.lock` 已重生成） |
+| `bun run typecheck`（全仓，含 api-views 的 src+test 双配置） | PASS |
+| `bunx vitest run packages/api-views/test` | PASS（31 文件 / 251 用例） |
+| `bun run test`（全仓） | 1597 passed / 3 failed：仍是 `prisma-cli.test.ts` 的临时目录环境限制（与阶段 2 同因，非回归） |
+| `bun run build:packages` / `build:web` | PASS |
+| `bun run --cwd apps/web lint` | PASS（0 error / 45 warning） |
+
+### 12.3 已完成：`@cosmos/plugin-sdk`
+
+- 新建 `packages/plugin-sdk`，把散落在三处的 SPI 收敛为唯一实现：`logger.ts`（`LoggerPort`/`LoggerContext`/`noopLogger`/`resolveLogger`）、`temporal.ts`（`createTemporalValue`/`temporalProjection` 与序列化时态类型）、`content-source.ts`（`ContentSource`/`ContentBlock`/`StructuredSourceBlock`）、`content.ts`（`contentKinds`/`discoveryChannels`/`publisherKinds`/`NormalizedIngestItem`/`NormalizedAssetInput`/`ContentMetrics`/`normalizePublisher`）、`source-schemas.ts`（版本化来源配置 schema、执行快照、连接投影、`ConnectorDescriptor`）、`connector.ts`（`IngestConnector`/`ConnectorRegistry`/`ConnectorExecutionError`/`ConnectorStateHandle`/`ConnectorAuthorizationProbe`/`mediaDownloadCapability` 与自带 `JsonValue`）。
+- 依赖方向只有一条：`api-views → plugin-sdk`、`domain → plugin-sdk`、`application → plugin-sdk`，`plugin-sdk` 只依赖 `zod`，不依赖 `@notnotype/nb-workflow`（`JsonValue` 在本包内联，与工作流运行时结构一致）。
+- `@cosmos/api-views` 的 `base.ts`/`source.ts` 改为从 `@cosmos/plugin-sdk` 再导出上述 schema 与类型，`domain` 的 `content.ts`/`content-representation.ts`/`temporal.ts`、`application` 的 `logger.ts`/`connector-ports.ts`/`connector-registry.ts`/`connector-state-store.ts`/`media-policy.ts` 同样只做转发，入口合同零漂移。
+- `plugins/{rss,collectors}` 的导入全部切到 `@cosmos/plugin-sdk`，两包 `dependencies` 移除 `@cosmos/{application,contracts,domain}`；`apps/web` 的 127 个源文件的 `@cosmos/contracts` 全部切到 `@cosmos/api-views`，`package.json` 不再依赖 `contracts` 与 `transport-http`。
+- 测试：`packages/plugin-sdk/test/` 迁入原 `application/src/connector-registry.test.ts`（改写为自包含夹具并补错误码/解析器断言），从 `api-views/test/source.test.ts` 拆出 12 条 SPI 用例，新增 `connector.test.ts`（注册表、错误、SPI 值助手）与入口合同；`api-views` 保留 16 条 wire 用例。合计 28 条来源用例数量不变。
+- 入口合同：`packages/plugin-sdk/entry-surface.txt` 冻结 **79 个导出**，`test/entry-contract.test.ts` 看守；`packages/api-views/entry-surface.txt` 仍为 626 个导出（再导出不改变运行时面）。
+- 根脚本新增 `build:plugin-sdk`/`typecheck:plugin-sdk`（前者在 `build:packages` 首位，后者在 `typecheck:packages` 首位）；`packages/plugin-sdk/test/tsconfig.json` 进包 `typecheck`。
+
+### 12.4 阶段 3a 验证结果（worktree 内实测）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `bun install` / `bun install --frozen-lockfile` | PASS（`bun.lock` 已重生成且与工作区一致） |
+| `bun run typecheck`（全仓，含两新包的 src+test 双配置） | PASS |
+| `bunx vitest run packages/plugin-sdk/test` | PASS（3 文件 / 19 用例，含 79 导出入口合同） |
+| `bunx vitest run packages/api-views/test` | PASS（31 文件 / 251 用例，含 626 导出入口合同） |
+| `bun run test`（全仓） | 1603 passed / 3 failed：仍为 `prisma-cli.test.ts` 的临时目录环境限制（与阶段 2 同因，非回归） |
+| `bun run build:packages` / `build:web` | PASS |
+| `bun run lint:web` | PASS（0 error / 45 warning + 层边界检查 PASS） |
+| `bun run test:browser:component-lab` | PASS（64/64） |
+| `bun run docs:check` | PASS（`failures: []`；`connector-runtime` 文档的测试链接改指 `packages/plugin-sdk/test/connector.test.ts`） |
+| `size-governance`（code+tests） | PASS（扫描 840 文件，基线 3 条，0 违规） |
+| 旧引用扫描 | `plugins/**`（源码与配置）对 `@cosmos/{application,contracts,domain}` **0 处**；`apps/web/{src,test,package.json}` 对 `@cosmos/{contracts,transport-http}` **0 处** |
+
+- **未运行项**：`test:browser`、`test:e2e`、`test:acceptance`（3a 门禁只要求受影响的 typecheck/test/build 与入口合同；Web 侧为纯再导出切换，已由组件实验室与 `build:web` 覆盖）。`git diff --check` 随后补跑。
+
+### 12.5 文档影响结论（阶段 3a）
+
+- **需更新（已在本切片完成）**：`docs/proposals/repo-layout-migration-hazards-v1.md`（api-views 测试路径）、`docs/spec/contracts/0001-public-contracts.md`、`docs/spec/application/0001-connector-runtime.md`、`docs/spec/interfaces/0005-web-client/**`、`docs/adr/0034-artifact-revision-v1.md` 及 9 份含旧 `packages/contracts/src` 链接的文档（共 34 条链接）、Task 44 记录。
+- **无需更新**：`docs/architecture/**` 的模块矩阵（3b-1 才改模块边界）；`docs/requirements/**` 原话不动。

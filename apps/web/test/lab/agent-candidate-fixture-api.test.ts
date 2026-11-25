@@ -1,4 +1,4 @@
-import { storyAgentCandidateRecordSchema, storyAgentGenerationSchema } from "@cosmos/contracts";
+import { storyAgentCandidateRecordSchema, storyAgentGenerationSchema } from "@cosmos/api-views";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAgentCandidateFixtureApi } from "@/lab/agent-candidate-fixture-api";

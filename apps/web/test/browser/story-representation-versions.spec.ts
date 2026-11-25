@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { z } from "zod";
 import { contentRebuildResultSchema, contentSelectionCommandSchema, contentSelectionResultSchema,
-    storyDetailSchema, structuredContentViewSchema } from "@cosmos/contracts";
+    storyDetailSchema, structuredContentViewSchema } from "@cosmos/api-views";
 import { FIXTURE_TITLES, ingestFeed, openStory, waitForStoryIds } from "../support/story-flow";
 
 const bodyText = "The first fixture item has a web URL.";

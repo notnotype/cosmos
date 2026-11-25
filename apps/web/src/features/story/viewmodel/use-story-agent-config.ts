@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SystemConfigDto } from "@cosmos/contracts";
+import type { SystemConfigDto } from "@cosmos/api-views";
 import { client } from "@/shared/model/client";
 
 type ConfigClient = Pick<typeof client, "getSystemConfig">;

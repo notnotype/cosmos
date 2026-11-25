@@ -178,7 +178,7 @@ bun run scripts/acceptance/real-source-ingest-browser.ts
 
 依赖生产 API/Worker 构建、现有 e2e 隔离工具与动态 loopback SSE 模型服务。核心入口位于忽略目录 `.agent/tmp/task40-worker-process-acceptance.ts`，合成服务与数据也仅在隔离根。此轮不调用真实 Provider、不输入真实密钥、不启动 Web、不操作用户库；不验证进行中崩溃恢复、多 Worker 压力、多主机、部署或真实模型质量。运行前仅记录计划，结果待补。
 
-运行偏差：首次运行在模型配置阶段被 API 以 400 拒绝，Worker 未启动、模型请求 0 次；隔离根 `.agent/tmp/task40-worker-process-de80656a-97c5-44c6-b148-94f29a4af2f2-gUzEeD` 保留失败报告、正式前后快照及 API 日志，清理完成。核实 [模型地址合同](../../../packages/contracts/src/provider-model.ts) 要求 HTTPS 域名且禁止 IP 与自定义端口，原计划的 loopback Provider 地址不合法，不修改产品合同。调整为既有浏览器 E2E 的预加载传输替身模式：真实 API 配置固定保留域名 `https://task40-worker-process.e2e.invalid/v1`，仅 Worker 的专用预加载器将该域名的单一 POST 路径转到本机动态端口，其他请求拒绝外联。API、Worker main、SDK、队列与持久化仍实际执行；不据此证明未经替身的真实 HTTPS、DNS 或 TLS 链路。
+运行偏差：首次运行在模型配置阶段被 API 以 400 拒绝，Worker 未启动、模型请求 0 次；隔离根 `.agent/tmp/task40-worker-process-de80656a-97c5-44c6-b148-94f29a4af2f2-gUzEeD` 保留失败报告、正式前后快照及 API 日志，清理完成。核实 [模型地址合同](../../../packages/api-views/src/provider-model.ts) 要求 HTTPS 域名且禁止 IP 与自定义端口，原计划的 loopback Provider 地址不合法，不修改产品合同。调整为既有浏览器 E2E 的预加载传输替身模式：真实 API 配置固定保留域名 `https://task40-worker-process.e2e.invalid/v1`，仅 Worker 的专用预加载器将该域名的单一 POST 路径转到本机动态端口，其他请求拒绝外联。API、Worker main、SDK、队列与持久化仍实际执行；不据此证明未经替身的真实 HTTPS、DNS 或 TLS 链路。
 
 
 文档影响：需更新本过程记录及项目状态中的验收边界；无需更新需求、架构、ADR 或当前实现规格，因为本轮不改变产品合同。

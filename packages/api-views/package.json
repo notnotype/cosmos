@@ -1,0 +1,22 @@
+{
+    "name": "@cosmos/api-views",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "bun": "./src/index.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+    },
+    "dependencies": {
+        "@cosmos/plugin-sdk": "workspace:*",
+        "zod": "^4.0.0"
+    }
+}

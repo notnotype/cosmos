@@ -1,7 +1,7 @@
 "use client";
 
-import type { TopicDetail, TopicMemberRole } from "@cosmos/contracts";
-import { CosmosTransportError } from "@cosmos/transport-http";
+import type { TopicDetail, TopicMemberRole } from "@cosmos/api-views";
+import { CosmosTransportError } from "@cosmos/api-views";
 
 import type { Notify } from "@/shared/model/page-bridge";
 import { readError } from "@/shared/model/client";

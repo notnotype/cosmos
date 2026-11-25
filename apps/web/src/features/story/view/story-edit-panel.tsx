@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEventHandler } from "react";
-import { storySplitSuccessorMinCount } from "@cosmos/contracts";
-import type { SplitStoryCommand, StoryDetail } from "@cosmos/contracts";
+import { storySplitSuccessorMinCount } from "@cosmos/api-views";
+import type { SplitStoryCommand, StoryDetail } from "@cosmos/api-views";
 import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
 import { messages } from "@/shared/copy/messages";

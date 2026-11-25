@@ -5,7 +5,7 @@ import { Plus, RefreshCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import type { SourceSnapshot } from "@cosmos/contracts";
+import type { SourceSnapshot } from "@cosmos/api-views";
 
 import { useSourceWorkspace } from "@/features/automation/viewmodel/use-source-workspace";
 import { useNoticeToast } from "@/shared/shell/use-notice-toast";

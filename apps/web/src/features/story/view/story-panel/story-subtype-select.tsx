@@ -1,7 +1,7 @@
 import {
     StoryDetail,
     StorySubtype,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 
 /** 目录里属于该 kind 的注册项才可用于新写入（ORG-013）。 */
 export function registeredStorySubtype(

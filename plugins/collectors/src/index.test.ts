@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createLogger } from "@cosmos/logging";
-import { ConnectorExecutionError } from "@cosmos/application";
-import type { SourceExecutionSnapshot } from "@cosmos/contracts";
+import { ConnectorExecutionError, type SourceExecutionSnapshot } from "@cosmos/plugin-sdk";
 
 import {
     createAiHotConnector,

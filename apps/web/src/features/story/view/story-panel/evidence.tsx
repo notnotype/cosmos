@@ -1,4 +1,4 @@
-import type { EntryListItem, EntryStoryRelationType, StoryDetail } from "@cosmos/contracts";
+import type { EntryListItem, EntryStoryRelationType, StoryDetail } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";

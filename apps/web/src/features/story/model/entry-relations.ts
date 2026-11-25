@@ -1,4 +1,4 @@
-import type { EntryListItem, EntryRelation, EntryRelationType } from "@cosmos/contracts";
+import type { EntryListItem, EntryRelation, EntryRelationType } from "@cosmos/api-views";
 
 /**
  * 写命令下拉的顺序与信息模型 §4.2 的词表一致（ADR-0022 决定 1）。

@@ -61,7 +61,7 @@ it("verifies HTTP credential writes and recovery against isolated Prisma and Fil
         manifest.push({ path: `schema/migrations/${name}/migration.sql`, sha256: createHash("sha256").update(bytes).digest("hex") });
     }
     const copies = [
-        ["packages/contracts/src/provider-model.ts", "contracts.ts"],
+        ["packages/api-views/src/provider-model.ts", "contracts.ts"],
         ["packages/application/src/model-provider-query.ts", "query.ts"],
         ["packages/application/src/model-provider-credentials.ts", "credentials.ts"],
         ["packages/application/src/model-provider-removals.ts", "removals.ts"],

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { EntryDetail, StoryDetail, StructuredContentViewContract } from "@cosmos/contracts";
+import type { EntryDetail, StoryDetail, StructuredContentViewContract } from "@cosmos/api-views";
 
 import { Button } from "@/shared/ui/button";
 import { messages } from "@/shared/copy/messages";

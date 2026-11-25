@@ -1,5 +1,5 @@
-import type { ConfiguredModelSnapshot, ModelProviderSnapshot } from "@cosmos/contracts";
-import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/transport-http";
+import type { ConfiguredModelSnapshot, ModelProviderSnapshot } from "@cosmos/api-views";
+import { CosmosTransportError, type HttpCosmosClient } from "@cosmos/api-views";
 import { messages } from "@/shared/copy/messages";
 
 export type ModelSettingsClient = Pick<HttpCosmosClient,

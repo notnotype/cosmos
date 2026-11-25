@@ -1,4 +1,4 @@
-import type { StoryDetail } from "@cosmos/contracts";
+import type { StoryDetail } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { keyFactSourceLabel, storyEventTimeView } from "@/features/story/model/story-event-time";

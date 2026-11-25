@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { type StoryAgentCandidateRecordContract, type StoryAgentTask, type StoryDetail } from "@cosmos/contracts";
+import { type StoryAgentCandidateRecordContract, type StoryAgentTask, type StoryDetail } from "@cosmos/api-views";
 
-import type { HttpCosmosClient } from "@cosmos/transport-http";
+import type { HttpCosmosClient } from "@cosmos/api-views";
 
 import { readError } from "@/shared/model/client";
 import { Button } from "@/shared/ui/button";

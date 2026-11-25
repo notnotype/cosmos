@@ -1,4 +1,4 @@
-import type { HealthResponse } from "@cosmos/contracts";
+import type { HealthResponse } from "@cosmos/api-views";
 
 import { RadioTower, Unplug } from "lucide-react";
 

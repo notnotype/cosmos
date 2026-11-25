@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import type { CollectionDetail, CollectionSummary } from "@cosmos/contracts";
+import type { CollectionDetail, CollectionSummary } from "@cosmos/api-views";
 
 import type { OrganizeClient } from "@/features/organize/model/organize-client";
 import { readError } from "@/shared/model/client";

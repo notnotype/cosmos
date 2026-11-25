@@ -59,7 +59,7 @@ it("verifies safe Provider queries against an isolated generated Prisma client",
         manifest.push({ path: `schema/migrations/${name}/migration.sql`, sha256: createHash("sha256").update(bytes).digest("hex") });
     }
     const copies = [
-        ["packages/contracts/src/provider-model.ts", "contracts.ts"],
+        ["packages/api-views/src/provider-model.ts", "contracts.ts"],
         ["packages/application/src/model-provider-query.ts", "query.ts"],
         ["packages/storage-prisma/src/model-provider-query-repository.ts", "repository.ts"],
     ];

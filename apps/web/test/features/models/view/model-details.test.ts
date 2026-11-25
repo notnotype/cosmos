@@ -1,4 +1,4 @@
-import type { ConfiguredModelSnapshot } from "@cosmos/contracts";
+import type { ConfiguredModelSnapshot } from "@cosmos/api-views";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";

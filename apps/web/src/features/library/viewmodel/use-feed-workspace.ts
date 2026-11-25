@@ -8,7 +8,7 @@ import {
     type SourceSnapshot,
     type SavedView,
     type SearchQuery,
-} from "@cosmos/contracts";
+} from "@cosmos/api-views";
 import {
     client,
     readError,

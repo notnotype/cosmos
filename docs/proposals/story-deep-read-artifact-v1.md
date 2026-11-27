@@ -20,18 +20,18 @@
 
 | 当前事实 | 已核实锚点与含义 |
 | --- | --- |
-| 候选生成、进度查询、列表三路由已存在 | [content.ts:134](../../apps/api/src/app.controller/content.ts#L134)、[146](../../apps/api/src/app.controller/content.ts#L146)、[154](../../apps/api/src/app.controller/content.ts#L154)；报告另立合同 |
-| Worker 注册，Workflow 定义在 Application | [main.ts:161](../../apps/worker/src/main.ts#L161)、[story-agent-workflow.ts:45](../../packages/application/src/story-agent-workflow.ts#L45)；现有链是调用后保存候选 |
-| 候选保存受 fence 保护，接受会写 StoryRevision | [story-agent-candidates.ts:38](../../packages/storage-prisma/src/repository/story-agent-candidates.ts#L38)、[122](../../packages/storage-prisma/src/repository/story-agent-candidates.ts#L122)；复用 fenced save，不复用接受语义 |
-| envelope 创建自行开启事务，无外部事务参数 | [envelope-store.ts:10](../../packages/storage-prisma/src/workflow-host-store/envelope-store.ts#L10)、[24](../../packages/storage-prisma/src/workflow-host-store/envelope-store.ts#L24)；原子入队必须先抽共享事务 helper |
-| Agent 调用已有重试声明 | [agent-invocation-v2.ts:45](../../packages/application/src/agent-invocation-v2.ts#L45)；trusted_worker、maxAttempts=2，最多两次尝试 |
-| 精确来源表示读取已有 HTTP 入口 | [content.ts:76](../../apps/api/src/app.controller/content.ts#L76)；支持 entryRevisionId 与 representationVersion |
+| 候选生成、进度查询、列表三路由已存在 | [content.ts:134](../../apps/backend/src/app.controller/content.ts#L134)、[146](../../apps/backend/src/app.controller/content.ts#L146)、[154](../../apps/backend/src/app.controller/content.ts#L154)；报告另立合同 |
+| Worker 注册，Workflow 定义在 Application | [main.ts:161](../../apps/backend/src/entries/worker.ts#L161)、[story-agent-workflow.ts:45](../../apps/backend/src/modules/story/application/story-agent-workflow.ts#L45)；现有链是调用后保存候选 |
+| 候选保存受 fence 保护，接受会写 StoryRevision | [story-agent-candidates.ts:38](../../apps/backend/src/modules/story/adapters/story-agent-candidates-adapter.ts#L38)、[122](../../apps/backend/src/modules/story/adapters/story-agent-candidates-adapter.ts#L122)；复用 fenced save，不复用接受语义 |
+| envelope 创建自行开启事务，无外部事务参数 | [envelope-store.ts:10](../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts#L10)、[24](../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts#L24)；原子入队必须先抽共享事务 helper |
+| Agent 调用已有重试声明 | [agent-invocation-v2.ts:45](../../apps/backend/src/modules/agent/application/agent-invocation-v2.ts#L45)；trusted_worker、maxAttempts=2，最多两次尝试 |
+| 精确来源表示读取已有 HTTP 入口 | [content.ts:76](../../apps/backend/src/app.controller/content.ts#L76)；支持 entryRevisionId 与 representationVersion |
 | 块、证据和阅读器可复用 | [content-representation.ts:57](../../packages/api-views/src/content-representation.ts#L57)、[122](../../packages/api-views/src/content-representation.ts#L122)、[ContentBlockReader:56](../../apps/web/src/features/story/view/content-block-reader.tsx#L56)；块要求非空 id，需另做无 id 模型输入预检 |
 | 阅读页布局与生成恢复已有模式 | [story-reading.tsx:210](../../apps/web/src/features/story/view/pages/story-reading.tsx#L210)、[289](../../apps/web/src/features/story/view/pages/story-reading.tsx#L289)、[320](../../apps/web/src/features/story/view/pages/story-reading.tsx#L320)、[generation hook:94](../../apps/web/src/features/story/viewmodel/use-story-agent-generation.ts#L94)；关键事实后接候选，右栏编辑，sessionStorage 与 1 秒轮询 |
-| 来源状态是实时投影 | [story-agent-source-status.ts:8](../../packages/storage-prisma/src/repository/story-agent-source-status.ts#L8)；缺失不可用，revision/representation 取代为 superseded |
-| Artifact 已有架构定义与目录规划 | [架构 §10.1](../architecture/0001-cosmos-foundation/part-07-12.md#101-artifact可追溯的工作产物)、[storage-root.ts:18](../../packages/storage-prisma/src/storage-root.ts#L18)；建议文件包不是本期正文落盘义务 |
+| 来源状态是实时投影 | [story-agent-source-status.ts:8](../../apps/backend/src/modules/story/adapters/story-agent-source-status.ts#L8)；缺失不可用，revision/representation 取代为 superseded |
+| Artifact 已有架构定义与目录规划 | [架构 §10.1](../architecture/0001-cosmos-foundation/part-07-12.md#101-artifact可追溯的工作产物)、[storage-root.ts:18](../../apps/backend/src/shared/storage/storage-root.ts#L18)；建议文件包不是本期正文落盘义务 |
 
-被修正锚点：背景中的 Worker Workflow 定义文件不存在，实际为上表 Application 路径；来源状态文件实际在 repository 子目录。另据 [控制层:37](../../packages/application/src/story-agent-workflow-control.ts#L37) 与 [45](../../packages/application/src/story-agent-workflow-control.ts#L45)，现有代码解析默认模型后仍把请求原值传给准备层；这是从代码推断、未验证的旧链路疑点，不顺带修复，新链路必须冻结解析后的值。[既有输入准备:26](../../packages/application/src/story-agent-preparation.ts#L26) 的 100 个显式来源和不可用即失败不适用于本期预算。
+被修正锚点：背景中的 Worker Workflow 定义文件不存在，实际为上表 Application 路径；来源状态文件实际在 repository 子目录。另据 [控制层:37](../../apps/backend/src/modules/story/application/story-agent-workflow-control.ts#L37) 与 [45](../../apps/backend/src/modules/story/application/story-agent-workflow-control.ts#L45)，现有代码解析默认模型后仍把请求原值传给准备层；这是从代码推断、未验证的旧链路疑点，不顺带修复，新链路必须冻结解析后的值。[既有输入准备:26](../../apps/backend/src/modules/story/application/story-agent-preparation.ts#L26) 的 100 个显式来源和不可用即失败不适用于本期预算。
 
 ## 3. 用户体验
 
@@ -69,7 +69,7 @@ requestHash 为 sha256，规范化范围只含 storyId + 原始请求 modelId（
 
 同键先查 DeepReadRequest：hash 一致返回原 Run，即使终态也不新建 Run、不新收费；hash 不一致409。活动期不同键一律409“该 Story 已有进行中的深入阅读”，不写别名、不返回既有 Run、不新建 Run；客户端读取产物/活动 generation 展示已有生成。账本仅记录真正创建 Run 的键，均在 WorkflowRun 有对应唯一键；跨 kind 全局键唯一由 WorkflowRun.idempotencyKey 唯一约束与 deep-read 入队前检查共同保证，其它功能无需读新账本。新付费生成必须新键。
 
-同一事务可行。实现前置是在 storage-prisma 内把 [envelope-store.ts:25](../../packages/storage-prisma/src/workflow-host-store/envelope-store.ts#L25) 至创建/queued 事件部分抽成 `createWorkflowEnvelopeInTransaction(tx, input)`；公开 wrapper 继续在事务外执行 P2002 重读，不能把该重读吞入外层业务事务。新增应用存储命令拥有以下事务：
+同一事务可行。实现前置是在 storage-prisma 内把 [envelope-store.ts:25](../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts#L25) 至创建/queued 事件部分抽成 `createWorkflowEnvelopeInTransaction(tx, input)`；公开 wrapper 继续在事务外执行 P2002 重读，不能把该重读吞入外层业务事务。新增应用存储命令拥有以下事务：
 
 1. 先查永久请求账本，同键 hash 一致直接返回原 Run，不一致409；未命中再查全局 WorkflowRun 键，被其它定义占用或跨 Story/跨 kind 同键409；不得扫描 input JSON 找活动 Run。
 2. 对新请求校验 Story 可生成，get-or-create Artifact，读 activeRunId；引用 Run 活动则409，不写账本；终态/缺失则以 expected=旧 runId CAS 清槽，非终态不按超时释放。

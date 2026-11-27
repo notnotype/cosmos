@@ -57,9 +57,9 @@
 
 ### 发现与修正
 
-- 新增 [`packages/application/src/catalog-manifest-only.test.ts`](../../../packages/application/src/catalog-manifest-only.test.ts)：断言四个内置来源的 manifest/schema/capability 在**没有任何 Connector executable** 时全部可得、`/connectors` 目录由同一批 manifest 投影、catalog 实例没有 `fetch`/`execute`/`resolve` 等执行面、`apps/api/package.json` 依赖不含 `@cosmos/plugin-collectors`、执行必须显式注册 executable（`ConnectorRegistry`）。
+- 新增 [`packages/application/src/catalog-manifest-only.test.ts`](../../../apps/backend/test/composition/catalog-manifest-only.test.ts)：断言四个内置来源的 manifest/schema/capability 在**没有任何 Connector executable** 时全部可得、`/connectors` 目录由同一批 manifest 投影、catalog 实例没有 `fetch`/`execute`/`resolve` 等执行面、`apps/api/package.json` 依赖不含 `@cosmos/plugin-collectors`、执行必须显式注册 executable（`ConnectorRegistry`）。
 - 该测试首轮 **RED**：`StaticCatalog.listSourceDefinitions()` 返回的是内部数组，调用方 `push` 一次就能改掉进程级共享 catalog 的 `capabilities`。这是真实缺陷而非测试写法问题——`operationIds` 与 `capabilities` 参与 `SourceProbeService.validate` 的可用性判断，manifest 被改写会让校验与展示偏离构建时的定义。
-- 修正 [`packages/application/src/catalog.ts`](../../../packages/application/src/catalog.ts)：`StaticCatalog` 的读接口（`listSourceDefinitions`/`getSourceDefinition`/`getSourceDefinitionByRef`/`listWorkflowDefinitions`/`getWorkflowDefinition`/`listActionDefinitions`/`getActionDefinition`/`listConnectors`）改为按值返回副本，构造函数改用一个私有 `copySourceDefinition` helper。**这是本轮唯一的源码改动**，行为等价（只影响返回值的所有权），未改任何签名与类型。
+- 修正 [`packages/application/src/catalog.ts`](../../../apps/backend/src/modules/catalog/application/catalog.ts)：`StaticCatalog` 的读接口（`listSourceDefinitions`/`getSourceDefinition`/`getSourceDefinitionByRef`/`listWorkflowDefinitions`/`getWorkflowDefinition`/`listActionDefinitions`/`getActionDefinition`/`listConnectors`）改为按值返回副本，构造函数改用一个私有 `copySourceDefinition` helper。**这是本轮唯一的源码改动**，行为等价（只影响返回值的所有权），未改任何签名与类型。
 
 ### 验证
 
@@ -95,9 +95,9 @@
 
 源码改动两处 + 测试三处：
 
-- [`packages/storage-prisma/src/repository/base.ts`](../../../packages/storage-prisma/src/repository/base.ts)：`PrismaCosmosRepositoryBase` 新增 `secrets: SecretStorePort`，缺省按 Data Root 的 `secretRoot` 构造 `FileSecretStore`（与既有 `blobs` 同构），并支持注入替身。
-- [`packages/storage-prisma/src/repository/sources.ts`](../../../packages/storage-prisma/src/repository/sources.ts)：`deleteConnection` 先读连接的 `secretRef`，在同一动作里「删行 + 解引用」后删除密钥字节；顺序是先删行后删密钥（行删掉即视为删除完成，密钥残留只是可清理垃圾；反过来会留下指向空密钥的活连接）。密钥删除失败只记 `connection.secret.delete_failed` warn，不让删除失败（重试删除幂等）。
-- **同批修掉一个潜在缺陷**：[`packages/storage-prisma/src/secret-store.ts`](../../../packages/storage-prisma/src/secret-store.ts) 的路径校验原先「含 `:` 即判为逃逸」，而产品侧写入的 ref 形态是 `secret:conn-1`（API 与仓储测试都用它）——任何真实凭据都写不进去。现改由 `isAbsolute` 与「解析后仍在根内」判断逃逸，`../`、绝对路径、空 ref 仍被拒。这个缺陷是新增的「删除凭据」用例第一次真正 `put` 一个产品形态 ref 时暴露的。
+- [`packages/storage-prisma/src/repository/base.ts`](../../../apps/backend/src/shared/storage/storage-runtime.ts)：`PrismaCosmosRepositoryBase` 新增 `secrets: SecretStorePort`，缺省按 Data Root 的 `secretRoot` 构造 `FileSecretStore`（与既有 `blobs` 同构），并支持注入替身。
+- [`packages/storage-prisma/src/repository/sources.ts`](../../../apps/backend/src/modules/sources/adapters/sources-adapter.ts)：`deleteConnection` 先读连接的 `secretRef`，在同一动作里「删行 + 解引用」后删除密钥字节；顺序是先删行后删密钥（行删掉即视为删除完成，密钥残留只是可清理垃圾；反过来会留下指向空密钥的活连接）。密钥删除失败只记 `connection.secret.delete_failed` warn，不让删除失败（重试删除幂等）。
+- **同批修掉一个潜在缺陷**：[`packages/storage-prisma/src/secret-store.ts`](../../../apps/backend/src/shared/storage/secret-store.ts) 的路径校验原先「含 `:` 即判为逃逸」，而产品侧写入的 ref 形态是 `secret:conn-1`（API 与仓储测试都用它）——任何真实凭据都写不进去。现改由 `isAbsolute` 与「解析后仍在根内」判断逃逸，`../`、绝对路径、空 ref 仍被拒。这个缺陷是新增的「删除凭据」用例第一次真正 `put` 一个产品形态 ref 时暴露的。
 
 ### 验证（第三轮）
 
@@ -176,7 +176,7 @@ COSMOS_E2E_WEB_PORT=4183 bunx playwright test --config playwright.config.ts
 真实公网验收只跑一次抓取、观察不到第二次的 304，所以改用受控服务把服务端行为钉死：
 
 - [`scripts/e2e/controlled-rss.ts`](../../../scripts/e2e/controlled-rss.ts)：`ControlledRssRequest` 增加 `headers`（键小写），测试才能断言 Worker 真的带上了条件头。既有用例不受影响。
-- 新增 [`e2e/conditional-fetch.e2e.test.ts`](../../../e2e/conditional-fetch.e2e.test.ts)（2 例，真实 API/Worker/SQLite 隔离栈）：
+- 新增 [`e2e/conditional-fetch.e2e.test.ts`](../../../apps/backend/test/e2e/conditional-fetch.e2e.test.ts)（2 例，真实 API/Worker/SQLite 隔离栈）：
   1. 受控服务返回 200 + `ETag`/`Last-Modified`；第一次抓取**不带**条件头，抓完后**直读 `ConnectorState` 表**断言 `http-cache` 里的验证器与响应一致。
   2. 受控服务改为 304；第二次抓取**真的带上** `If-None-Match`/`If-Modified-Since`，Worker 记录 `connector.transport.not_modified`，条目数不变（短路、不重新解析正文）。
 

@@ -127,17 +127,17 @@ async function start(): Promise<void> {
         COSMOS_WORKER_ADMIN_PORT: String(adminPort),
     };
 
-    for (const [name, directory] of [
-        ["web", "apps/web"],
-        ["api", "apps/api"],
-        ["worker", "apps/worker"],
+    for (const [name, directory, script] of [
+        ["web", "apps/web", "dev"],
+        ["api", "apps/backend", "dev:api"],
+        ["worker", "apps/backend", "dev:worker"],
     ] as const) {
         const extraArgs = name === "web"
             ? ["--", "--port", String(webPort)]
             : [];
         const child = spawn(
             process.execPath,
-            ["run", "--cwd", directory, "dev", ...extraArgs],
+            ["run", "--cwd", directory, script, ...extraArgs],
             {
                 cwd: rootDirectory,
                 env: environment,

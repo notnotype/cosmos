@@ -45,7 +45,7 @@ slice 1a/1b/2a/2b/3 已交付。2b 的 validation_failed 末项已修；Web unit
 - 阶段与目标：定义/实现，让冻结 DTO 与报告上限、块编号、三表及事务命令成为可独立验证的持久边界。
 - 可观察验收：①fresh/upgrade 只新增三表与索引，不回填旧数据，Restrict 与唯一约束成立；②同键同 hash 返回原 Run，异 hash/跨 kind/活动不同键409，并发只一 Run，CAS 失败无孤 Run/槽；③发布 fence/槽/幂等/N+1/事件事务成立，重放与惰性自愈不改旧版。
 - 依赖：Authority 已冻结；需先抽共享事务 helper，不能在业务事务中嵌套旧公开 wrapper/P2002 重读。
-- 核心文件：拟新增 contracts deep-read DTO、application 存储命令端口与 storage-prisma 仓储/测试；现有 [schema](../../../packages/storage-prisma/prisma/schema.prisma)、[envelope-store](../../../packages/storage-prisma/src/workflow-host-store/envelope-store.ts)、迁移目录新增 `YYYYMMDDHHMMSS_snake_case`。具体新增文件名由写入者登记，不修改生成物。
+- 核心文件：拟新增 contracts deep-read DTO、application 存储命令端口与 storage-prisma 仓储/测试；现有 [schema](../../../apps/backend/prisma/schema.prisma)、[envelope-store](../../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts)、迁移目录新增 `YYYYMMDDHHMMSS_snake_case`。具体新增文件名由写入者登记，不修改生成物。
 - 验证层级：contracts/Application 单元、隔离 SQLite fresh+upgrade/并发/fence/幂等/崩溃边界测试，相关包类型检查；不外呼。
 
 ### Slice 2：生成链与 HTTP
@@ -53,7 +53,7 @@ slice 1a/1b/2a/2b/3 已交付。2b 的 validation_failed 末项已修；Web unit
 - 阶段与目标：实现从受控精简冻结到 Worker host 发布与 HTTP/Transport 读取的完整生成链。
 - 可观察验收：①8来源/12k单源/60k总量、prompt正文单份与allowlist、原始请求hash/实际模型冻结可核实；②新Workflow/host发布Action接线，只有持久发布成功，调用计数证明不同键并发仅一次成功路径调用；③四路由/严格投影/安全错误/sourceStatus/成功费用成立，length或发布失败保留旧版。
 - 依赖：slice 1；`cosmos.story-deep-read@1` → `agent.invoke@2`（既有maxAttempts=2）→ `artifact.publish@1`（host/maxAttempts=1）。
-- 核心文件：拟新增 application preparation/workflow/control、publish action；现有 [Worker main](../../../apps/worker/src/main.ts)、[API content controller](../../../apps/api/src/app.controller/content.ts)、transport-http 相关内容客户端及聚焦测试。
+- 核心文件：拟新增 application preparation/workflow/control、publish action；现有 [Worker main](../../../apps/backend/src/entries/worker.ts)、[API content controller](../../../apps/backend/src/app.controller/content.ts)、transport-http 相关内容客户端及聚焦测试。
 - 验证层级：Application/Worker/API/Transport 单元、隔离 HTTP/Worker 进程 E2E、调用计数和安全投影、类型检查；本地模型HTTP替身，不真实Provider。
 
 ### Slice 3：Web 阅读体验

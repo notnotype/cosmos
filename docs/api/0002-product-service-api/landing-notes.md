@@ -30,4 +30,4 @@ tokens_est: 900
 
 **为什么第 4 项要改语义而不是新开端点**：`GET /annotations` 的语义就是「查批注」，限定目标是它的一个可选维度而不是它的身份；新开一个「全部批注」端点会让同一资源出现两条读取路径，调用方要自己判断该用哪条。
 
-**行为证据**：[`packages/storage-prisma/src/read-title-projection.test.ts`](../../../packages/storage-prisma/src/read-title-projection.test.ts) 锁定五项行为——三处标题解析、收藏目标消失时标题为 `null`、以及不带目标返回全部而带目标仍然过滤。
+**行为证据**：[`packages/storage-prisma/src/read-title-projection.test.ts`](../../../apps/backend/test/composition/read-title-projection.test.ts) 锁定五项行为——三处标题解析、收藏目标消失时标题为 `null`、以及不带目标返回全部而带目标仍然过滤。

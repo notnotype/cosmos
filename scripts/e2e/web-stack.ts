@@ -61,7 +61,7 @@ async function main(): Promise<void> {
     api = spawnService({
         name: "browser-stack-api",
         command: process.env.NODE_BINARY?.trim() || "node",
-        args: ["apps/api/dist/main.js"],
+        args: ["apps/backend/dist/entries/api.js"],
         cwd: repositoryRoot,
         env: baseEnvironment,
     });
@@ -70,7 +70,7 @@ async function main(): Promise<void> {
     worker = spawnService({
         name: "browser-stack-worker",
         command: process.env.NODE_BINARY?.trim() || "node",
-        args: ["--import", "./scripts/e2e/story-agent-fetch-fixture.mjs", "apps/worker/dist/main.js"],
+        args: ["--import", "./scripts/e2e/story-agent-fetch-fixture.mjs", "apps/backend/dist/entries/worker.js"],
         cwd: repositoryRoot,
         env: baseEnvironment,
     });

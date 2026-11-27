@@ -17,8 +17,8 @@ parent: repo-layout-restructure-v1.md
 
 ## 1. 现状与基线
 
-- 全 API 由 8 个生产控制器注册 160 条路由。AppController 137 条（G03 快照 130 + Task 40 的 7），StoryDeepReadController 4 条，其余 6 个合计 19 条。现有守卫还检查 AppController 的 handler 名，并对 StoryDeepRead 单列断言。[路由守卫](../../apps/api/src/app.controller.route-table.test.ts)
-- 生产代码只有两个 `@Module`，分别是 `AppModule` 和 `ModelConfigurationModule`。API 在 Nest 模块附近手工创建 logger、catalog、仓储、workflow store 和用例，Worker 在自己的启动代码中另建依赖。[API 装配](../../apps/api/src/app.module.ts)、[Worker 入口](../../apps/worker/src/main.ts)
+- 全 API 由 8 个生产控制器注册 160 条路由。AppController 137 条（G03 快照 130 + Task 40 的 7），StoryDeepReadController 4 条，其余 6 个合计 19 条。现有守卫还检查 AppController 的 handler 名，并对 StoryDeepRead 单列断言。[路由守卫](../../apps/backend/test/composition/app.controller.route-table.test.ts)
+- 生产代码只有两个 `@Module`，分别是 `AppModule` 和 `ModelConfigurationModule`。API 在 Nest 模块附近手工创建 logger、catalog、仓储、workflow store 和用例，Worker 在自己的启动代码中另建依赖。[API 装配](../../apps/backend/src/app.module.ts)、[Worker 入口](../../apps/backend/src/entries/worker.ts)
 - `storage-prisma` 生产代码约有 117 处 `$transaction()` 调用。计数按直接调用点统计。阶段 0 还要盘点事务内部的读写、共享辅助函数和外部副作用。
 
 ## 2. 共享装配（方案 A）
@@ -54,7 +54,7 @@ parent: repo-layout-restructure-v1.md
 | `provider` | 模型供应商、配置模型、凭证生命周期和供应商模型发现用例。HTTP 安全接线留在 `app.module.ts`。 |
 | `system` | 系统配置。`catalog` 暂归此处。阶段 0 如发现 system 因此反向依赖业务模块，把 catalog 明确列为 `modules/catalog` 并更新依赖图。 |
 
-`POST /hooks/collection-plans/:token` 保持在 `/api/v1` 外，前缀排除规则留在 `entries/api.ts`。`shared/http` 承载四道安全闸门的 HTTP 层实现和协调：体积限制、速率限制、常量时间凭证校验、以外部事件标识入队的幂等。凭证从请求头读，不回显、不入日志。不存在的入口与无效凭证仍返回同一结果。验证凭证和持久化幂等时，由闸门经 `sources`/`workflow` 用例及其端口调用现有业务实现。计划启用状态、持久工作流可用性等规则仍由业务层执行。[现有 Hook](../../apps/api/src/hook.controller.ts)
+`POST /hooks/collection-plans/:token` 保持在 `/api/v1` 外，前缀排除规则留在 `entries/api.ts`。`shared/http` 承载四道安全闸门的 HTTP 层实现和协调：体积限制、速率限制、常量时间凭证校验、以外部事件标识入队的幂等。凭证从请求头读，不回显、不入日志。不存在的入口与无效凭证仍返回同一结果。验证凭证和持久化幂等时，由闸门经 `sources`/`workflow` 用例及其端口调用现有业务实现。计划启用状态、持久工作流可用性等规则仍由业务层执行。[现有 Hook](../../apps/backend/src/modules/sources/controller/hook.controller.ts)
 
 `shared/primitives/` 只收至少两个模块在用且无业务分支的原语，例如通用错误和结果类型。包含计划归属、连接命名空间或冲突处理的代码随 `sources`。`shared/http/` 收 Nest 的守卫、拦截器、过滤器和中间件。`shared/storage/` 的准入见下节。后端不设通用 `utils/`、`lib/`、`helpers/`，首次实现必须挂载边界和共享检查。[CI 挂载](repo-layout-migration-hazards-v1.md#6-ci-门禁挂载)
 
@@ -93,9 +93,9 @@ Prisma 版 `run` 在一个 `$transaction` 回调中创建上下文，适配器�
 
 | 真实写入 | 拟归属及发起方 | 必须保住的边界 |
 | --- | --- | --- |
-| [Story merge](../../packages/storage-prisma/src/repository/story-merge.ts) 当前在一个事务中改 `Entry`、`EntryStoryLink`、`TopicMembership`、`StoryEntity`、`CollectionItem`、`Favorite`、`LabelAssignment`、`Annotation`、`SpotlightPlacement`、`StoryAlias` 并记事件 | 以 `story` 的 merge 用例为起点，Entry/相关链接由各自的唯一所有者端口改。按矩阵确认 `content`、`topics`、`entities`、`organize`、`board` 的写入面和依赖方向。 | 去重、别名、关系重指向、事件一次提交。若只拆库方法导致环，先调整编排位置再迁。 |
-| [看板分区](../../packages/storage-prisma/src/repository/board-content.ts) 的 `createSection` 与[集合加条目](../../packages/storage-prisma/src/repository/collections.ts) 的 `addCollectionItem` | `board` 持有分区位置和写入。`organize` 持有集合条目与去重，各自的用例独立发起事务。 | 分区移位、插入、事件同一事务。集合成员的查重、插入、事件同一事务。详情加载保持原有提交后语义。 |
-| [Provider 凭证](../../packages/storage-prisma/src/model-provider-credential-repository.ts) 的 `register`/`publish` 和 [Provider 删除](../../packages/storage-prisma/src/model-provider-removal-repository.ts) | `provider` 持有 `ModelProvider`、`ModelConfigurationOperation` 和 `ConfiguredModel`。 | 注册和发布分别提交各自的数据库操作。删除时版本/待处理状态与子模型检查和删除同一事务。凭证文件 I/O、故障恢复与删除后清理留在事务外，沿用补偿与幂等。 |
+| [Story merge](../../apps/backend/src/modules/story/adapters/story-merge-adapter.ts) 当前在一个事务中改 `Entry`、`EntryStoryLink`、`TopicMembership`、`StoryEntity`、`CollectionItem`、`Favorite`、`LabelAssignment`、`Annotation`、`SpotlightPlacement`、`StoryAlias` 并记事件 | 以 `story` 的 merge 用例为起点，Entry/相关链接由各自的唯一所有者端口改。按矩阵确认 `content`、`topics`、`entities`、`organize`、`board` 的写入面和依赖方向。 | 去重、别名、关系重指向、事件一次提交。若只拆库方法导致环，先调整编排位置再迁。 |
+| [看板分区](../../apps/backend/src/modules/board/adapters/board-content-adapter.ts) 的 `createSection` 与[集合加条目](../../apps/backend/src/modules/organize/adapters/collections-adapter.ts) 的 `addCollectionItem` | `board` 持有分区位置和写入。`organize` 持有集合条目与去重，各自的用例独立发起事务。 | 分区移位、插入、事件同一事务。集合成员的查重、插入、事件同一事务。详情加载保持原有提交后语义。 |
+| [Provider 凭证](../../apps/backend/src/modules/provider/adapters/model-provider-credential-repository.ts) 的 `register`/`publish` 和 [Provider 删除](../../apps/backend/src/modules/provider/adapters/model-provider-removal-repository.ts) | `provider` 持有 `ModelProvider`、`ModelConfigurationOperation` 和 `ConfiguredModel`。 | 注册和发布分别提交各自的数据库操作。删除时版本/待处理状态与子模型检查和删除同一事务。凭证文件 I/O、故障恢复与删除后清理留在事务外，沿用补偿与幂等。 |
 
 `shared/storage/` 仅包含 Blob 通用端口和适配器、UnitOfWork/事务上下文的 Prisma 实现、Prisma CLI 定位与运行基础设施。仓储的表写入实现归各模块 `adapters/`。事件持久化同样指定唯一所有者。Blob 文件系统操作不参与 SQLite 原子提交，业务层保留原有补偿。来源与 Agent 分别持有外部 HTTP/LLM 端口。用例需要可预测的时间或 ID 时，通过专用接口注入。共享存储不承载业务校验、跨域编排或全量业务仓储。
 
@@ -127,7 +127,7 @@ Prisma 版 `run` 在一个 `$transaction` 回调中创建上下文，适配器�
 
 ## 7. 后端路径切换清单
 
-- 3b-1 把 schema 和历史 migrations 原样移入 `apps/backend/prisma/`，Prisma 依赖归后端，适配器同阶段切换。`prisma-cli.ts` 进 `shared/storage/`，从当前文件向上查找对应的 `package.json`，随后沿用包内、提升与 Bun store 的解析回退。源码和 `dist` 的层级都要覆盖，避免固定 `..` 深度。[现有 CLI 解析](../../packages/storage-prisma/src/prisma-cli.ts)
+- 3b-1 把 schema 和历史 migrations 原样移入 `apps/backend/prisma/`，Prisma 依赖归后端，适配器同阶段切换。`prisma-cli.ts` 进 `shared/storage/`，从当前文件向上查找对应的 `package.json`，随后沿用包内、提升与 Bun store 的解析回退。源码和 `dist` 的层级都要覆盖，避免固定 `..` 深度。[现有 CLI 解析](../../apps/backend/src/shared/storage/prisma-cli.ts)
 - Story 验收将 `historicalSchemaPrefix` 固定为 `packages/storage-prisma/prisma`，供冻结 commit 的 `git ls-tree`/`git show` 和临时快照路径使用。`workingSchemaPrefix` 设为 `apps/backend/prisma`，读取工作树叠加层后将其写入同一历史快照目录。保持隔离数据库和来源清单，测试同步从新目录读工作树、从历史布局读临时快照，验收 CI 仍取完整历史。[隔离脚本](../../scripts/acceptance/story-agent-isolation.ts)、[runner 测试](../../scripts/acceptance/story-agent-runner.test.ts)
 - 3b-1 保留 `dev:api` 经 tsx watch、`dev:worker` 经 Bun watch，各指向自己的 TS 入口。后端统一 tsconfig 保留 `experimentalDecorators` 和 `emitDecoratorMetadata`。该选项会改变 tsc 的装饰器元数据输出，Worker 使用同一配置编译但继续不依赖 Nest 注入和反射。分别验证 tsx/Bun 开发启动、构建后的 Node 入口与信号退出，将装饰器和 `reflect-metadata` 依赖限制在 HTTP 一侧。[现 API 开发命令](../../apps/api/package.json)、[现 Worker 开发命令](../../apps/worker/package.json)
 - 3b-1 同 PR 改开发、Prisma、smoke、进程 e2e、acceptance 与 Task 39 的入口、旧包导入和资源路径。更新 Docker COPY、安装工作区清单、Prisma generate 的时机、schema 与 CLI 路径、`start-api.sh`、Compose 两入口。用旧目录已不存在的安装环境确认两进程可启动，避免本地残留掩盖漏改。Docker 和验收不得拖到 3c。[启动脚本](../../docker/start-api.sh)、[Dockerfile](../../docker/Dockerfile)、[Compose](../../docker/compose.yml)

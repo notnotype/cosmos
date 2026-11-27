@@ -1,8 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import type { StoryAgentWorkflowControl } from "@cosmos/application";
-import type { WorkflowHostComposition } from "../../apps/worker/src/workflow-host.js";
-import { withBoundedProviderTransport } from "../../.agents/tasks/39-pi-ai-adapter/connection-smoke-harness.js";
+import type { StoryAgentWorkflowControl } from "@cosmos/backend";
+import type { WorkflowHostComposition } from "../../apps/backend/src/worker/workflow-host.js";
+import { withBoundedProviderTransport } from "./pi-ai-adapter/connection-smoke-harness.js";
 import { acceptancePlan, storySnapshot } from "./story-agent-plan.js";
 import { abortable } from "./story-agent-deadline.js";
 

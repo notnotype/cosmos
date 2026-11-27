@@ -13,7 +13,7 @@ export async function startBodyApi(root: string) {
         COSMOS_API_HOST: "127.0.0.1", COSMOS_API_PORT: String(port), COSMOS_ALLOWED_ORIGIN: origin,
         COSMOS_MODEL_CONFIGURATION_AUTHORITIES: `127.0.0.1:${port}` };
     const api = spawnService({ name: "task40-body-api", command: process.env.NODE_BINARY?.trim() || "node",
-        args: ["apps/api/dist/main.js"], cwd: repositoryRoot, env });
+        args: ["apps/backend/dist/entries/api.js"], cwd: repositoryRoot, env });
     try { await waitForHttp(`${origin}/readyz`, 200, 30_000); }
     catch { await stopManagedProcess(api, "force"); throw new Error("Isolated API failed to start; raw logs suppressed"); }
     return { origin, env, stop: () => stopManagedProcess(api, "force") };

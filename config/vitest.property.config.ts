@@ -7,6 +7,7 @@ export default defineConfig({
     root: rootDirectory,
     resolve: {
         alias: {
+            "@cosmos/backend": resolve(rootDirectory, "apps/backend/src/composition/index.ts"),
             "@cosmos/api-views": resolve(rootDirectory, "packages/api-views/src/index.ts"),
             "@cosmos/plugin-sdk": resolve(rootDirectory, "packages/plugin-sdk/src/index.ts"),
             "@cosmos/contracts": resolve(rootDirectory, "packages/contracts/src/index.ts"),
@@ -22,9 +23,8 @@ export default defineConfig({
     },
     test: {
         include: [
-            "packages/**/src/**/*.property.test.ts",
-            "apps/**/src/**/*.property.test.ts",
-            "test/properties/**/*.test.ts",
+            "packages/**/test/**/*.property.test.ts",
+            "apps/**/test/**/*.property.test.ts",
         ],
         fileParallelism: false,
         testTimeout: 60_000,

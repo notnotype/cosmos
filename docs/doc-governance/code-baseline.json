@@ -4,7 +4,6 @@
   "note": "存量超标登记：条目只允许移除、登记值只允许下调（治理目标）；基线内文件增长只报 warning，不阻塞 CI",
   "files": {
     "packages/logging/src/index.ts": 19935,
-    "packages/storage-prisma/src/repository/sources.ts": 31120,
     "plugins/rss/src/index.ts": 21771
   }
 }

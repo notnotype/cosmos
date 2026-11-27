@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { pathToFileURL } from "node:url";
-import { assertUsableCredential, readCredentialWithoutEcho, validateRunnerInvocation } from "../../.agents/tasks/39-pi-ai-adapter/connection-smoke-harness.js";
+import { assertUsableCredential, readCredentialWithoutEcho, validateRunnerInvocation } from "./pi-ai-adapter/connection-smoke-harness.js";
 import { repositoryRoot, snapshotCommit } from "./story-agent-isolation.js";
 import { bodyAcceptancePlan } from "./story-body-plan.js";
 

@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { FileSecretStore, PrismaCosmosRepository } from "@cosmos/storage-prisma";
-import { resolvePrismaCliPath } from "../../packages/storage-prisma/src/prisma-cli.js";
-import type { SecretStorePort } from "@cosmos/application";
+import { FileSecretStore, PrismaCosmosRepository } from "@cosmos/backend";
+import { resolvePrismaCliPath } from "../../apps/backend/src/shared/storage/prisma-cli.js";
+import type { SecretStorePort } from "@cosmos/backend";
 
 export const repositoryRoot = resolve(import.meta.dirname, "../..");
 // This immutable commit supplies the base 43 migrations; schema-snapshot-manifest.json identifies the explicit working-tree overlay.
@@ -31,7 +31,8 @@ function requireSnapshotCommit(): void {
     }
 }
 
-const schemaPrefix = "packages/storage-prisma/prisma";
+const historicalSchemaPrefix = "packages/storage-prisma/prisma";
+const workingSchemaPrefix = "apps/backend/prisma";
 const overlayMigrationNames = [
     "20261111080000_task_42_cache_tiered_pricing",
     "20261112090000_task_42_story_agent_timeout",
@@ -44,22 +45,22 @@ export async function prepareStoryIsolation() {
     const root = await mkdtemp(join(parent, "task40-story-"));
     let repository: PrismaCosmosRepository | undefined;
     try {
-        const files = execFileSync("git", ["ls-tree", "-r", "--name-only", snapshotCommit, "--", schemaPrefix],
+        const files = execFileSync("git", ["ls-tree", "-r", "--name-only", snapshotCommit, "--", historicalSchemaPrefix],
             { cwd: repositoryRoot, encoding: "utf8" }).trim().split(/\r?\n/);
         const baseMigrations = files.filter((file) => file.endsWith("/migration.sql")).sort();
         if (baseMigrations.length !== 43 || !baseMigrations.at(-1)?.includes("/20261106085039_task_41_connection_agent_separation/")) {
             throw new Error("Re-audit the immutable Story acceptance migration boundary.");
         }
         for (const file of files) {
-            if (!file.startsWith(`${schemaPrefix}/`) || file.includes("..")) throw new Error("Invalid schema snapshot path");
+            if (!file.startsWith(`${historicalSchemaPrefix}/`) || file.includes("..")) throw new Error("Invalid schema snapshot path");
             const destination = join(root, "snapshot", file);
             await mkdir(dirname(destination), { recursive: true });
             await writeFile(destination, execFileSync("git", ["show", `${snapshotCommit}:${file}`], { cwd: repositoryRoot }));
         }
         const overlays = [];
         for (const path of ["schema.prisma", ...overlayMigrationNames.map((name) => `migrations/${name}/migration.sql`)]) {
-            const bytes = await readFile(join(repositoryRoot, schemaPrefix, path));
-            const destination = join(root, "snapshot", schemaPrefix, path);
+            const bytes = await readFile(join(repositoryRoot, workingSchemaPrefix, path));
+            const destination = join(root, "snapshot", historicalSchemaPrefix, path);
             await mkdir(dirname(destination), { recursive: true });
             await writeFile(destination, bytes);
             overlays.push({ path, sha256: createHash("sha256").update(bytes).digest("hex") });
@@ -71,7 +72,7 @@ export async function prepareStoryIsolation() {
         await mkdir(dataRoot);
         const databaseUrl = `file:${join(dataRoot, "cosmos.sqlite").replaceAll("\\", "/")}`;
         execFileSync(process.execPath, [resolvePrismaCliPath(), "migrate", "deploy", "--schema",
-            join(root, "snapshot", schemaPrefix, "schema.prisma")],
+            join(root, "snapshot", historicalSchemaPrefix, "schema.prisma")],
         { cwd: repositoryRoot, env: { ...process.env, DATABASE_URL: databaseUrl }, stdio: "ignore" });
         const secretRefs = new Set<string>();
         const filesStore = new FileSecretStore({ root: join(dataRoot, "secrets") });

@@ -10,13 +10,17 @@ ENV COSMOS_API_URL=${COSMOS_API_URL}
 
 COPY package.json bun.lock tsconfig.base.json tsconfig.node.json ./
 COPY apps/api/package.json apps/api/package.json
+COPY apps/backend/package.json apps/backend/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY apps/worker/package.json apps/worker/package.json
+COPY packages/agent-pi-ai/package.json packages/agent-pi-ai/package.json
+COPY packages/api-views/package.json packages/api-views/package.json
 COPY packages/application/package.json packages/application/package.json
 COPY packages/blob-store/package.json packages/blob-store/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/domain/package.json packages/domain/package.json
 COPY packages/logging/package.json packages/logging/package.json
+COPY packages/plugin-sdk/package.json packages/plugin-sdk/package.json
 COPY packages/storage-prisma/package.json packages/storage-prisma/package.json
 COPY packages/worker-admin/package.json packages/worker-admin/package.json
 COPY packages/transport-http/package.json packages/transport-http/package.json
@@ -27,7 +31,7 @@ RUN bun install --frozen-lockfile
 
 COPY . .
 
-RUN bun run build
+RUN bun run db:generate && bun run build
 
 FROM node:24-bookworm-slim AS runtime
 

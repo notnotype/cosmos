@@ -1,4 +1,4 @@
-import type { PrismaCosmosRepository } from "@cosmos/storage-prisma";
+import type { PrismaCosmosRepository } from "@cosmos/backend";
 import { bodyRepresentation as representation, bodySource, bodyStory, sourceText } from "./story-body-plan.js";
 
 export async function seedBodyStory(repository: PrismaCosmosRepository): Promise<void> {

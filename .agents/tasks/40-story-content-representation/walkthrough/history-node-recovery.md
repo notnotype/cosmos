@@ -16,12 +16,12 @@ tokens: 1700
 
 ### 2026-10-27：Node recovery 诊断结果
 
-根因是旧测试预期失效，不是 Worker 未接管。批准的 [Host 派发保护](../../../../docs/research/history/aegis/plans/2026-10-18-task39-provider-discovery.md)禁止结果未知时自动重发；[持久 owner](../../../../packages/storage-prisma/src/workflow-host-store/activity-store.ts)消费派发授权后，崩溃/租约过期必须终止为 `outcome_unknown`。该规则通用于 Activity，包含 RSS，不只模型请求。原测试仍等第二个 HTTP 请求，故确定超时；未改产品或放宽等待上限。
+根因是旧测试预期失效，不是 Worker 未接管。批准的 [Host 派发保护](../../../../docs/research/history/aegis/plans/2026-10-18-task39-provider-discovery.md)禁止结果未知时自动重发；[持久 owner](../../../../apps/backend/src/modules/workflow/adapters/workflow-host-store/activity-store.ts)消费派发授权后，崩溃/租约过期必须终止为 `outcome_unknown`。该规则通用于 Activity，包含 RSS，不只模型请求。原测试仍等第二个 HTTP 请求，故确定超时；未改产品或放宽等待上限。
 
 证据/测试过程：
 
 - 原样构建及 recovery RED：`Timed out waiting for second Worker started and reclaimed RSS`。隔离 DB 显示唯一 Job `failed_terminal`/`outcome_unknown`/attempts=1、Run `failed`、无 Entry/Observation；第二 Worker 已启动。请求已到本地 RSS，但响应尚未释放。
-- 改 [recovery E2E](../../../../e2e/recovery.e2e.test.ts)：观察真实 Job/Run 租约过期替代固定 1250ms sleep；断言已消费派发授权、第二 Worker 完成未知结果终止、清除租约且不再尝试。释放旧响应后等待 completion 安全排空，仍仅一次请求、一个 Job、零来源事实/空 Feed；日志脱敏和隔离清理保留，主要行为移入实际测试用例。初版曾误把配置 Worker ID 当作租约 owner，已按真实带 PID 的 instanceId 修正断言。
+- 改 [recovery E2E](../../../../apps/backend/test/e2e/recovery.e2e.test.ts)：观察真实 Job/Run 租约过期替代固定 1250ms sleep；断言已消费派发授权、第二 Worker 完成未知结果终止、清除租约且不再尝试。释放旧响应后等待 completion 安全排空，仍仅一次请求、一个 Job、零来源事实/空 Feed；日志脱敏和隔离清理保留，主要行为移入实际测试用例。初版曾误把配置 Worker ID 当作租约 owner，已按真实带 PID 的 instanceId 修正断言。
 - 终止 Run 的失败 completion 会经当前错误分类重试至 `dead_letter`，日志出现 `Workflow run is not pending: failed.`。这是现有排空路径，不是第二次外呼；本步明确断言排空后无新增事实，未顺手修改该生命周期。通用 completion 分类/减少无用重试留后续评估。
 - Windows 验证前置曾受默认 `BUN_BINARY=bun` 的 `spawnSync bun EINVAL` 阻断；外层命令指定已核实的 Bun 可执行文件后继续，未改仓库路径默认值。所有 API/Worker 仍运行真实 Node dist，RSS 为本地合成源，无真实来源或模型请求。
 

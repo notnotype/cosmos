@@ -150,11 +150,11 @@ API 默认绑定 `127.0.0.1:14310`，适合本地/loopback 使用。改变 host 
 
 ## 实现与测试锚点
 
-- 启动、prefix、CORS、探针、信号关闭：[`apps/api/src/main.ts`](../../../apps/api/src/main.ts)。
-- Nest provider 组合：[`apps/api/src/app.module.ts`](../../../apps/api/src/app.module.ts)。
-- health Product DTO：[`apps/api/src/app.controller/sources.ts`](../../../apps/api/src/app.controller/sources.ts)、[`packages/application/src/index.ts`](../../../packages/application/src/index.ts)。
+- 启动、prefix、CORS、探针、信号关闭：[`apps/api/src/main.ts`](../../../apps/backend/src/entries/api.ts)。
+- Nest provider 组合：[`apps/api/src/app.module.ts`](../../../apps/backend/src/app.module.ts)。
+- health Product DTO：[`apps/api/src/app.controller/sources.ts`](../../../apps/backend/src/app.controller/sources.ts)、[`packages/application/src/index.ts`](../../../packages/application/src/index.ts)。
 - repository health 与 Worker heartbeat 投影：[`packages/storage-prisma/src/index.ts`](../../../packages/storage-prisma/src/index.ts)。
-- API Controller 行为测试（SSE、probe、run projection）：[`apps/api/src/app.controller.runs.test.ts`](../../../apps/api/src/app.controller.runs.test.ts)、[`apps/api/src/app.controller.sources.test.ts`](../../../apps/api/src/app.controller.sources.test.ts)。
+- API Controller 行为测试（SSE、probe、run projection）：[`apps/api/src/app.controller.runs.test.ts`](../../../apps/backend/test/composition/app.controller.runs.test.ts)、[`apps/api/src/app.controller.sources.test.ts`](../../../apps/backend/test/composition/app.controller.sources.test.ts)。
 - 相关共享字段与 Zod schema：[`packages/contracts/src/index.ts`](../../../packages/contracts/src/index.ts)。
 
 ## 非目标/边界

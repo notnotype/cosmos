@@ -14,8 +14,8 @@
 
 以下三项是本轮开始时的两价基线，从代码推断，仅解释变更动机，不再是当前合同。当前四价、币种、阶梯、旧数据兼容和重建验收以[公共合同](../spec/contracts/0001-public-contracts.md#模型定价与调用费用当前合同)为准；模型表已新增显式列，调用适配器与 Web 创建/编辑已接通，全仓回归及离线浏览器、组件实验室验收通过：
 
-- [ConfiguredModel schema](../../packages/storage-prisma/prisma/schema.prisma) 只有 `inputPricePerMillion`、`outputPricePerMillion` 两项 `Decimal? @default(0)`；不存在缓存价格、币种或分档列。
-- [invocation v2 适配器](../../packages/agent-pi-ai/src/invocation-v2.ts) 的 `mapResponseV2` 只投影 input/output/totalTokens；`calculateCost` 只按输入、输出计算并固定 `currency: "USD"`，没有缓存分项或整次调用选档。
+- [ConfiguredModel schema](../../apps/backend/prisma/schema.prisma) 只有 `inputPricePerMillion`、`outputPricePerMillion` 两项 `Decimal? @default(0)`；不存在缓存价格、币种或分档列。
+- [invocation v2 适配器](../../apps/backend/src/modules/agent/adapters/pi-ai/invocation-v2.ts) 的 `mapResponseV2` 只投影 input/output/totalTokens；`calculateCost` 只按输入、输出计算并固定 `currency: "USD"`，没有缓存分项或整次调用选档。
 - [API 当前合同](../api/0009-provider-model-configuration.md#task-42-当前合同与历史目标更正) 仍是可选两价，创建省略价格得到已知 0；不能把它描述为未知价格。API 已有模型 PATCH，Web 模型配置当前只有创建/删除；新增编辑 UI 是本轮目标。
 
 ## 已接受方案与冻结字段

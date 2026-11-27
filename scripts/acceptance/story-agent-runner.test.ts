@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
-import { FileSecretStore, PrismaCosmosRepository, PrismaSystemConfigRepository } from "@cosmos/storage-prisma";
+import { FileSecretStore, PrismaCosmosRepository, PrismaSystemConfigRepository } from "@cosmos/backend";
 import { prepareStoryIsolation, repositoryRoot, snapshotCommit } from "./story-agent-isolation.js";
 import { access, readFile, readdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { acceptancePlan, createOfflineStoryTransport, runStoryAcceptance } from "./story-agent-runner.js";
-import { ContentQuery } from "@cosmos/application";
-import { prepareStoryAgentRequest } from "../../packages/application/src/story-agent-preparation.js";
+import { ContentQuery } from "@cosmos/backend";
+import { prepareStoryAgentRequest } from "../../apps/backend/src/modules/story/application/story-agent-preparation.js";
 import { configureStoryConnection, storySnapshot } from "./story-agent-plan.js";
 
 it("configures an isolated model that the current worker resolver can load without a model connection", async () => {
@@ -19,7 +19,7 @@ it("configures an isolated model that the current worker resolver can load witho
         ];
         const overlayPaths = ["schema.prisma", ...overlayMigrationNames.map((name) => `migrations/${name}/migration.sql`)];
         const overlays = await Promise.all(overlayPaths.map(async (path) => {
-            const source = await readFile(join(repositoryRoot, "packages/storage-prisma/prisma", path));
+            const source = await readFile(join(repositoryRoot, "apps/backend/prisma", path));
             const copied = await readFile(join(root, "snapshot/packages/storage-prisma/prisma", path));
             expect(copied).toEqual(source);
             return { path, sha256: createHash("sha256").update(source).digest("hex") };

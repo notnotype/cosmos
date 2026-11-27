@@ -51,7 +51,7 @@ try {
     api = spawnService({
         name: "real-source-ingest-api",
         command: process.env.NODE_BINARY?.trim() || "node",
-        args: ["apps/api/dist/main.js"],
+        args: ["apps/backend/dist/entries/api.js"],
         cwd: repositoryRoot,
         env: apiEnv,
     });

@@ -260,8 +260,8 @@ Registry 不依赖远程 worker 客户端、持久化适配器、调度器或 le
 
 ## 实现与测试锚点
 
-- 实现：[packages/application/src/action.ts](../../../packages/application/src/action.ts#L13-L247)，行 13-247。
-- 测试：[packages/application/src/action.test.ts](../../../packages/application/src/action.test.ts#L59-L240)，行 59-240。
+- 实现：[packages/application/src/action.ts](../../../apps/backend/src/modules/workflow/application/action.ts#L13-L247)，行 13-247。
+- 测试：[packages/application/src/action.test.ts](../../../apps/backend/test/modules/workflow/action.test.ts#L59-L240)，行 59-240。
 - 测试覆盖重点：版本 ref、重复注册、非法 ref、执行上下文、host fence 隔离、输入/输出 schema 和错误分类。
 - 合同来源：[公共契约](../contracts/0001-public-contracts.md)。
 

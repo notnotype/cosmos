@@ -111,5 +111,5 @@ Phase 2 收口尾巴。维护者 2026-09-15 按真人验收结论把拖拽排序
 - 浏览器产品 E2E：**20/20 通过**（本轮含已登记间歇用例 `splits a Story into successors and keeps a historical shell` 也通过，该用例的不稳定性不因本轮改变）。用例 `moves a block to the slot right below its drop target`：自建四个区块的分区，断言每个区块的拖动入口指向自己，并调 `moves` 命令验证「A 落到 B 下方」得到 `[B, A, C, D]`，刷新后顺序保持、上移/下移按钮仍可用。
 - 组件实验室浏览器 **13/13 通过**（新增 `board-sortable-blocks` 登记未破坏既有场景）；`bun run docs:check` 634 文件 `failures=[]`；`git diff --check` 干净；`bun install --frozen-lockfile` 通过（锁文件与 `apps/web/package.json` 一致）。
 - **拖拽手势本身仍未自动化**：坐标方案试了 6 轮都不可靠——看板区块高度从约 230px 到 2400px 不等（内容流与来源健康区块），指针拖拽要求起点与落点同时在视口内，而 `locator.boundingBox()` 内部会先 `scrollIntoViewIfNeeded()`，测量动作本身就把看板挪出视口（实测 scrollY 从 244 跳到 6815，`elementFromPoint` 全部落到 `MAIN` 上）。键盘路径能激活拖拽（Space 后拖动浮层出现），但「放下」按键未被 dnd-kit 键盘传感器接收，代码里没有可靠的替代动作，就没有把这个用例留在套件里（本仓库已有两条登记在案的间歇用例，不再新增一条不稳定的）。**落点语义与本地落定已有单测，服务端往返有 E2E，但「按住拖动松手」这一步仍需真人复核**——本切片的两轮缺陷都来自真人实测，且都是自动化没有覆盖到的那一段。
-- 服务端排序语义此前已有覆盖，无需重复：[`packages/storage-prisma/src/board-domain.test.ts`](../../../packages/storage-prisma/src/board-domain.test.ts) 覆盖跨分区移动 + 两侧 position 连续化。
+- 服务端排序语义此前已有覆盖，无需重复：[`packages/storage-prisma/src/board-domain.test.ts`](../../../apps/backend/test/composition/board-domain.test.ts) 覆盖跨分区移动 + 两侧 position 连续化。
 - 未运行：Node 进程 E2E、Windows Node smoke、Docker/Compose、发布部署、真实来源联网验收。

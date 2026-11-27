@@ -92,7 +92,7 @@ sourceStatus 读取时计算 current/superseded/unavailable，不回写正文；
 
 Web 入口仍在 Story 左栏关键事实后、候选前，右栏不动。包含按钮/状态、1秒轮询、sessionStorage 恢复、版本选择、时间/实际模型/成功费用与观点标记，沿用无障碍、1024/1440 约束。
 
-点击 evidence 打开只读“来源证据”抽屉，复用 [既有内容 API:76](../../apps/backend/src/app.controller/content.ts#L76)，以 entryRevisionId + representationVersion 读取并定位 blockId，无 blockId 定位内容起点；不新建历史 API。StorySourceReader 只负责最新版本，抽屉负责精确版本。版本缺失固定显示“该来源证据暂不可用，报告正文仍可阅读。”；块缺失显示“该证据位置暂不可用，可阅读此版本来源内容。”，不阻塞正文。抽屉须键盘可操作并管理焦点。
+点击 evidence 打开只读“来源证据”抽屉，复用 [既有内容 API:76](../../apps/backend/src/modules/content/controller/content.controller.ts)，以 entryRevisionId + representationVersion 读取并定位 blockId，无 blockId 定位内容起点；不新建历史 API。StorySourceReader 只负责最新版本，抽屉负责精确版本。版本缺失固定显示“该来源证据暂不可用，报告正文仍可阅读。”；块缺失显示“该证据位置暂不可用，可阅读此版本来源内容。”，不阻塞正文。抽屉须键盘可操作并管理焦点。
 
 ### 7. 迁移、回滚与交付边界
 

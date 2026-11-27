@@ -5,8 +5,8 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import {
     AppModule,
+    cosmosCore,
     cosmosLogger,
-    cosmosRepository,
 } from "../app.module.js";
 import { WEBHOOK_ENTRY_ROUTE_PATH } from "../modules/sources/index.js";
 import {
@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
     let shuttingDown = false;
     try {
         cosmosLogger.info("api.bootstrap.started");
-        await cosmosRepository.initialize();
+        await cosmosCore.initialize();
         const expressApp = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
         configureModelConfigurationBodyParsers(expressApp);
         expressApp.use(storyDeepReadBodyParserError);
@@ -94,7 +94,7 @@ async function bootstrap(): Promise<void> {
                 }, error);
             }
             try {
-                await cosmosRepository.close();
+                await cosmosCore.close();
             } catch (error) {
                 shutdownFailed = true;
                 cosmosLogger.error("api.stop_failed", {
@@ -127,7 +127,7 @@ async function bootstrap(): Promise<void> {
             }, cleanupError);
         }
         try {
-            await cosmosRepository.close();
+            await cosmosCore.close();
         } catch (cleanupError) {
             cosmosLogger.error("api.stop_failed", {
                 stage: "bootstrap.repository.close",

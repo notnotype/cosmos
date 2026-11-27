@@ -20,12 +20,12 @@
 
 | 当前事实 | 已核实锚点与含义 |
 | --- | --- |
-| 候选生成、进度查询、列表三路由已存在 | [content.ts:134](../../apps/backend/src/app.controller/content.ts#L134)、[146](../../apps/backend/src/app.controller/content.ts#L146)、[154](../../apps/backend/src/app.controller/content.ts#L154)；报告另立合同 |
+| 候选生成、进度查询、列表三路由已存在 | [content.ts:134](../../apps/backend/src/modules/story/controller/story.controller.ts)、[146](../../apps/backend/src/modules/story/controller/story.controller.ts)、[154](../../apps/backend/src/modules/story/controller/story.controller.ts)；报告另立合同 |
 | Worker 注册，Workflow 定义在 Application | [main.ts:161](../../apps/backend/src/entries/worker.ts#L161)、[story-agent-workflow.ts:45](../../apps/backend/src/modules/story/application/story-agent-workflow.ts#L45)；现有链是调用后保存候选 |
 | 候选保存受 fence 保护，接受会写 StoryRevision | [story-agent-candidates.ts:38](../../apps/backend/src/modules/story/adapters/story-agent-candidates-adapter.ts#L38)、[122](../../apps/backend/src/modules/story/adapters/story-agent-candidates-adapter.ts#L122)；复用 fenced save，不复用接受语义 |
 | envelope 创建自行开启事务，无外部事务参数 | [envelope-store.ts:10](../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts#L10)、[24](../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts#L24)；原子入队必须先抽共享事务 helper |
 | Agent 调用已有重试声明 | [agent-invocation-v2.ts:45](../../apps/backend/src/modules/agent/application/agent-invocation-v2.ts#L45)；trusted_worker、maxAttempts=2，最多两次尝试 |
-| 精确来源表示读取已有 HTTP 入口 | [content.ts:76](../../apps/backend/src/app.controller/content.ts#L76)；支持 entryRevisionId 与 representationVersion |
+| 精确来源表示读取已有 HTTP 入口 | [content.ts:76](../../apps/backend/src/modules/content/controller/content.controller.ts)；支持 entryRevisionId 与 representationVersion |
 | 块、证据和阅读器可复用 | [content-representation.ts:57](../../packages/api-views/src/content-representation.ts#L57)、[122](../../packages/api-views/src/content-representation.ts#L122)、[ContentBlockReader:56](../../apps/web/src/features/story/view/content-block-reader.tsx#L56)；块要求非空 id，需另做无 id 模型输入预检 |
 | 阅读页布局与生成恢复已有模式 | [story-reading.tsx:210](../../apps/web/src/features/story/view/pages/story-reading.tsx#L210)、[289](../../apps/web/src/features/story/view/pages/story-reading.tsx#L289)、[320](../../apps/web/src/features/story/view/pages/story-reading.tsx#L320)、[generation hook:94](../../apps/web/src/features/story/viewmodel/use-story-agent-generation.ts#L94)；关键事实后接候选，右栏编辑，sessionStorage 与 1 秒轮询 |
 | 来源状态是实时投影 | [story-agent-source-status.ts:8](../../apps/backend/src/modules/story/adapters/story-agent-source-status.ts#L8)；缺失不可用，revision/representation 取代为 superseded |

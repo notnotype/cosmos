@@ -39,12 +39,14 @@ export const WEBHOOK_ENTRY_ROUTE_PATH = "hooks/collection-plans/:token";
  * 这个端点是一个外部副作用面，因此四道闸门缺一不可：体积上限、速率上限、常量时间凭证
  * 校验、幂等（外部事件标识就是幂等键）。凭证只从 header 读，明文从不回显、从不进日志。
  */
+export const SOURCES_WEBHOOK_PORT = "COSMOS_SOURCES_WEBHOOK_PORT";
+
 @Controller()
 export class HookController {
     private readonly limiter = new WebhookEntryRateLimiter(WEBHOOK_MAX_REQUESTS_PER_MINUTE, 60_000);
 
     constructor(
-        @Inject("COSMOS_PRODUCT_PORT")
+        @Inject(SOURCES_WEBHOOK_PORT)
         private readonly repository: WebhookHookRepositoryPort,
         @Optional()
         @Inject("COSMOS_WORKFLOW_CONTROL")

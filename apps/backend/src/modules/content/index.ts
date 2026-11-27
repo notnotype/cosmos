@@ -76,3 +76,12 @@ export { PrismaMediaAdapter } from "./adapters/media-adapter.js";
 export { PrismaSearchAdapter } from "./adapters/search-adapter.js";
 export { entryRelationIndexByEntry, exactTemporalValue, toAssetSnapshot } from "./adapters/content-helpers.js";
 export { writeEntryRelation } from "./adapters/entry-relation-command.js";
+export {
+    toPublicAsset,
+    toPublicEntryDetail,
+    toPublicPage,
+    toPublicRevisionDetail,
+} from "./application/public-projection.js";
+export type { ContentHttpPort } from "./ports/content-http.port.js";
+export { CONTENT_HTTP_PORT, ContentController } from "./controller/content.controller.js";
+export { ContentModule, type ContentModuleOptions } from "./module.js";

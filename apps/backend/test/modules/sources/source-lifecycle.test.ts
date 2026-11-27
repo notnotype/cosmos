@@ -2,9 +2,8 @@ import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
 import { createBuiltinManifestCatalog } from "@cosmos/backend";
-import { AppController } from "../../../src/app.controller.js";
-import { toPublicSource } from "../../../src/app.controller/internals.js";
-import { SourceProbeService } from "../../../src/modules/sources/application/source-probe.service.js";
+import { SourceProbeService, SourcesController, toPublicSource } from "../../../src/modules/sources/index.js";
+import { withPipes } from "../../fixtures/controller-pipe-invoker.js";
 
 const source = {
     id: "source-1",
@@ -22,7 +21,7 @@ const source = {
     lastError: null,
 };
 
-describe("AppController Source mutations", () => {
+describe("SourcesController Source mutations", () => {
     it("validates replacement config before updating a Source", async () => {
         const repository = {
             getSource: vi.fn().mockResolvedValue(source),
@@ -33,12 +32,12 @@ describe("AppController Source mutations", () => {
                 throw new Error("Missing required source configuration field: feedUrl");
             }),
         };
-        const controller = new AppController(repository as never, sourceProbe as never);
+        const controller = withPipes(new SourcesController(repository as never, sourceProbe as never));
 
         const error = await controller.updateSource("source-1", {
             baseRevisionId: "source-1:1",
             config: {},
-        }).catch((value) => value);
+        } as never).catch((value) => value);
 
         expect(error).toBeInstanceOf(BadRequestException);
         expect(error.getResponse()).toMatchObject({ code: "validation_failed" });
@@ -59,17 +58,17 @@ describe("AppController Source mutations", () => {
         const repository = {
             createSource: vi.fn(),
         };
-        const controller = new AppController(
+        const controller = withPipes(new SourcesController(
             repository as never,
-            new SourceProbeService(createBuiltinManifestCatalog()) as never,
-        );
+            new SourceProbeService(createBuiltinManifestCatalog()),
+        ));
 
         const result = await controller.createSource({
             name: "Bilibili feed",
             sourceDefinitionRef: "source.bilibili@1",
             operationId: "fetch",
             config: { mode: "feed" },
-        }).catch((value) => value);
+        } as never).catch((value) => value);
 
         expect(result).not.toBeInstanceOf(BadRequestException);
         expect(repository.createSource).toHaveBeenCalled();
@@ -83,17 +82,17 @@ describe("AppController Source mutations", () => {
         const repository = {
             createSource: vi.fn(),
         };
-        const controller = new AppController(
+        const controller = withPipes(new SourcesController(
             repository as never,
-            new SourceProbeService(createBuiltinManifestCatalog()) as never,
-        );
+            new SourceProbeService(createBuiltinManifestCatalog()),
+        ));
 
         const accepted = await controller.createSource({
             name: "Bilibili search",
             sourceDefinitionRef: "source.bilibili@1",
             operationId: "search",
             config: { query: "cosmos" },
-        }).catch((value) => value);
+        } as never).catch((value) => value);
 
         expect(accepted).not.toBeInstanceOf(BadRequestException);
 
@@ -103,7 +102,7 @@ describe("AppController Source mutations", () => {
             sourceDefinitionRef: "source.bilibili@1",
             operationId: "search",
             config: { mode: "hot" },
-        }).catch((value) => value);
+        } as never).catch((value) => value);
 
         expect(rejected).toBeInstanceOf(BadRequestException);
         expect(repository.createSource).toHaveBeenCalledTimes(1);
@@ -135,17 +134,17 @@ describe("AppController Source mutations", () => {
             }),
             listSources: vi.fn(async () => stored),
         };
-        const controller = new AppController(
+        const controller = withPipes(new SourcesController(
             repository as never,
-            new SourceProbeService(createBuiltinManifestCatalog()) as never,
-        );
+            new SourceProbeService(createBuiltinManifestCatalog()),
+        ));
 
         const error = await controller.createSource({
             name: "Bilibili fetch without mode",
             sourceDefinitionRef: "source.bilibili@1",
             operationId: "fetch",
             config: { limit: 5 },
-        }).catch((value) => value);
+        } as never).catch((value) => value);
 
         expect(error).toBeInstanceOf(BadRequestException);
         expect(error.getResponse()).toMatchObject({ code: "validation_failed" });
@@ -153,7 +152,7 @@ describe("AppController Source mutations", () => {
         expect(error.getResponse()).toMatchObject({ message: expect.stringContaining("mode") });
 
         // 回读证据：走真实的 `GET /sources` 路径，列表里仍然只有创建前那一条。
-        const listed = await controller.sources();
+        const listed = await controller.listSources();
         expect(listed.map((item) => item.id)).toEqual(["source-1"]);
         expect(repository.createSource).not.toHaveBeenCalled();
     });
@@ -185,12 +184,12 @@ describe("AppController Source mutations", () => {
         const sourceProbe = {
             validate: vi.fn(),
         };
-        const controller = new AppController(repository as never, sourceProbe as never);
+        const controller = withPipes(new SourcesController(repository as never, sourceProbe as never));
 
         await expect(controller.updateCollectionPlan("plan:source-1", {
             enabled: true,
             baseRevisionId: "plan:source-1:1",
-        })).resolves.toMatchObject({
+        } as never)).resolves.toMatchObject({
             enabled: true,
             revisionId: "plan:source-1:2",
         });
@@ -211,12 +210,12 @@ describe("AppController Source mutations", () => {
             updateSource: vi.fn(),
         };
         const sourceProbe = new SourceProbeService(createBuiltinManifestCatalog());
-        const controller = new AppController(repository as never, sourceProbe as never);
+        const controller = withPipes(new SourcesController(repository as never, sourceProbe));
 
         const error = await controller.updateSource("source-1", {
             baseRevisionId: "source-1:1",
             config: { feedUrl: "https://example.test/feed.xml", scheduleIntervalMs: 1 },
-        }).catch((value) => value);
+        } as never).catch((value) => value);
 
         expect(error).toBeInstanceOf(BadRequestException);
         expect(error.getResponse()).toMatchObject({ code: "validation_failed" });

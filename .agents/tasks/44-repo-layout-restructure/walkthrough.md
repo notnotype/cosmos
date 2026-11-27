@@ -95,3 +95,79 @@
   - 修复 37 份文档中因后端源码/测试迁入 `apps/backend/` 而指向旧路径的 182 条相对链接（含 `docs/adr/0034-artifact-revision-v1.md` 的 10 条源码链接与 Task 39 README 的 5 条资产链接，正文未改）。
   - 为被触及的 `history-old-schema-upgrade.md` 补齐标准分册 frontmatter 元数据。
 - **无需更新**：`docs/architecture/` §14 与 `docs/adr/0003-service-worker-api-boundaries.md` 按主册 D25 留待 3b-2 拆完 `AppController` 后同 PR 更新；`docs/requirements/**` 原话不动。
+
+---
+
+## 14. 阶段 3b-2 · 控制器拆分与 Zod Pipe（2026-11-25）
+
+### 14.1 实施内容（worktree `.worktree/task44-stage3b2-controller-split`，分支 `feat/task44-stage3b2-controller-split`，基准 `fbc75f3`）
+
+1. **通用参数级 Zod 校验管道与共享 HTTP 工具（`apps/backend/src/shared/http/`）**：
+   - 新增 `schema-pipe.ts`（`SchemaPipe` + `parseWithSchema` + `buildValidationException`），以 `@cosmos/api-views` Zod schema 作为 HTTP 入参字段、转换与校验的唯一来源，按既有路由错误信封与状态码抛出 `BadRequestException`（支持默认 `{}` 可选空体与特定路由自定义错误消息）。
+   - 新增 `http-errors.ts` 收纳共享 HTTP 错误漏斗与分页/参数原语（`throwValidationError`、`requireIdempotencyKey`、`mapDomainCommandError`、`clampLimit`、`parsePositiveInteger`、`catalogPage`、`exportFileName`）。
+2. **拆除 `AppController`（137 条路由）并归入 10 个业务模块控制器与 Nest 模块**：
+   - 物理删除 `apps/backend/src/app.controller.ts`、`apps/backend/src/app.controller/*`（7 份继承链切片）与 `apps/backend/src/composition/app-controller-deps.ts`。
+   - 10 个业务模块各自落地窄 HTTP 端口（`ports/*-http.port.ts`）、`dto/*.dto.ts`（仅绑定 `api-views` schema 到 `SchemaPipe`，不另建响应 DTO）、`controller/*.controller.ts`（零 import `adapters/`）与动态模块 `module.ts`（`.register(options)`）：
+     - `catalog`：`CatalogController`（7 条）+ `CatalogModule`
+     - `system`：`SystemOperationsController`（7 条）+ 既有 `SystemConfigController`（4 条）→ `SystemModule`（11 条）
+     - `workflow`：`WorkflowController`（11 条，含 `@Sse("events")`）+ `WorkflowModule`
+     - `sources`：`SourcesController`（14 条）+ `ConnectionsController`（10 条，含 `POST /imports/connector-state` 64 KB 前置体积守卫）+ 既有 `HookController`（1 条，改为注入 `SOURCES_WEBHOOK_PORT` 脱离 `COSMOS_PRODUCT_PORT`）→ `SourcesModule`（25 条）
+     - `entities`：`EntitiesController`（10 条）+ `EntitiesModule`
+     - `organize`：`OrganizeController`（25 条）+ `OrganizeModule`
+     - `content`：`ContentController`（13 条，含 `public-projection.ts`）+ `ContentModule`
+     - `board`：`BoardController`（18 条）+ `BoardModule`
+     - `topics`：`TopicsController`（9 条）+ `TopicsModule`
+     - `story`：`StoryController`（13 条）+ 既有 `StoryDeepReadController`（4 条）→ `StoryModule`（17 条）
+   - 加上既有 `ModelConfigurationModule`（4 个控制器 14 条），`AppModule` 变为纯组合根模块（`imports` 11 个功能模块，零 `controllers`、零 `AppController`、零 `COSMOS_PRODUCT_PORT`、零 `PrismaCosmosRepository`）；新增 `composition/http-ports.ts` 将 `BackendCore` 投影为各模块窄 HTTP 端口；`entries/api.ts` 改为直接驱动 `cosmosCore.initialize()` / `cosmosCore.close()`。
+3. **收紧 CI 边界守卫**：
+   - 移除 `scripts/ci/check-module-boundaries.ts` 中的 `isTransitionalAppController` 临时例外，并显式阻断 `app.controller.ts` / `app.controller/` 再次出现（反例验证 `--root .agent/tmp/neg-app-ctrl` 返回 **exit 1**）。
+4. **全量 160 条路由守卫与迁移前/后同口径反射证据**：
+   - 新建 `apps/backend/test/composition/api-route-table.test.ts`（取代旧 `app.controller.route-table.test.ts` 与 `route-snapshot-app.controller.txt`），递归遍历 `AppModule` 静态与动态模块注册表，按 `entries/api.ts` 相同前缀/排除规则生成公开路由，与阶段 0 `baselines/routes-snapshot.json` 做零差异比对：
+     - **迁移前（3b-1）同口径反射实测**：8 个控制器、160 条路由（160 唯一）、SSE 1 条（`GET /api/v1/events`）、前缀排除 1 条（`POST /hooks/collection-plans/:token`）、与阶段 0 基线差异 `extra: [] / missing: []`。
+     - **迁移后（3b-2）同口径反射实测**：18 个控制器、160 条路由（160 唯一）、SSE 1 条（`GET /api/v1/events`）、前缀排除 1 条（`POST /hooks/collection-plans/:token`）、与阶段 0 基线差异 `extra: [] / missing: []`（零差异）。
+
+### 14.2 测试迁移与 D30 行为能力映射表
+
+| 旧测试文件 | 新落点 | 覆盖说明 |
+| --- | --- | --- |
+| `app.controller.route-table.test.ts` + `route-snapshot-app.controller.txt` | `apps/backend/test/composition/api-route-table.test.ts` | 升级为 `AppModule` 递归反射比对阶段 0 160 条全量路由零差异（含 SSE、前缀排除、10 条显式 body parser 核对） |
+| `app.controller.collection-plan.test.ts` + `app.controller.sources.test.ts` | `apps/backend/test/modules/sources/sources.controller.test.ts`（`attempts`/`attempt` 归 `workflow.controller.test.ts`） | 保留全部计划/来源/探测/删除/运行冲突断言，经 `withPipes` 真实执行参数级 `SchemaPipe` |
+| `app.controller.connection.test.ts` + `app.controller.connector-state.test.ts` | `apps/backend/test/modules/sources/connections.controller.test.ts` | 保留全部连接、探测与连接器状态导出/64 KB 体积上限/导入断言 |
+| `app.controller.run-control.test.ts` + `app.controller.runs.test.ts` | `apps/backend/test/modules/workflow/workflow.controller.test.ts`（`media-cleanup` 归 `content.controller.test.ts`） | 保留全部取消/恢复/重跑/列表/SSE 回放超窗/WorkflowRun 投影与 Attempt 断言 |
+| `app.controller.content.test.ts` + `app.controller.entry-relation.test.ts` + `app.controller.structured-content.test.ts`（内容段） | `apps/backend/test/modules/content/content.controller.test.ts` | 保留全部本地媒体流、Entry 关系、结构化内容/重建/选择与媒体清理断言 |
+| `app.controller.story-domain.test.ts`（Story/Entry-Story 段）+ `app.controller.structured-content.test.ts`（StoryAgent 段） | `apps/backend/test/modules/story/story.controller.test.ts` | 保留全部 Story 合并/拆分/迁移/子类型/Entry-Story 证据与 Story Agent 候选生成/决策断言 |
+| `app.controller.story-domain.test.ts`（Topic 段 / Entity 段） | `apps/backend/test/modules/topics/topics.controller.test.ts`、`apps/backend/test/modules/entities/entities.controller.test.ts` | 拆回所属模块测试树，保留全部 400/404/409 断言 |
+| `app.controller.user-organization.test.ts` | `apps/backend/test/modules/organize/organize.controller.test.ts`、`apps/backend/test/modules/board/board.controller.test.ts` | 按 `organize` 与 `board` 拆回所属模块测试树，保留全部断言 |
+| `app.controller.export.test.ts` | `apps/backend/test/modules/system/system-operations.controller.test.ts` | 迁移至 `system` 模块，保留附件下载与文件名清理断言 |
+| `app.controller.public-projection.test.ts` | `apps/backend/test/composition/public-projection.test.ts` | 改为横跨 `ContentController` 与 `StoryController` 验证 6 条读路由剥离 `storageKey` |
+| `modules/sources/source-lifecycle.test.ts` | 原位更新 | 切换为 `SourcesController` + `withPipes` + `toPublicSource` |
+| **新增** Nest Express 真实 HTTP 综合验收 | `apps/backend/test/composition/http-validation-and-guards.test.ts` | 真实 `NestFactory.create(AppModule.register(...))` + Express 实测：Zod 合法/非法/未知字段/Query/空体默认、400/403/404/409/413 错误信封、64 KB/16 KB 体积上限、Hook 前缀排除/认证/幂等、模型配置显式 body parser 顺序与 SSE `/api/v1/events` |
+
+### 14.3 验证记录（阶段 3b-2）
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `bun run typecheck` | **PASS**（全仓包 + `apps/backend` 源码与测试 + `apps/web` 0 error） |
+| `bun run build` | **PASS**（`build:packages` + `build:backend` + `build:web` 全绿） |
+| `bun run scripts/ci/check-entry-closure.ts` | **PASS**（API 闭包 256 文件，0 worker/plugin 命中，0 未解析相对导入） |
+| `bun run scripts/ci/check-module-boundaries.ts` | **PASS**（279 文件 / 12 模块，0 深引用，0 Controller→adapter，0 环；反例 `--root` 拦截 `app.controller.ts` exit 1） |
+| `bun run scripts/ci/check-shared.ts` | **PASS**（5 个 `shared/primitives` 文件均 ≥ 2 模块消费，0 禁止目录） |
+| `bunx vitest run apps/backend/test/composition/api-route-table.test.ts` | **PASS**（5/5，18 控制器 / 160 路由零差异） |
+| `bunx vitest run apps/backend/test/composition/http-validation-and-guards.test.ts` | **PASS**（5/5，真实 Nest HTTP + SQLite 全链路） |
+| `bun run test`（带 `TMPDIR="$PWD/.agent/tmp/vt"`） | **234/235 文件 / 1529/1532 用例 PASS**（仅 `prisma-cli.test.ts` 3 条因仓库内 `TMPDIR` 命中主 `node_modules`；默认 OS tmpdir 单跑 `prisma-cli.test.ts` **7/7 PASS**） |
+| `bun run test:property` | **PASS**（3/3 文件，4/4 用例） |
+| `bun run test:e2e` | **PASS**（7/7 文件，13/13 进程 E2E 全绿） |
+| `env -u COSMOS_TEST_API_KEY -u COSMOS_AGENT_API_KEY bun run test:acceptance` | **PASS**（7/7 文件，90/90 验收用例全绿） |
+| `TMPDIR="$PWD/.agent/tmp/pw" ... bun run test:browser` | **PASS**（`exit 0`；**71 passed，1 flaky 重试通过，2 skipped，0 failed**，耗时 4.4m；1 次 flaky 为 `connection-visibility.spec.ts:59` 首次 `page.goto("/automation")` 命中 Windows 瞬时 `net::ERR_NO_BUFFER_SPACE`，retry #1 通过，非控制器拆分回归） |
+| `bun run docs:check` | **PASS**（`failures: []`，扫描 1541 文件） |
+| `python scripts/size-governance.py`（docs + code/tests） | **PASS**（扫描 462 文档 + 926 代码/测试，零新增超标） |
+| `git diff --check` | **PASS** |
+
+### 14.4 未验证边界与文档影响结论（阶段 3b-2）
+
+- **未验证边界**：旧包/旧应用物理清理与最终 `bun run test:docker` 归阶段 3c；`windows-smoke` 与全仓终态文档收口归阶段 4。
+- **文档影响结论 — 需更新（已同 PR 完成）**：
+  - 更新[架构 §14（模块与仓库布局）](../../../docs/architecture/0001-cosmos-foundation/part-13-17.md#14-模块与仓库布局)至模块化单体 + 双进程双入口 + 12 模块 DAG 与 CI 边界约束，并保持健康区。
+  - 定点修订 [ADR-0003](../../../docs/adr/0003-service-worker-api-boundaries.md#verification-requirements)，将 executable 隔离验收口径由构建级修订为进程级与入口依赖闭包级（保留原服务边界、禁止同步 execute、TaskStore 权威与调度决定）。
+  - 更新 12 份文档（含 ADR-0034、提案、规格、Task 31/43）中指向已移除 `app.controller` 与旧路由测试的 23 条相对链接目标（不改历史正文，遵守 D15）。
+  - 更新 Task 44 `README.md` 与 `walkthrough.md`（本节）。

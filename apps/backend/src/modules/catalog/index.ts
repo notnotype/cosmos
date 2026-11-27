@@ -10,3 +10,5 @@ export {
     type SourceOperationManifest,
     type WorkflowDefinitionManifest,
 } from "./application/catalog.js";
+export { CATALOG_PORT, CatalogController } from "./controller/catalog.controller.js";
+export { CatalogModule, type CatalogModuleOptions } from "./module.js";

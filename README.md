@@ -121,7 +121,7 @@ Workspace Update 使用 `queued`、`running`、`waiting`、`succeeded`、`failed
 - SQL TaskStore 是 Job、retry 和 lease 的唯一真相；本地默认自适应 polling。WakeupBus/Redis Streams 只做可选通知、限流和缓存，Worker 收到通知后仍回 SQL claim。
 - `nb-workflow@0.2.0` 提供规范脚本 Kernel；当前实现已包含 Durable Host、固定 Ingest durable path 和 Worker Admin direct loopback。代码和测试只证明 [`docs/spec/`](docs/spec/) 与 [`docs/status/README.md`](docs/status/README.md) 记录的边界，不把完整 parity 或跨进程生产恢复写成已证明。
 - manifest-only Product API 已有当前 catalog/公开投影实现；Worker 独占 executable。Worker Admin 是独立 loopback 运维面。它们的 Docker/browser/真实来源与 SIGTERM 活跃 Attempt deadline 验收仍待完成。
-- 具体包拆分、远程 Worker Gateway 和多主机存储仍按各自 Task/门禁推进。
+- 仓库布局已按 [ADR-0035](docs/adr/0035-repo-layout-and-modular-boundaries.md) 收口为 `apps/{web,backend}`、`packages/{api-views,plugin-sdk,logging}` 与 `plugins/{rss,collectors}`（Web 采用 9 域 MVVM，Backend 采用 12 模块无环 DAG + API/Worker 双进程双入口，测试平行分离至各包 `test/`）；远程 Worker Gateway 和多主机存储仍按各自 Task/门禁推进。
 - 多主机目标是 PostgreSQL + S3/MinIO + 可选 Redis；不通过共享 SQLite 网络盘实现。远程 Worker 通过 Gateway 主动连接，不直接访问数据库或 Data Root；当前 Gateway、Redis、多主机实现均不存在。
 - Gateway Attempt owner 目标使用 Session/owner epoch/lease token/expiry 的持久 tuple；resume 通过 TaskStore CAS 转移并轮换 token，失租后的外部结果只能追加受限 late evidence。当前尚无真实 Gateway。
 
@@ -198,6 +198,7 @@ bun run dev
 - [Phase 1 Task](.agents/tasks/02-rss-ingestion/README.md)：RSS/RSSHub + fixture 录入、离线查询和最小 Story projection 的实现 walkthrough。
 - [Durable Workflow Runtime ADR](docs/adr/0001-durable-workflow-runtime.md)：Job + Workflow、脚本优先执行语义和恢复边界。
 - [`nb-workflow` Kernel 与 Cosmos Host ADR](docs/adr/0002-nb-workflow-kernel-cosmos-host.md)：规范脚本 Kernel、可选 Backend、TaskStore/WakeupBus、多宿主和 Agent Extension 的稳定决定。
+- [仓库目录布局与模块边界 ADR](docs/adr/0035-repo-layout-and-modular-boundaries.md)：根目录白名单、7 工作区收口、Web MVVM、Backend 模块化单体双进程与测试分离决策。
 - [Workflow Runtime Task](.agents/tasks/04-workflow-runtime/README.md)：后续 Workflow、Connection、Research 和 Adapter 基础建设的持续 walkthrough。
 - [Kernel Convergence Task](.agents/tasks/06-nb-workflow-kernel-convergence/README.md)：`nb-workflow@0.2.0` 的稳定门禁已解除并转交 Task 07；当前状态以合入代码、测试及实现规格为准。
 - [初始调研](docs/research/2026-08-06-daily-digest-research.md)：从远端研究项目归档的参考材料。

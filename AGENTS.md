@@ -53,6 +53,15 @@ Leader 的阶段判断不等于外部操作授权。commit、push、创建 PR、
 
 全局读取协议：先读根 `AGENTS.md` 与目标文档的分册索引，再用 `rg` 定位关键词，只读命中分册的相关段落（offset/limit）；禁止无理由全量读 >30 KB 文件，确需全量读必须说明理由和 token 预算。禁读 node_modules、dist、.next、.worktree、锁文件、生成物和 `.cosmos/` 运行数据。
 
+## 目录布局与文件放置
+
+仓库结构由 [ADR-0035](docs/adr/0035-repo-layout-and-modular-boundaries.md) 与 [代码约定](docs/standards/code-conventions.md) 固定，新增或移动文件须遵守放置规则：
+
+- 根目录受 27 项白名单约束：测试框架配置放 `config/`（根留 `vitest.config.ts` 转发），脚本放 `scripts/`（CI 边界检查放 `scripts/ci/`），文档放 `docs/`。
+- 前端业务按 MVVM 放 `apps/web/src/features/<domain>/{view,viewmodel,model}/`，路由薄壳放 `apps/web/src/app/`（`page.tsx` ≤40 行），跨页面公共能力放 `apps/web/src/shared/`。
+- 后端业务按 12 模块 DAG 放 `apps/backend/src/modules/<module>/`，进程入口放 `entries/{api,worker}.ts`，装配放 `composition/`，跨模块原语（≥2 模块消费）放 `shared/primitives/`，禁设 `utils/`/`helpers/`/`lib/`。
+- 共享工作区包仅限 `packages/{api-views,plugin-sdk,logging}`，插件仅限 `plugins/{rss,collectors}`；测试平行放入各自 `test/` 目录（Playwright 仅匹配 `.spec.ts`）。
+
 ## JS/TS
 
 技术基线、风格与类型、分层能力边界、日志隐私、测试注释与文件大小治理的唯一权威在[代码约定](docs/standards/code-conventions.md)；写代码前读它，本文件不再重复。
@@ -67,7 +76,7 @@ Leader 的阶段判断不等于外部操作授权。commit、push、创建 PR、
 
 - 快测：`bunx vitest run {文件或目录}`——编码途中只跑这个；失败修完再跑同一条，不重跑无关用例
 - 重测：`bun run test:acceptance`、`bun run test:e2e`、`bun run test:browser`——整批收尾或合并前统一跑一次
-- 门禁：`bun run db:validate && bun run typecheck && bun run test && bun run lint:web && bun run build`
+- 门禁：`bun run db:validate && bun run typecheck && bun run test && bun run lint:web && bun run scripts/ci/check-entry-closure.ts && bun run scripts/ci/check-module-boundaries.ts && bun run scripts/ci/check-shared.ts && bun run build`
 - 测试根清理：`bun run test:clean` 删除 7 天前的 `.agent/tmp` 隔离根；只想看清单时跑 `bun run scripts/test-artifacts.ts`
-- 高风险：`packages/contracts/**`、`packages/storage-prisma/**`、`apps/api/**`、`apps/worker/**`、`packages/storage-prisma/prisma/migrations/**`
+- 高风险：`packages/api-views/**`、`packages/plugin-sdk/**`、`apps/backend/prisma/**`、`apps/backend/src/entries/**`、`apps/backend/src/composition/**`、`apps/backend/src/modules/**`、`apps/backend/src/worker/**`、`apps/backend/src/shared/storage/**`
 - 禁改：`apps/*/dist/**`、`**/node_modules/**`、`apps/web/.next/**`、`bun.lock` 与其它生成物

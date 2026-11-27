@@ -50,3 +50,5 @@ ADR 只记录已经稳定、需要长期保留的决定。仍在探索或会随�
 - [0031 API 默认端口 14310](0031-api-default-port-14310.md)：固定开发编排、E2E、Compose 与文档中的 API 首选端口由 `4310` 改为 `14310`（`4310` 在本机常被 QQ 占用，导致文档端口与真实监听见不一致、并行栈探测竞态、Compose 发布冲突）；端口冲突顺延逻辑、Web `3000` 与 Worker Admin `9091` 不变。
 - [0032 模型缓存四价与两档整次计费](0032-model-cache-tiered-pricing.md)：固定每模型币种、不换汇、两档显式价格列、互斥总输入整次选档、未知与零价区别、完整组更新及历史实际费用不重算。
 - [0033 Story Agent 超时与错误码边界](0033-story-agent-timeout-and-error-codes.md)：固定系统级 300 秒默认/30–1800 秒范围、每次调用快照预算、七类公开失败码、取消独立状态和基于 durable Job 的 Story 受限错误码投影。
+- [0034 Artifact Revision v1](0034-artifact-revision-v1.md)：固定 Story 深入阅读的三表原子入队（`Artifact`/`ArtifactRevision`/`DeepReadRequest`）、不可变版本发布、原 Story 归属、精简冻结输入与纯文本 SQLite 载荷上限；文件包后置。
+- [0035 仓库目录布局、前端 MVVM、后端模块化单体与测试分离](0035-repo-layout-and-modular-boundaries.md)：固定 27 项根目录白名单、7 工作区收口（`apps/{web,backend}`、`packages/{api-views,plugin-sdk,logging}`、`plugins/{rss,collectors}`）、Web 9 域 MVVM 三层、Backend 12 模块无环 DAG + 双进程双入口 + `UnitOfWork`、平行镜像 `test/` 目录与 CI 边界守卫。

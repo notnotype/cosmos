@@ -1,7 +1,6 @@
 # 与 package.json 的 packageManager 和 CI 的 BUN_VERSION 保持一致：不同 bun 版本为
 # workspace 依赖生成的 node_modules 布局不同（1.3.14 把 Prisma CLI 放在包内、
 # 1.4.2 提到工作区根），三处不一致会让「本机可以、镜像里不行」随机发生。
-# 本机没有 Docker CLI，该版本切换未经容器实跑验证。
 FROM oven/bun:1.4.2 AS build
 
 WORKDIR /app
@@ -25,11 +24,15 @@ RUN bun run db:generate && bun run build
 
 FROM node:24-bookworm-slim AS runtime
 
+# node:24-bookworm-slim 默认不含 openssl，导致 Prisma 误判为 openssl-1.1.x 无法加载 3.0.x Query Engine。
+RUN apt-get update -y \
+    && apt-get install -y --no-install-recommends openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 ENV NODE_ENV=production
 ENV COSMOS_DATA_ROOT=/var/lib/cosmos
 ENV DATABASE_URL=file:/var/lib/cosmos/cosmos.sqlite
-
 COPY --from=build /app/ /app/
 RUN if [ -d apps/web/.next/static ]; then \
         mkdir -p apps/web/.next/standalone/apps/web/.next \

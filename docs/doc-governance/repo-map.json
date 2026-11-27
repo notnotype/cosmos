@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated": "2026-11-17",
+  "generated": "2026-11-27",
   "note": "脚本生成（size-governance.py --map）。CI 不校验本文件——结构变化后需手工重新生成并提交，否则它会与实际结构脱节。生成时已排除 .gitignore 忽略的文件，所以本机专属文件不会入图。",
   "categories": [
     "code",
@@ -16,12 +16,15 @@
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": null,
-      "files": 190,
-      "bytes": 2610728,
-      "red": [],
+      "files": 202,
+      "bytes": 2917706,
+      "red": [
+        ".agents/tasks/44-repo-layout-restructure/baselines/backend-file-matrix.json",
+        ".agents/tasks/44-repo-layout-restructure/baselines/backend-transactions-matrix.json",
+        ".agents/tasks/44-repo-layout-restructure/baselines/routes-snapshot.json"
+      ],
       "warn": [
-        ".agents/tasks/07-deferred-workflow-host/walkthrough.md",
-        ".agents/tasks/39-pi-ai-adapter/connection-smoke.test.ts"
+        ".agents/tasks/07-deferred-workflow-host/walkthrough.md"
       ]
     },
     {
@@ -50,7 +53,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 10,
-      "bytes": 41161,
+      "bytes": 42824,
       "red": [],
       "warn": []
     },
@@ -70,21 +73,9 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 12359,
+      "bytes": 10833,
       "red": [],
       "warn": []
-    },
-    {
-      "dir": "CONTEXT.md",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 1,
-      "bytes": 38270,
-      "red": [],
-      "warn": [
-        "CONTEXT.md"
-      ]
     },
     {
       "dir": "CONTRIBUTING.en.md",
@@ -92,7 +83,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 16077,
+      "bytes": 16095,
       "red": [],
       "warn": []
     },
@@ -102,27 +93,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 13975,
-      "red": [],
-      "warn": []
-    },
-    {
-      "dir": "PROJECT-STATUS",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 12,
-      "bytes": 125934,
-      "red": [],
-      "warn": []
-    },
-    {
-      "dir": "PROJECT-STATUS.md",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 1,
-      "bytes": 24898,
+      "bytes": 13993,
       "red": [],
       "warn": []
     },
@@ -132,25 +103,45 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 19510,
+      "bytes": 20065,
       "red": [],
       "warn": []
     },
     {
-      "dir": "apps/api",
-      "moduleDoc": "apps/api/MODULE.md",
-      "moduleDocBytes": 3077,
+      "dir": "apps/backend",
+      "moduleDoc": null,
+      "moduleDocBytes": null,
       "entry": null,
-      "files": 59,
-      "bytes": 417721,
+      "files": 512,
+      "bytes": 3155053,
       "red": [],
       "warn": [
-        "apps/api/src/app.controller.sources.test.ts",
-        "apps/api/src/app.controller.story-domain.test.ts",
-        "apps/api/src/app.controller.user-organization.test.ts",
-        "apps/api/src/app.controller/content.ts",
-        "apps/api/src/app.controller/organization.ts",
-        "apps/api/src/app.controller/sources.ts"
+        "apps/backend/prisma/schema.prisma",
+        "apps/backend/src/composition/repository-port.ts",
+        "apps/backend/src/modules/board/adapters/board-content-adapter.ts",
+        "apps/backend/src/modules/catalog/application/catalog.ts",
+        "apps/backend/src/modules/content/adapters/media-adapter.ts",
+        "apps/backend/src/modules/content/adapters/search-adapter.ts",
+        "apps/backend/src/modules/content/application/content-normalizer.ts",
+        "apps/backend/src/modules/workflow/adapters/runs-adapter.ts",
+        "apps/backend/src/modules/workflow/adapters/workflow-host-store/internals-activity.ts",
+        "apps/backend/src/modules/workflow/application/workflow-host.ts",
+        "apps/backend/src/worker/admin/service.ts",
+        "apps/backend/src/worker/ingestion-worker.ts",
+        "apps/backend/src/worker/workflow-ingest.ts",
+        "apps/backend/test/composition/board-domain.test.ts",
+        "apps/backend/test/composition/entry-relation-domain.test.ts",
+        "apps/backend/test/composition/media-retry.test.ts",
+        "apps/backend/test/composition/store-completion-delivery.test.ts",
+        "apps/backend/test/composition/user-organization-domain.test.ts",
+        "apps/backend/test/composition/worker-pipeline.test.ts",
+        "apps/backend/test/modules/content/media-acquisition.test.ts",
+        "apps/backend/test/modules/sources/connector-probe.test.ts",
+        "apps/backend/test/modules/story/domain-rules.test.ts",
+        "apps/backend/test/modules/story/story-split.test.ts",
+        "apps/backend/test/modules/story/story-user-state-migration.test.ts",
+        "apps/backend/test/modules/workflow/workflow-host-runtime.test.ts",
+        "apps/backend/test/worker/workflow-ingest.parity.test.ts"
       ]
     },
     {
@@ -158,35 +149,21 @@
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": null,
-      "files": 222,
-      "bytes": 1292265,
-      "red": [
-        "apps/web/src/component-lab/product-fixtures.tsx"
-      ],
-      "warn": [
-        "apps/web/src/app/home/use-source-workspace.ts",
-        "apps/web/src/app/home/use-story-workspace.ts",
-        "apps/web/src/components/cosmos/collection-plan-list.tsx",
-        "apps/web/src/components/cosmos/connection-panel.tsx",
-        "apps/web/src/components/cosmos/entity-panel.tsx",
-        "apps/web/src/components/cosmos/feed-browser.tsx",
-        "apps/web/src/components/cosmos/model-provider-panel.tsx",
-        "apps/web/src/components/cosmos/provider-models-section.tsx",
-        "apps/web/src/components/cosmos/source-form.tsx",
-        "apps/web/src/components/cosmos/story-edit-panel.tsx",
-        "apps/web/src/components/cosmos/topic-panel.tsx"
-      ]
-    },
-    {
-      "dir": "apps/worker",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 22,
-      "bytes": 141352,
+      "files": 306,
+      "bytes": 1728035,
       "red": [],
       "warn": [
-        "apps/worker/src/workflow-ingest.parity.test.ts"
+        "apps/web/src/features/automation/view/collection-plan-list.tsx",
+        "apps/web/src/features/automation/view/connection-panel.tsx",
+        "apps/web/src/features/automation/viewmodel/use-source-workspace.ts",
+        "apps/web/src/features/entities/view/entity-panel.tsx",
+        "apps/web/src/features/library/view/feed-browser.tsx",
+        "apps/web/src/features/models/view/model-provider-panel.tsx",
+        "apps/web/src/features/models/view/provider-models-section.tsx",
+        "apps/web/src/features/story/view/story-edit-panel.tsx",
+        "apps/web/src/features/story/viewmodel/use-story-workspace.ts",
+        "apps/web/src/features/topics/view/topic-panel.tsx",
+        "apps/web/src/lab/registry/definitions-cosmos.tsx"
       ]
     },
     {
@@ -200,12 +177,22 @@
       "warn": []
     },
     {
+      "dir": "config",
+      "moduleDoc": null,
+      "moduleDocBytes": null,
+      "entry": null,
+      "files": 6,
+      "bytes": 7952,
+      "red": [],
+      "warn": []
+    },
+    {
       "dir": "docker",
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 3057,
+      "bytes": 3068,
       "red": [],
       "warn": []
     },
@@ -214,8 +201,8 @@
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": null,
-      "files": 227,
-      "bytes": 2835060,
+      "files": 254,
+      "bytes": 3192561,
       "red": [
         "docs/requirements/0001-original-requirements.md"
       ],
@@ -224,131 +211,32 @@
       ]
     },
     {
-      "dir": "e2e",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 49,
-      "bytes": 432679,
-      "red": [
-        "e2e/browser/phase2-organization.spec.ts"
-      ],
-      "warn": []
-    },
-    {
-      "dir": "fixtures",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 3,
-      "bytes": 4012,
-      "red": [],
-      "warn": []
-    },
-    {
       "dir": "package.json",
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 5295,
+      "bytes": 4147,
       "red": [],
       "warn": []
     },
     {
-      "dir": "packages/agent-pi-ai",
+      "dir": "packages/api-views",
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": {
-        "path": "packages/agent-pi-ai/src/index.ts",
-        "bytes": 8938,
-        "lines": 238,
+        "path": "packages/api-views/src/index.ts",
+        "bytes": 18243,
+        "lines": 282,
         "zone": "warn"
       },
-      "files": 8,
-      "bytes": 54626,
+      "files": 68,
+      "bytes": 488994,
       "red": [],
       "warn": [
-        "packages/agent-pi-ai/src/index.ts"
-      ]
-    },
-    {
-      "dir": "packages/application",
-      "moduleDoc": "packages/application/MODULE.md",
-      "moduleDocBytes": 4901,
-      "entry": {
-        "path": "packages/application/src/index.ts",
-        "bytes": 9774,
-        "lines": 188,
-        "zone": "warn"
-      },
-      "files": 103,
-      "bytes": 642983,
-      "red": [],
-      "warn": [
-        "packages/application/src/catalog.ts",
-        "packages/application/src/connector-probe.test.ts",
-        "packages/application/src/content-normalizer.ts",
-        "packages/application/src/index.ts",
-        "packages/application/src/ingestion-worker.ts",
-        "packages/application/src/media-acquisition.test.ts",
-        "packages/application/src/repository-port.ts",
-        "packages/application/src/workflow-host-runtime.test.ts",
-        "packages/application/src/workflow-host.ts",
-        "packages/application/src/workflow-ingest.ts"
-      ]
-    },
-    {
-      "dir": "packages/blob-store",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": {
-        "path": "packages/blob-store/src/index.ts",
-        "bytes": 4452,
-        "lines": 145,
-        "zone": "warn"
-      },
-      "files": 8,
-      "bytes": 14796,
-      "red": [],
-      "warn": [
-        "packages/blob-store/src/index.ts"
-      ]
-    },
-    {
-      "dir": "packages/contracts",
-      "moduleDoc": "packages/contracts/MODULE.md",
-      "moduleDocBytes": 4428,
-      "entry": {
-        "path": "packages/contracts/src/index.ts",
-        "bytes": 16570,
-        "lines": 254,
-        "zone": "warn"
-      },
-      "files": 44,
-      "bytes": 308331,
-      "red": [],
-      "warn": [
-        "packages/contracts/src/base.ts",
-        "packages/contracts/src/index.ts",
-        "packages/contracts/src/source.test.ts"
-      ]
-    },
-    {
-      "dir": "packages/domain",
-      "moduleDoc": "packages/domain/MODULE.md",
-      "moduleDocBytes": 2704,
-      "entry": {
-        "path": "packages/domain/src/index.ts",
-        "bytes": 503,
-        "lines": 13,
-        "zone": "ok"
-      },
-      "files": 18,
-      "bytes": 60146,
-      "red": [],
-      "warn": [
-        "packages/domain/src/index.test.ts"
+        "packages/api-views/src/base.ts",
+        "packages/api-views/src/http/client-content.ts",
+        "packages/api-views/src/index.ts"
       ]
     },
     {
@@ -369,92 +257,21 @@
       "warn": []
     },
     {
-      "dir": "packages/storage-prisma",
-      "moduleDoc": "packages/storage-prisma/MODULE.md",
-      "moduleDocBytes": 4005,
-      "entry": {
-        "path": "packages/storage-prisma/src/index.ts",
-        "bytes": 1894,
-        "lines": 26,
-        "zone": "ok"
-      },
-      "files": 206,
-      "bytes": 1469820,
-      "red": [],
-      "warn": [
-        "packages/storage-prisma/prisma/schema.prisma",
-        "packages/storage-prisma/src/board-domain.test.ts",
-        "packages/storage-prisma/src/entry-relation-domain.test.ts",
-        "packages/storage-prisma/src/media-retry.test.ts",
-        "packages/storage-prisma/src/repository/board-content.ts",
-        "packages/storage-prisma/src/repository/helpers-2.ts",
-        "packages/storage-prisma/src/repository/helpers-3.ts",
-        "packages/storage-prisma/src/repository/helpers-4.ts",
-        "packages/storage-prisma/src/repository/media.ts",
-        "packages/storage-prisma/src/repository/repository-internals.ts",
-        "packages/storage-prisma/src/repository/sources.ts",
-        "packages/storage-prisma/src/repository/topics.ts",
-        "packages/storage-prisma/src/store-completion-delivery.test.ts",
-        "packages/storage-prisma/src/story-split.test.ts",
-        "packages/storage-prisma/src/story-user-state-migration.test.ts",
-        "packages/storage-prisma/src/user-organization-domain.test.ts",
-        "packages/storage-prisma/src/worker-pipeline.test.ts",
-        "packages/storage-prisma/src/workflow-host-store/internals-activity.ts"
-      ]
-    },
-    {
-      "dir": "packages/transport-http",
-      "moduleDoc": "packages/transport-http/MODULE.md",
-      "moduleDocBytes": 3719,
-      "entry": {
-        "path": "packages/transport-http/src/index.ts",
-        "bytes": 557,
-        "lines": 11,
-        "zone": "ok"
-      },
-      "files": 28,
-      "bytes": 155109,
-      "red": [],
-      "warn": [
-        "packages/transport-http/src/client-content.ts"
-      ]
-    },
-    {
-      "dir": "packages/worker-admin",
-      "moduleDoc": "packages/worker-admin/MODULE.md",
-      "moduleDocBytes": 2526,
-      "entry": {
-        "path": "packages/worker-admin/src/index.ts",
-        "bytes": 851,
-        "lines": 14,
-        "zone": "ok"
-      },
-      "files": 13,
-      "bytes": 64055,
-      "red": [],
-      "warn": [
-        "packages/worker-admin/src/service.ts"
-      ]
-    },
-    {
-      "dir": "playwright.component-lab.config.ts",
+      "dir": "packages/plugin-sdk",
       "moduleDoc": null,
       "moduleDocBytes": null,
-      "entry": null,
-      "files": 1,
-      "bytes": 816,
+      "entry": {
+        "path": "packages/plugin-sdk/src/index.ts",
+        "bytes": 2580,
+        "lines": 101,
+        "zone": "warn"
+      },
+      "files": 15,
+      "bytes": 51952,
       "red": [],
-      "warn": []
-    },
-    {
-      "dir": "playwright.config.ts",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 1,
-      "bytes": 1217,
-      "red": [],
-      "warn": []
+      "warn": [
+        "packages/plugin-sdk/src/index.ts"
+      ]
     },
     {
       "dir": "plugins/collectors",
@@ -467,7 +284,7 @@
         "zone": "ok"
       },
       "files": 14,
-      "bytes": 61979,
+      "bytes": 61497,
       "red": [],
       "warn": [
         "plugins/collectors/src/index.test.ts"
@@ -479,12 +296,12 @@
       "moduleDocBytes": null,
       "entry": {
         "path": "plugins/rss/src/index.ts",
-        "bytes": 22777,
-        "lines": 636,
+        "bytes": 22712,
+        "lines": 630,
         "zone": "red"
       },
       "files": 5,
-      "bytes": 38240,
+      "bytes": 38088,
       "red": [
         "plugins/rss/src/index.ts"
       ],
@@ -495,10 +312,11 @@
       "moduleDoc": null,
       "moduleDocBytes": null,
       "entry": null,
-      "files": 60,
-      "bytes": 292104,
+      "files": 69,
+      "bytes": 413030,
       "red": [],
       "warn": [
+        "scripts/acceptance/pi-ai-adapter/connection-smoke.test.ts",
         "scripts/e2e/helpers.ts"
       ]
     },
@@ -528,27 +346,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 1,
-      "bytes": 2540,
-      "red": [],
-      "warn": []
-    },
-    {
-      "dir": "vitest.e2e.config.ts",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 1,
-      "bytes": 1712,
-      "red": [],
-      "warn": []
-    },
-    {
-      "dir": "vitest.property.config.ts",
-      "moduleDoc": null,
-      "moduleDocBytes": null,
-      "entry": null,
-      "files": 1,
-      "bytes": 1808,
+      "bytes": 53,
       "red": [],
       "warn": []
     }

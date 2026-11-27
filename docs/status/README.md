@@ -1,12 +1,8 @@
 # Cosmos Project Status
 
-> Task43（2026-11-19）：Story 深入阅读 + Artifact v1 已在分支 `feat/story-artifact-v1` 实现，切片/聚焦测试、application/worker/api/transport/web 类型检查与真实 browser deep-read 用例通过；全仓 `test` 为 **1595/1598**，唯一 3 条失败是 fresh `bun install` 的 hoisted 布局导致 `prisma-cli` 路径测试；worktree 与正常 checkout 均复现，主工作区 **7/7 通过**，与功能无关；db:validate/typecheck/lint:web/build 通过；acceptance **7 文件/90 用例**、Node E2E **7/13**（设置 `BUN_BINARY` 后）、组件实验室 **64/64** 通过。正常 checkout 完整 browser 套件 **72 passed / 2 skipped / 0 failed（4.6m）**；此前 55 条通过后 6 条阅读页超时是深读 spec 的测试隔离缺陷（fixture 的 `-hold` 永不释放 + 清理提前删 Provider，挂起的 Run 占用 Worker），已在提交 `3a3d85d` 修复（hold 有界 20s + 清理前等 Run 终态）。已合并 master（`126a501`），合并后默认环境全仓 test **1598/1598（240 files）**；未 push；真实 Provider、部署、文件包/Workspace/HTML 未验。本次功能实施由子 Agent 完成；后段子 Agent 通道系统性失败，完整门禁与 spec/状态/Task 收尾由 Leader 兜底，详见 [Task 43 walkthrough](../../.agents/tasks/43-story-deep-read/walkthrough.md)。
-
-> 当前补记（2026-11-13）：Task40 确认范围内验收全部完成并保持关闭；22 处历史断链已修复，当前工作树文档检查通过，见 [收口记录](../../.agents/tasks/40-story-content-representation/walkthrough.md#2026-11-13验收完成后的文档收口)。下方 Task42 中的断链表述保留当时快照；全局大小债务与未验证的运行层仍独立保留，本次文档修复不宣称所有仓库门禁通过。
-
-> Task42（2026-11-11）：模型缓存四价、USD/CNY 与两档整次计费已在分支 `feat/t42-cache-tiered-pricing` 实现并通过本轮隔离验收；全仓 230 files / 1446 tests、浏览器 6/6、组件实验室 12/12 通过。当前合同见[定价 Proposal](../proposals/model-cache-tiered-pricing-v1.md)，分层证据和过程见 [Task42 walkthrough](../../.agents/tasks/42-default-model-ui-api/walkthrough.md)。文档门禁仍有 Task40 既有断链与全局大小债务，不能据本轮通过宣称全部仓库门禁通过；真实 Provider、来源、账号登录、部署和远端 CI 未验。Phase 1 已收口，Phase 2 十四切片及平台面四块已交付，LIB-004 延后 Phase 3；后置债保持原界线。
+> Task44（2026-11-27，阶段 4 全量收口待合并）：仓库目录重构全部阶段（0→1→2→3a→3b-1→3b-2→3c→4）已完成；阶段 0–3c 已合入 `master`（`a30ad97`），阶段 4 在分支 `feat/task44-stage4-closure` 落地 [ADR-0035](../adr/0035-repo-layout-and-modular-boundaries.md)、代码约定/测试入口/`AGENTS.md`/文档导航/仓库地图收口，并修复 `docker/Dockerfile` runtime 阶段缺 `openssl` 导致的 Prisma 引擎识别故障。本轮实跑主册 §9.1 全量清单均绿：离线门禁 `frozen-lockfile`/`db:validate`/`db:generate`/`typecheck`/`lint:web`/3 项后端边界检查/`build`/`test`（234/235 + `prisma-cli` 7/7 隔离全过）/`test:property`（3/4）/`test:e2e`（7/13）/`test:acceptance`（7/90）/`test:browser:component-lab`（64/64）/`test:browser`（72 passed, 2 skipped, 0 failed）/`smoke-node.ps1` 与 **`bun run test:docker`**（4 容器健康检查、共享卷、RSS Run 与 Feed ≥3 条）全部通过；详证见 [Task44 walkthrough](../../.agents/tasks/44-repo-layout-restructure/walkthrough.md)。未 push；真实 Provider、长时抓取与公网部署仍未验。
 >
-> Task [36](../../.agents/tasks/36-reading-layout-and-object-details/README.md) 已合并并经维护者验收；证据见[完成历史](history/history-2026-10-task36.md)，不代表当前工作树已全部验收。
+> Task43（2026-11-19，已合并 `126a501`）：Story 深入阅读 + Artifact v1 已交付并通过全仓单元/浏览器（72 passed, 2 skipped）/组件实验室（64/64）/验收（7/90）/Node E2E（7/13），详见 [Task43](../../.agents/tasks/43-story-deep-read/README.md)。更早 Task 35/36/38/39/40/42 完成补记已归档至 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md) 与 [Task36 完成历史](history/history-2026-10-task36.md)。
 
 ## 历史分册索引
 
@@ -41,17 +37,17 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - 远端 CI 在 2026-10-08 至 2026-11-17 之间未对 `master` 推送产生运行（原因未记录）；2026-11-17 起恢复，`9f11697` 的 push 运行 5 个 job 全绿。
 - 远端 `master` 当前**没有分支保护或 ruleset**（2026-09-17 用 GitHub API 核实，`branches/master/protection` 返回 404、rulesets 为空）：CI 只是事后信号，不阻止直接推送或合并；是否启用 required checks 待维护者决定。
 - 产品当前 **PC 优先、不做移动端适配**（维护者 2026-09-17：移动端等 PC 端做好后再适配）：390px 页面级横向溢出检查**暂停执行**，PC/平板宽度（768/1024/1440px）继续断言；恢复条件写在 `e2e/support/viewports.ts`，恢复前先给两处溢出断言补失败现场打印（见已知不稳定用例表第 2、3 条）。
-- 工具链与依赖源按 Task29 固定：Bun 1.4.2 在 packageManager、CI 与 Docker 一致；依赖源 npmmirror，不改写既有锁地址。Docker 基础镜像 tag 已核实，容器实跑未验。
+- 工具链与依赖源按 Task29 固定：Bun 1.4.2 在 packageManager、CI 与 Docker 一致；依赖源 npmmirror，不改写既有锁地址。Docker 4-service Compose 最小验收已于 2026-11-27 通过 `bun run test:docker` 实跑（runtime 阶段已补装 `openssl` 与 `ca-certificates`）。
 
 ## 当前下一步
 
-**当前状态（2026-11-19）**：Task 35／36／38／39／40／41／42 均已完成并验收；当前活跃产品 Task 为 **Task 43**（Story 深入阅读 + Artifact v1，分支 `feat/story-artifact-v1` 已实现，未合并）。41 交付基础设施（Connection 与模型选择分离、`SystemConfig` 默认模型），用户可见的默认模型设置与 Story 费用由 42 交付；43 交付文本 Artifact v1 与来源证据阅读。各轮完成补记、命令与未验边界的历史原文移入 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。2026-11-17 完成一轮维护：远端 CI 恢复并全绿、4 处过期台账纠正、repo-map 重生成。仍然有效的约束是：
+**当前状态（2026-11-27）**：Task 35–43 均已完成并合入 `master`（Task 43 合入 `126a501`）；**Task 44**（仓库目录重构，含 27 项根白名单、7 工作区收口、Web 9 域 MVVM、Backend 12 模块双进程与 [ADR-0035](../adr/0035-repo-layout-and-modular-boundaries.md)）阶段 0–3c 已合入 `master`（`a30ad97`），阶段 4 全量收口已在 `feat/task44-stage4-closure` 通过 §9.1 全部离线与 Docker 门禁，待审阅合并与关闭。各轮已完成任务历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束是：
 
 - 右栏 240 px 下限与首屏预算约束保留；`/automation` 的交互缺口已由 Task 37 闭合（2026-11-17 复核），组件文案迁移仍剩 43 个文件 700 处（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级与生产部署未验。
 - Task 40 的独立 Worker 真实 HTTPS 组合、执行中崩溃、长压和部署属范围外补强，未验；未改产品代码或用户库。
 
-下一步收尾 Task 43：补齐 acceptance/e2e/全量 browser/组件实验室门禁、完成本地 commit，并在合并前取得维护者确认；之后由维护者决定 Phase 3 后续排期，或授权补做真实 Provider 外呼、部署迁移这些仍未验证的运行层。远端 CI 已于 2026-11-17 恢复并通过（push 运行 5 个 job 全绿）。
+下一步：审阅并合并 Task 44 阶段 4 至 `master`、关闭 Task 44 并按授权清理历史 `.worktree/task44-*`；之后由维护者决定 Phase 3 后续排期，或授权补做真实 Provider 外呼、生产发布与默认库升级迁移等未验证运行层。
 
 **2026-09-18 复核与决定（文档口径、公开投影安全项、Phase 1 缺口收口）**：完整记录移入 [`PROJECT-STATUS/history-2026-09-5.md`](history/history-2026-09-5.md)；仍然有效的结论是 PRD §7／§12 表内无未闭合项、两项修复均已推送。
 **Phase 2 收口与尾巴的完成记录（2026-09-15/16/23/24）**：完整记录已移入
@@ -161,14 +157,14 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 尚未实现
 
-- Docker/Compose 实际容器启动、共享卷和 healthcheck 验收；2026-09-23 首次实跑 `test:docker` **失败**（镜像构建缺 Prisma client 生成步骤），根因、证据、候选修复与未验证项见 [`docs/research/2026-09-23-docker-acceptance-run.md`](../research/2026-09-23-docker-acceptance-run.md)；修复待单开 Task。
+- Docker/Compose 生产部署与长时运行验收（注：2026-11-27 已通过 `bun run test:docker` 最小 4-service Compose 构建、健康检查、共享卷与 RSS Run/Feed 验收，补齐了 2026-09-23 报告中缺 Prisma 生成与 runtime 缺 OpenSSL 的两项缺陷；公网认证部署、升级回滚与长时运维仍未验）。
 - 真实 RSS/RSSHub 的**长时定时抓取**与更长时间的 Worker 重启演练。真实公网 RSS 的完整采集链路已于 2026-09-18 通过验收（阮一峰源，item count 3）；跨平台 Node 由远端 CI 的 Windows Node smoke job 覆盖。
 - Bilibili 登录态 feed 的限流、长期稳定性和跨环境登录态验收；feed 场景已于 2026-09-04 通过真实数据 E2E（`itemCount=20`），2026-09-22 的 Task 33 验收在同一连接下同时跑通 hot 与 feed 两个计划（各 20 items），2026-09-23 的 EXT-006 验收另跑通登录探测与匿名 `search`（20 条真实搜索结果）；限流与跨环境登录态仍未验。
 - 完整的 Source/Trigger/Workflow/Action 产品配置模型；Phase 1 只把固定 Ingest Workflow 接入生产，不包含用户自定义 Workflow 编辑/安装/管理。
 - **Phase 1 收口五切片（Task [`32`](../../.agents/tasks/32-phase1-closure/README.md)，合并 `cd7f7bb`，完整记录见 [`history-2026-09-5.md`](history/history-2026-09-5.md)）**：仍然有效的是 Gateway（RUN-010/011、OPS-010）改标 `Phase 3`、OPS-002 的「预算」收窄为媒体预算、`EXT-008` 与 AUT-001「删除凭据」已收口。
 - Activity Host 的跨进程 durable recovery、双 Worker 长时 fencing、Worker Admin SIGTERM/活跃 Attempt deadline 和完整生产 executable registration 验收；当前代码/测试已有部分 Activity Job、lease、completion 和 direct loopback 证据，不能替代这些边界。
 - 固定 `cosmos.ingest@1` parity、Source snapshot/checkpoint 的完整矩阵验收；Worker Host 默认入口已统一开启，显式 `COSMOS_WORKFLOW_HOST_ENABLED=false` 才关闭。
-- manifest-only API、executable-only Worker 和独立 Migrator 的完整生产验收；相应代码路径已有 Node smoke/focused 证据与行为测试（`packages/application/src/catalog-manifest-only.test.ts` 覆盖 EXT-008 的前两条验收条件），但尚未完成 Docker 与独立构建/部署实跑——EXT-008 的第三条验收条件并入本条，不在需求表单独计。
+- manifest-only API、executable-only Worker 和独立 Migrator 的完整生产验收；相应代码路径已有入口闭包 CI 门禁（`scripts/ci/check-entry-closure.ts`）、Node smoke、Docker 最小采集验收与行为测试（`apps/backend/test/composition/catalog-manifest-only.test.ts` 覆盖 EXT-008 前两条验收条件），但尚未完成独立生产发布与公网部署实跑——EXT-008 第三条并入本条，不在需求表单独计。
 - API/DTO Draft v0.2 的 Zod schema、Product/Application/Transport 迁移、Gateway fake conformance、owner handoff、late evidence、Receipt CAS 和真实 bootstrap identity。
 - SQLite WAL/busy timeout 的显式配置与并发行为验收。
 - 真实认证 Adapter 的登录生命周期**已交付**（连接承载登录态 + 探测，Task 22 切片 4a／4b）；仍未做的是**第一个真实凭证来源**（SecretRef 载体）、Checkpoint 迁移与加密-at-rest。
@@ -189,7 +185,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - 拖拽手势已自动化（2026-10-03，Task 36）：`phase2-organization.spec.ts` 用真实指针拖拽并断言
   落点与顺序。指针坐标在该布局下不可靠（拖动期间页面会滚动），用例的处理是先滚到分区顶部、
   再按 dnd-kit 的 `over` 反推期望 position。
-- 本机未运行：Docker/Compose、发布部署、长时定时抓取与长时 Worker 重启演练；`test:property`、Node 进程 E2E、组件实验室套件已于 2026-09-20 在本机跑通，Windows Node smoke 由远端 CI 覆盖。
+- 本机未运行：真实生产发布部署、长时定时抓取与长时 Worker 重启演练；`test:property`、Node 进程 E2E、组件实验室、全量浏览器 E2E、Windows Node smoke 与最小 `test:docker` 均已于 2026-11-27 在 Task 44 阶段 4 实跑通过。
 
 2026-08-15 之前的历史基线与 Spike 证据（含当时的分册完成记录、Task 05/07 基线与浏览器
 验收数字、Round 7/8 的 worktree 证据）整段移入 [`PROJECT-STATUS/history-2026-08-legacy.md`](history/history-2026-08-legacy.md) 的

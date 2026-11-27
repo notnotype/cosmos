@@ -6,9 +6,10 @@ import { createBackendCore, type BackendCore, type BackendCoreOptions } from "./
 import type { CosmosRepository } from "./repository-port.js";
 
 /**
- * 3b-1 过渡仓储门面：实现既有 `CosmosRepository` 与 `StoryDeepReadStore` 契约，
+ * 仓储聚合门面：实现既有 `CosmosRepository` 与 `StoryDeepReadStore` 契约，
  * 内部全部委托给 `createBackendCore()` 装配出的 12 个模块适配器与 `UnitOfWork` 编排。
- * 阶段 3b-2 拆分 `AppController` 后移除此过渡门面。
+ * 阶段 3b-2 起 API HTTP 侧已完全迁移至各模块窄端口（`composition/http-ports.ts`），
+ * 本类不再被 `AppModule` 或 HTTP 入口依赖，仅保留供 Worker 运行时与既有仓储集成测试使用。
  */
 export class PrismaCosmosRepository implements CosmosRepository, StoryDeepReadStore {
     readonly core: BackendCore;

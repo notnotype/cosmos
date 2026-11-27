@@ -22,13 +22,6 @@ const ALLOWED_MODULE_DAG: Record<string, readonly string[]> = {
     story: ["content", "topics", "entities", "organize", "board", "agent", "workflow"],
 };
 
-/**
- * 3b-1 唯一允许的过渡例外（主册 D27，3b-2 拆除）：
- * `app.controller.ts` 与 `app.controller/*.ts` 暂留根部并通过 `composition/app-controller-deps.ts` 访问用例。
- */
-function isTransitionalAppController(relFromSrc: string): boolean {
-    return relFromSrc === "app.controller.ts" || relFromSrc.startsWith("app.controller/");
-}
 
 function parseArgs(argv: readonly string[]): { srcRoot: string } {
     let srcRoot = resolve(repoRoot, "apps/backend/src");
@@ -126,6 +119,11 @@ function main(): void {
 
     for (const file of files) {
         const rel = relative(srcRoot, file).replaceAll("\\", "/");
+        if (rel === "app.controller.ts" || rel.startsWith("app.controller/")) {
+            violations.push(
+                `[forbidden-app-controller] Transitional ${rel} must not exist after Stage 3b-2 controller split`,
+            );
+        }
         const fromMod = moduleOf(rel);
         const source = readFileSync(file, "utf8");
         const specs = extractImports(source);
@@ -160,7 +158,7 @@ function main(): void {
             }
 
             // Rule 2: Outside composition/, no deep imports into modules/<mod>/* (except index.ts)
-            if (!fromMod && toMod && !rel.startsWith("composition/") && !isTransitionalAppController(rel)) {
+            if (!fromMod && toMod && !rel.startsWith("composition/")) {
                 const expectedBarrel = `modules/${toMod}/index.ts`;
                 if (targetRel !== expectedBarrel) {
                     violations.push(
@@ -175,16 +173,6 @@ function main(): void {
                     `[controller-to-adapter] Controller ${rel} directly imports adapter ${targetRel}`,
                 );
             }
-
-            // Rule 4: Transitional AppController may never import adapters/ or worker/
-            if (isTransitionalAppController(rel)) {
-                if (/(^|\/)adapters\//.test(targetRel) || targetRel.startsWith("worker/")) {
-                    violations.push(
-                        `[transitional-boundary] ${rel} directly imports forbidden target ${targetRel}`,
-                    );
-                }
-            }
-
             // Rule 5: Modules must never import composition/, entries/, or worker/
             if (fromMod && (targetRel.startsWith("composition/") || targetRel.startsWith("entries/") || targetRel.startsWith("worker/"))) {
                 violations.push(

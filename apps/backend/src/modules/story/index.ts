@@ -53,3 +53,6 @@ export {
     type PublishStoryDeepReadRevisionInput,
 } from "./adapters/story-deep-read-adapter.js";
 export { StoryDeepReadController } from "./controller/story-deep-read.controller.js";
+export type { StoryHttpPort } from "./ports/story-http.port.js";
+export { STORY_HTTP_PORT, StoryController, toPublicStoryDetail } from "./controller/story.controller.js";
+export { StoryModule, type StoryModuleOptions } from "./module.js";

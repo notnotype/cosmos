@@ -15,3 +15,6 @@ export type {
     StorageStatsReaderPort,
     UserDataExportReaderPort,
 } from "./ports/system-readers.port.js";
+export type { SystemOperationsPort } from "./ports/system-operations.port.js";
+export { SYSTEM_OPERATIONS_PORT, SystemOperationsController } from "./controller/system-operations.controller.js";
+export { SystemModule, type SystemModuleOptions } from "./module.js";

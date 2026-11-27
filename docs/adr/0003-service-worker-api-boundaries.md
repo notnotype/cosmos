@@ -126,7 +126,7 @@ Kernel/本地 Worker 收敛。
 ### Costs and risks
 
 - 需要三个 Transport client/module，而不是一个万能 Controller。
-- 当前 API 直接依赖 Prisma、加载 executable，需要 convergence。
+- API 与 Worker 在 `apps/backend` 中共享源码与构建产物，必须持续通过入口依赖闭包检查与双进程独立验收保证 API 进程不加载 executable。
 - 当前 Job attempt 主要由计数/lease 表达；Gateway 落地前需确认独立 Attempt
   projection 和审计是否足够。
 - 远程 Secret 需要独立 bootstrap identity、Session token 和 Secret Broker
@@ -176,8 +176,10 @@ atomic fencing 更复杂。
 
 ## Verification requirements
 
+> 2026-11-25（Task 44 阶段 3b-2 定点修订）：随后端合并为模块化单体 `apps/backend`，下方第 2 条 executable 隔离验收口径由早期“独立构建产物分包（API build / Worker build）”修订为“**进程级与入口依赖闭包级隔离**”；其余原决定（三个独立 API 面、禁止同步 Job execute、Gateway long-poll、混合 Direct/Gateway Worker、Action `executionPlacement`、TaskStore 权威与调度边界）全部保持不变。
+
 - Product API、Worker Admin 和 Worker Gateway schema/Transport 分包测试。
-- API build 不加载 executable；Worker build 独占 executable。
+- 进程级与入口依赖闭包级 executable 隔离：API 与 Worker 共享同一 `apps/backend` 构建产物，但 API 入口完整依赖闭包不得触及 `worker/` 或 `plugins/` executable（由 `scripts/ci/check-entry-closure.ts` 阻断），且 API/Worker 双进程独立冷启动并由 `api-worker-independence` 进程 E2E 验收；Worker 进程独占 executable。
 - Direct/Gateway 跑同一 claim/renew/complete/fail/cancel/Receipt suite。
 - Session generation、Attempt lease、replacement、resume、drain 和迟到结果。
 - owner handoff CAS、claim response 丢失重放、并发 Gateway slot reservation 和

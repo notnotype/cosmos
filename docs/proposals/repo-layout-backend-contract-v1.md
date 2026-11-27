@@ -17,7 +17,7 @@ parent: repo-layout-restructure-v1.md
 
 ## 1. 现状与基线
 
-- 全 API 由 8 个生产控制器注册 160 条路由。AppController 137 条（G03 快照 130 + Task 40 的 7），StoryDeepReadController 4 条，其余 6 个合计 19 条。现有守卫还检查 AppController 的 handler 名，并对 StoryDeepRead 单列断言。[路由守卫](../../apps/backend/test/composition/app.controller.route-table.test.ts)
+- 全 API 由 8 个生产控制器注册 160 条路由。AppController 137 条（G03 快照 130 + Task 40 的 7），StoryDeepReadController 4 条，其余 6 个合计 19 条。现有守卫还检查 AppController 的 handler 名，并对 StoryDeepRead 单列断言。[路由守卫](../../apps/backend/test/composition/api-route-table.test.ts)
 - 生产代码只有两个 `@Module`，分别是 `AppModule` 和 `ModelConfigurationModule`。API 在 Nest 模块附近手工创建 logger、catalog、仓储、workflow store 和用例，Worker 在自己的启动代码中另建依赖。[API 装配](../../apps/backend/src/app.module.ts)、[Worker 入口](../../apps/backend/src/entries/worker.ts)
 - `storage-prisma` 生产代码约有 117 处 `$transaction()` 调用。计数按直接调用点统计。阶段 0 还要盘点事务内部的读写、共享辅助函数和外部副作用。
 

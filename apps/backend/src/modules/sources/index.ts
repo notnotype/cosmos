@@ -33,3 +33,13 @@ export {
     WEBHOOK_MAX_BODY_BYTES,
     WEBHOOK_MAX_REQUESTS_PER_MINUTE,
 } from "./controller/hook.controller.js";
+export { toPublicSource } from "./application/public-source-projection.js";
+export type { ConnectionsHttpPort, SourcesHttpPort } from "./ports/sources-http.port.js";
+export { SOURCES_WEBHOOK_PORT } from "./controller/hook.controller.js";
+export { SOURCES_HTTP_PORT, SourcesController } from "./controller/sources.controller.js";
+export {
+    CONNECTIONS_HTTP_PORT,
+    CONNECTOR_STATE_IMPORT_MAX_BODY_BYTES,
+    ConnectionsController,
+} from "./controller/connections.controller.js";
+export { SourcesModule, type SourcesModuleOptions } from "./module.js";

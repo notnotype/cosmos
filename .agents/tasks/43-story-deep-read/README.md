@@ -53,7 +53,7 @@ slice 1a/1b/2a/2b/3 已交付。2b 的 validation_failed 末项已修；Web unit
 - 阶段与目标：实现从受控精简冻结到 Worker host 发布与 HTTP/Transport 读取的完整生成链。
 - 可观察验收：①8来源/12k单源/60k总量、prompt正文单份与allowlist、原始请求hash/实际模型冻结可核实；②新Workflow/host发布Action接线，只有持久发布成功，调用计数证明不同键并发仅一次成功路径调用；③四路由/严格投影/安全错误/sourceStatus/成功费用成立，length或发布失败保留旧版。
 - 依赖：slice 1；`cosmos.story-deep-read@1` → `agent.invoke@2`（既有maxAttempts=2）→ `artifact.publish@1`（host/maxAttempts=1）。
-- 核心文件：拟新增 application preparation/workflow/control、publish action；现有 [Worker main](../../../apps/backend/src/entries/worker.ts)、[API content controller](../../../apps/backend/src/app.controller/content.ts)、transport-http 相关内容客户端及聚焦测试。
+- 核心文件：拟新增 application preparation/workflow/control、publish action；现有 [Worker main](../../../apps/backend/src/entries/worker.ts)、[API content controller](../../../apps/backend/src/modules/content/controller/content.controller.ts)、transport-http 相关内容客户端及聚焦测试。
 - 验证层级：Application/Worker/API/Transport 单元、隔离 HTTP/Worker 进程 E2E、调用计数和安全投影、类型检查；本地模型HTTP替身，不真实Provider。
 
 ### Slice 3：Web 阅读体验

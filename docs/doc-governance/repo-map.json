@@ -17,7 +17,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 202,
-      "bytes": 2917706,
+      "bytes": 2918541,
       "red": [
         ".agents/tasks/44-repo-layout-restructure/baselines/backend-file-matrix.json",
         ".agents/tasks/44-repo-layout-restructure/baselines/backend-transactions-matrix.json",
@@ -113,7 +113,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 512,
-      "bytes": 3155053,
+      "bytes": 3155054,
       "red": [],
       "warn": [
         "apps/backend/prisma/schema.prisma",
@@ -182,7 +182,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 6,
-      "bytes": 7952,
+      "bytes": 8049,
       "red": [],
       "warn": []
     },
@@ -202,7 +202,7 @@
       "moduleDocBytes": null,
       "entry": null,
       "files": 254,
-      "bytes": 3192561,
+      "bytes": 3192417,
       "red": [
         "docs/requirements/0001-original-requirements.md"
       ],
@@ -249,8 +249,8 @@
         "lines": 674,
         "zone": "red"
       },
-      "files": 5,
-      "bytes": 30719,
+      "files": 6,
+      "bytes": 30994,
       "red": [
         "packages/logging/src/index.ts"
       ],
@@ -283,11 +283,11 @@
         "lines": 17,
         "zone": "ok"
       },
-      "files": 14,
-      "bytes": 61497,
+      "files": 15,
+      "bytes": 61777,
       "red": [],
       "warn": [
-        "plugins/collectors/src/index.test.ts"
+        "plugins/collectors/test/index.test.ts"
       ]
     },
     {
@@ -300,8 +300,8 @@
         "lines": 630,
         "zone": "red"
       },
-      "files": 5,
-      "bytes": 38088,
+      "files": 6,
+      "bytes": 38363,
       "red": [
         "plugins/rss/src/index.ts"
       ],

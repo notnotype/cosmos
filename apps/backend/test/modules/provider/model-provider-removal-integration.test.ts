@@ -64,7 +64,7 @@ it("verifies that a referenced model blocks both provider and model removal", as
     ];
     for (const [from, to] of copies) {
         const original = await readFile(join(repositoryRoot, from!), "utf8");
-        const text = original.replace('from "@cosmos/application"', 'from "./types.js"').replace('from "../application/model-provider-removals.js"', 'from "./types.js"').replace('from "../application/configured-models.js"', 'from "./types.js"')
+        const text = original.replace('from "../application/model-provider-removals.js"', 'from "./types.js"').replace('from "../application/configured-models.js"', 'from "./types.js"')
             .replace('from "@cosmos/api-views"', 'from "./types.js"');
         await writeFile(join(root, to!), text);
         manifest.push({ path: from!, sha256: createHash("sha256").update(original).digest("hex") });

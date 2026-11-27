@@ -37,7 +37,7 @@ Test Files  11 passed (11)
 
 原计划「只动 API 边界、不动 contracts」。实现中发现客户端也解析同一份 schema（`packages/transport-http/src/client-base.ts` 用 `options.schema.parse(body)`，`client-content.ts` 对 feed/search/entries 传 `feedPageSchema` 等），而 `assetSnapshotSchema.storageKey` 是**必填**（`z.string().nullable()`）——只改 API 会让客户端解析直接失败。
 
-因此追加了一步：contracts 新增 `publicAssetSnapshotSchema`（由 `assetSnapshotSchema` 省略 `storageKey`），公开读 DTO（FeedItem / SearchResult / EntryListItem / EntryRevisionSnapshot）改用它；`assetSnapshotSchema` 本体不变。新增导出按 [`packages/contracts/MODULE.md`](../../../packages/contracts/MODULE.md) 的规则用 `bun run scripts/entry-export-surface.ts packages/contracts/src/index.ts --out packages/contracts/entry-surface.txt` 重新生成，快照恰好 +2 行（`value publicAssetSnapshotSchema` / `type PublicAssetSnapshot`）。
+因此追加了一步：contracts 新增 `publicAssetSnapshotSchema`（由 `assetSnapshotSchema` 省略 `storageKey`），公开读 DTO（FeedItem / SearchResult / EntryListItem / EntryRevisionSnapshot）改用它；`assetSnapshotSchema` 本体不变。新增导出按 [`packages/contracts/MODULE.md`](../../../packages/api-views/src/index.ts) 的规则用 `bun run scripts/entry-export-surface.ts packages/contracts/src/index.ts --out packages/contracts/entry-surface.txt` 重新生成，快照恰好 +2 行（`value publicAssetSnapshotSchema` / `type PublicAssetSnapshot`）。
 
 ### 偏差 2（过程顺序）：RED 早于 API Draft 更新
 

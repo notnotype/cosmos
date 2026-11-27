@@ -265,9 +265,9 @@ EventSource factory error 不会被包成 `CosmosTransportError`，会以原始�
 
 ## 实现与测试锚点
 
-- Client、CosmosTransportError、EventSource port 和所有方法：[`packages/transport-http/src/index.ts`](../../../packages/transport-http/src/index.ts)。
+- Client、CosmosTransportError、EventSource port 和所有方法：[`packages/transport-http/src/index.ts`](../../../packages/api-views/src/index.ts)。
 - URL、health schema、connector catalog、SSE parse/close 测试：[`packages/transport-http/src/client-platform.test.ts`](../../../packages/api-views/test/http/client-platform.test.ts)。
-- DTO/Zod owner：[`packages/contracts/src/index.ts`](../../../packages/contracts/src/index.ts)、[`packages/contracts/src/base.ts`](../../../packages/api-views/src/base.ts)、[`packages/contracts/src/provider-model.ts`](../../../packages/api-views/src/provider-model.ts)。
+- DTO/Zod owner：[`packages/contracts/src/index.ts`](../../../packages/api-views/src/index.ts)、[`packages/contracts/src/base.ts`](../../../packages/api-views/src/base.ts)、[`packages/contracts/src/provider-model.ts`](../../../packages/api-views/src/provider-model.ts)。
 - Provider/model 客户端：[`packages/transport-http/src/client-provider-models.ts`](../../../packages/api-views/src/http/client-provider-models.ts)（`ProviderModelsClient`，含 `deleteModelProvider` 与 `discoverProviderModels`）与它的子类 [`packages/transport-http/src/client-configured-models.ts`](../../../packages/api-views/src/http/client-configured-models.ts)（`ConfiguredModelsClient`）；对应测试同目录 `client-provider-models.test.ts`、`client-configured-models.test.ts`。
 - 当前调用方与 error display：[`apps/web/src/app/(shell)/page.tsx`](../../../apps/web/src/app/%28shell%29/page.tsx)（2026-09-24 Task 35 切片 1 由 `apps/web/src/app/page.tsx` 移入路由组 `(shell)`）。
 - 同源 rewrite：[`apps/web/next.config.ts`](../../../apps/web/next.config.ts)。

@@ -77,11 +77,11 @@ describe("EXT-008 manifest-only catalog", () => {
             expect(key in catalog).toBe(false);
         }
 
-        // 结构性保证：API 构建里没有 executable 的来源。
-        const apiPackage = JSON.parse(
-            readFileSync(join(process.cwd(), "apps/api/package.json"), "utf8"),
-        ) as { dependencies?: Record<string, string> };
-        expect(apiPackage.dependencies).not.toHaveProperty("@cosmos/plugin-collectors");
+        // 结构性保证（ADR-0003 进程级与入口依赖闭包级隔离）：API 入口与核心装配不引入执行插件。
+        const apiEntry = readFileSync(join(process.cwd(), "apps/backend/src/entries/api.ts"), "utf8");
+        const coreComposition = readFileSync(join(process.cwd(), "apps/backend/src/composition/core.ts"), "utf8");
+        expect(apiEntry).not.toContain("@cosmos/plugin-collectors");
+        expect(coreComposition).not.toContain("@cosmos/plugin-collectors");
     });
 
     it("requires an explicit executable to execute anything", async () => {

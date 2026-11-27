@@ -65,7 +65,7 @@ it("verifies safe Provider queries against an isolated generated Prisma client",
     ];
     for (const [from, to] of copies) {
         const original = await readFile(join(repositoryRoot, from!), "utf8");
-        const text = original.replace('from "@cosmos/application"', 'from "./query.js"').replace('from "../application/model-provider-query.js"', 'from "./query.js"')
+        const text = original.replace('from "../application/model-provider-query.js"', 'from "./query.js"')
             .replace('from "@cosmos/api-views"', 'from "./contracts.js"');
         await writeFile(join(root, to!), text);
         manifest.push({ path: from!, sha256: createHash("sha256").update(original).digest("hex") });

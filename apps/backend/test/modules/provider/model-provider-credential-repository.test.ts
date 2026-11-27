@@ -65,7 +65,6 @@ describe("isolated Provider credential repository", () => {
         for (const [from, to] of files) {
             const text = await readFile(join(repositoryRoot, from!), "utf8");
             await writeFile(join(root, to!), text.replace('from "@prisma/client"', 'from "./generated-client/index.js"')
-                .replace('from "@cosmos/application"', 'from "./port.js"')
                 .replace('from "./model-provider-credential-port.js"', 'from "./port.js"')
                 .replace('from "../ports/model-provider-credential.port.js"', 'from "./port.js"')
                 .replace('from "../../../shared/storage/index.js"', 'from "./secret-store.js"'));

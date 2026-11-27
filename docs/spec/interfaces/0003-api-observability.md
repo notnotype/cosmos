@@ -208,7 +208,7 @@ middleware。
 
 - Middleware、request id、path、interceptor、exception filter：[`apps/api/src/request-logging.ts`](../../../apps/backend/src/shared/http/request-logging.ts)。
 - Runtime 安装顺序：[`apps/api/src/main.ts`](../../../apps/backend/src/entries/api.ts)。
-- Error/DTO schema：[`packages/contracts/src/index.ts`](../../../packages/contracts/src/index.ts)。
+- Error/DTO schema：[`packages/contracts/src/index.ts`](../../../packages/api-views/src/index.ts)。
 - Sanitization、log.v1、level/filter/rotation：[`packages/logging/src/index.ts`](../../../packages/logging/src/index.ts)。
 - Logging behavior tests including redaction, truncation, level filtering and fallback：[`packages/logging/src/index.test.ts`](../../../packages/logging/src/index.test.ts)。
 - Controller/SSE error paths and request id bridge are exercised by the API behavior tests and smoke script: [`apps/api/src/app.controller.runs.test.ts`](../../../apps/backend/test/modules/workflow/workflow.controller.test.ts)、[`apps/api/src/request-logging.test.ts`](../../../apps/backend/test/shared/http/request-logging.test.ts)、[`scripts/smoke-node.ps1`](../../../scripts/smoke-node.ps1)。

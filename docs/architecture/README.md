@@ -42,9 +42,9 @@ Web → HTTP Transport → API → Application → Prisma / Blob
 ```
 
 - Web 通过 [`apps/web/package.json`](../../apps/web/package.json) 声明使用 `@cosmos/transport-http`，不以数据库或 Blob 根目录作为产品客户端边界。
-- HTTP 客户端门面由 [`packages/transport-http/src/index.ts`](../../packages/transport-http/src/index.ts) 提供；资源域客户端在其下层组合，调用方不需要知道内部拆分。
+- HTTP 客户端门面由 [`packages/transport-http/src/index.ts`](../../packages/api-views/src/index.ts) 提供；资源域客户端在其下层组合，调用方不需要知道内部拆分。
 - API 进程由 [`apps/api/src/main.ts`](../../apps/backend/src/entries/api.ts) 启动，负责 HTTP 生命周期、版本化产品 API 前缀、健康探针和仓储生命周期；产品能力继续向 Application 边界下沉。
-- Application 是用例和 Workflow 的组合边界；其包依赖 [`packages/application/package.json`](../../packages/application/package.json) 指向 domain、contracts 和 Blob 能力，而不是让 Web 或 Connector 直接拥有持久化。
+- Application 是用例和 Workflow 的组合边界；其包依赖 [`packages/application/package.json`](../../apps/backend/package.json) 指向 domain、contracts 和 Blob 能力，而不是让 Web 或 Connector 直接拥有持久化。
 - Prisma 与 Blob 的持久化事实由存储实现拥有；对应的当前行为说明见 [Prisma Repository spec](../spec/storage/0001-prisma-repository.md) 和 [File Blob Store spec](../spec/storage/0005-file-blob-store.md)。
 
 ### 外部采集与后台执行路径

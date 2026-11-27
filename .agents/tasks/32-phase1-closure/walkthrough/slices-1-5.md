@@ -68,7 +68,7 @@ Test Files  1 passed (1)
 
 ### 实现
 
-- [`packages/domain/src/index.ts`](../../../../packages/domain/src/index.ts)：新增 `discoveryChannels`（account / recommendation / search / announcement / email / manual / related / agent / unknown）与 `DiscoveryChannel`；`NormalizedIngestItem.discoveryChannel?` 加为**可选**，并注明它不进内容指纹——同一条内容换一种发现方式不产生新 Revision（`fingerprintEntryRevision` 的入参本来就只含标题/摘要/正文/URL/kind/发布者，未改）。
+- [`packages/domain/src/index.ts`](../../../../apps/backend/src/composition/index.ts)：新增 `discoveryChannels`（account / recommendation / search / announcement / email / manual / related / agent / unknown）与 `DiscoveryChannel`；`NormalizedIngestItem.discoveryChannel?` 加为**可选**，并注明它不进内容指纹——同一条内容换一种发现方式不产生新 Revision（`fingerprintEntryRevision` 的入参本来就只含标题/摘要/正文/URL/kind/发布者，未改）。
 - [`packages/contracts/src/base.ts`](../../../../packages/api-views/src/base.ts)：`discoveryChannelSchema`（wire 校验）；[`action.ts`](../../../../packages/api-views/src/action.ts) 的 `normalizedIngestItemSchema` 与 [`entry-relation.ts`](../../../../packages/api-views/src/entry-relation.ts) 的 `observationSnapshotSchema` 各加一个可选字段；`entry-surface.txt` 重新生成（+2）。
 - 连接器：RSS → `account`；Bilibili `mode=hot` → `recommendation`、`mode=feed` → `account`；AI HOT → `recommendation`。
 - 仓储：写入 `discoveryContextJson` 时在既有 `kind`（触发类型）旁加 `channel`；读投影 `observationDiscoveryChannel()` 用受管枚举校验，缺失或非法值一律降级 `unknown`（升级前的行没有该字段）。

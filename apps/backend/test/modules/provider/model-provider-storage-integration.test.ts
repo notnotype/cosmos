@@ -82,8 +82,7 @@ it("verifies HTTP credential writes and recovery against isolated Prisma and Fil
         const application = to === "query-repository.ts" || to === "read-controller.ts" ? "./query.js"
             : to === "credential-repository.ts" ? "./model-provider-credential-port.js"
                 : to === "file-secrets.ts" ? "./secret-store.js" : "./application.js";
-        const text = original.replaceAll('from "@cosmos/application"', `from "${application}"`)
-            .replaceAll('from "../application/index.js"', `from "${application}"`)
+        const text = original.replaceAll('from "../application/index.js"', `from "${application}"`)
             .replaceAll('from "../application/model-provider-query.js"', 'from "./query.js"')
             .replaceAll('from "../ports/model-provider-credential.port.js"', 'from "./model-provider-credential-port.js"')
             .replaceAll('from "./secret-store.port.js"', 'from "./secret-store.js"')
@@ -96,7 +95,7 @@ it("verifies HTTP credential writes and recovery against isolated Prisma and Fil
     }
     await writeFile(join(root, "shared-http.ts"), 'export * from "./model-configuration-body-reader.js";\nexport * from "./model-configuration-write-policy.js";\n');
     await writeFile(join(root, "application.ts"), 'export { ModelProviderCredentials } from "./credentials.js";\nexport { ModelProviderQuery } from "./query.js";\nexport { ModelProviderRemovals } from "./removals.js";\n');
-    manifest.push({ path: "apps/api/src/model-provider-storage-integration.fixture.ts:harness", sha256: createHash("sha256").update(harness).digest("hex") });
+    manifest.push({ path: "apps/backend/test/modules/provider/model-provider-storage-integration.fixture.ts:harness", sha256: createHash("sha256").update(harness).digest("hex") });
     await writeFile(join(root, "manifest.json"), JSON.stringify(manifest, null, 2));
     await writeFile(join(root, "package.json"), '{"type":"module"}');
     await writeFile(join(root, "verify.ts"), harness);

@@ -63,7 +63,7 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
     }
 
     console.log("\n构建 API...");
-    execFileSync(process.env.BUN_BINARY?.trim() || "bun", ["run", "build:api"], {
+    execFileSync(process.env.BUN_BINARY?.trim() || "bun", ["run", "build:backend"], {
         cwd: repositoryRoot,
         stdio: "inherit",
     });

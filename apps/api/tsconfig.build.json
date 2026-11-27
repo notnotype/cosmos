@@ -1,8 +1,0 @@
-{
-    "extends": "./tsconfig.json",
-    "exclude": [
-        "dist",
-        "src/**/*.test.ts",
-        "src/**/*.fixtures.ts"
-    ]
-}

@@ -17,7 +17,7 @@ import {
     sanitizeLogFields,
     sanitizeLogText,
     serializeError,
-} from "./index.js";
+} from "../src/index.js";
 
 const roots: string[] = [];
 

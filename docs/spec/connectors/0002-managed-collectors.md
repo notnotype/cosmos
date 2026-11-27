@@ -4,7 +4,7 @@
 
 当前实现规格；后续代码变化应同步更新本文。
 
-本文档仅描述当前实现中 `plugins/collectors/src/index.ts` 与 `plugins/collectors/src/index.test.ts` 可观察到的实际行为。范围限定为一个组件：受管 Bilibili/OpenCLI 采集器、AI HOT 采集器及 builtin Connector registry。
+本文档仅描述当前实现中 `plugins/collectors/src/index.ts` 与 `plugins/collectors/test/index.test.ts` 可观察到的实际行为。范围限定为一个组件：受管 Bilibili/OpenCLI 采集器、AI HOT 采集器及 builtin Connector registry。
 
 本文不是未来设计，不承诺当前实现之外的功能。
 
@@ -446,7 +446,7 @@ Browser Bridge 是 Bilibili 运行依赖，不是独立 connector。AI HOT 不�
   - Bilibili 锚点：config schema、单实例版本检查、doctor preflight、严格参数构造、退出码映射、JSON 候选提取和逐行标准化；operation 分派锚点：`isBilibiliSearchOperation`、`planBilibiliSearchExecution`、`planBilibiliFetchExecution`。
   - AI HOT 锚点：固定 URL、cursor query、HTTP 状态映射、响应结构验证、标准化和 `page.nextCursor`。
   - Registry 锚点：`createBuiltInConnectorRegistry` 的注册顺序、descriptor 暴露和 `Source.kind` resolve。
-- `plugins/collectors/src/index.test.ts`
+- `plugins/collectors/test/index.test.ts`
   - Bilibili hot 场景断言 `--version`、`doctor`、业务参数、标题/作者/URL/kind/cover/time 和 null cursor。
   - Bilibili feed 场景断言 owner publisher ID、views/likes/collects metrics，以及 feed 必须带 profile 的 validate 边界。
   - Bilibili search 场景断言 `bilibili search <query>` 参数、三条调用都不带 profile、`search` 发现上下文，以及缺 `query`／带 `mode` 的 validate 边界。

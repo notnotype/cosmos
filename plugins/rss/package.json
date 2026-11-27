@@ -13,7 +13,7 @@
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
-        "typecheck": "tsc -p tsconfig.json --noEmit"
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
     },
     "dependencies": {
         "@cosmos/logging": "workspace:*",

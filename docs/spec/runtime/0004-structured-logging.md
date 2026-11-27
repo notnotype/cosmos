@@ -135,7 +135,7 @@ application 依赖 `LoggerPort` 抽象及 noop wiring，不依赖文件布局、
 ## 实现与测试锚点
 
 - `packages/logging/src/index.ts`：schema、类型、配置解析、module-global `AsyncLocalStorage`、RuntimeLogger、清洗与截断、RotatingFileSink、失败降级和 close。
-- `packages/logging/src/index.test.ts`：config root、context/level、redaction/error bound、size/date rotation、retention/max total、record truncation、file fallback、stdout failure。
+- `packages/logging/test/index.test.ts`：config root、context/level、redaction/error bound、size/date rotation、retention/max total、record truncation、file fallback、stdout failure。
 - application 代码中的 `LoggerPort` 及其 noop 默认 wiring：验证可选注入与无存储所有权边界。
 - `smoke-node`：仅作为端到端验收锚点，覆盖指定 `logRoot`、API 与 Worker records、requestId bridge、敏感 key 和 undefined 检查。
 

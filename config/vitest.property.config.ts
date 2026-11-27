@@ -18,6 +18,7 @@ export default defineConfig({
     test: {
         include: [
             "packages/**/test/**/*.property.test.ts",
+            "plugins/**/test/**/*.property.test.ts",
             "apps/**/test/**/*.property.test.ts",
         ],
         fileParallelism: false,

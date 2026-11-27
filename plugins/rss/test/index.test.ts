@@ -7,7 +7,7 @@ import {
     createRssConnector,
     createSequenceFixtureConnector,
     parseRssXml,
-} from "./index.js";
+} from "../src/index.js";
 
 const firstPage = `<?xml version="1.0"?>
 <rss version="2.0"><channel>

@@ -8,7 +8,7 @@ import {
     createBilibiliConnector,
     createBuiltInConnectorRegistry,
     type OpenCliRunner,
-} from "./index.js";
+} from "../src/index.js";
 
 function source(input: {
     kind: "bilibili" | "aihot";

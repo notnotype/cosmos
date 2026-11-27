@@ -52,7 +52,7 @@ describe("SourcesController Source mutations", () => {
     /**
      * 登录态校验的归属变了（Proposal connection-login-lifecycle-v1 决定 1）：profile 从
      * 来源配置搬到连接，所以建目标时不再能判定「feed 有没有登录态」——那条判断在连接器
-     * 读到连接投影时发生（见 `plugins/collectors/src/index.test.ts` 的同名场景）。
+     * 读到连接投影时发生（见 `plugins/collectors/test/index.test.ts` 的同名场景）。
      */
     it("accepts a Bilibili feed config without a profile at create time", async () => {
         const repository = {

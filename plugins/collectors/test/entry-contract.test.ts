@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import * as entry from "./index.js";
+import * as entry from "../src/index.js";
 
 /**
  * 包入口契约：冻结 `@cosmos/plugin-collectors` 的公共导出面。

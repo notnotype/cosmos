@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { ConfiguredModels, ModelProviderCredentials } from "@cosmos/application";
+import { ConfiguredModels, ModelProviderCredentials } from "@cosmos/backend";
 import { PrismaAgentModelResolver, PrismaConfiguredModelRepository, PrismaProviderCredentialRepository,
-    PrismaSystemConfigRepository, type PrismaCosmosRepository, withModelConfigurationLock } from "@cosmos/storage-prisma";
+    PrismaSystemConfigRepository, type PrismaCosmosRepository, withModelConfigurationLock } from "@cosmos/backend";
 
 export const storySnapshot = {
     storyId: "task40-synthetic-story", storyRevisionId: "task40-synthetic-revision",

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-import { resolvePrismaCliPath } from "../packages/storage-prisma/src/prisma-cli.js";
+import { resolvePrismaCliPath } from "../apps/backend/src/shared/storage/prisma-cli.js";
 
 const rootDirectory = resolve(import.meta.dirname, "..");
 const configuredDataRoot = process.env.COSMOS_DATA_ROOT?.trim();
@@ -11,7 +11,7 @@ const dataRoot = resolve(
     configuredDataRoot || ".cosmos",
 );
 const databasePath = resolve(dataRoot, "cosmos.sqlite");
-const schemaPath = "packages/storage-prisma/prisma/schema.prisma";
+const schemaPath = "apps/backend/prisma/schema.prisma";
 
 mkdirSync(dirname(databasePath), { recursive: true });
 if (!existsSync(databasePath)) {

@@ -153,14 +153,14 @@ try {
         -RedirectStandardOutput $rssLog `
         -RedirectStandardError $rssErrorLog
     $api = Start-Process -FilePath node `
-        -ArgumentList "apps/api/dist/main.js" `
+        -ArgumentList "apps/backend/dist/entries/api.js" `
         -WorkingDirectory (Get-Location) `
         -PassThru `
         -WindowStyle Hidden `
         -RedirectStandardOutput $apiLog `
         -RedirectStandardError $apiErrorLog
     $worker = Start-Process -FilePath node `
-        -ArgumentList "apps/worker/dist/main.js" `
+        -ArgumentList "apps/backend/dist/entries/worker.js" `
         -WorkingDirectory (Get-Location) `
         -PassThru `
         -WindowStyle Hidden `

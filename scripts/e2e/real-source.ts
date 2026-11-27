@@ -76,7 +76,7 @@ try {
     api = spawnService({
         name: `real-${kind}-api`,
         command: process.env.NODE_BINARY?.trim() || "node",
-        args: ["apps/api/dist/main.js"],
+        args: ["apps/backend/dist/entries/api.js"],
         cwd: repositoryRoot,
         env: environment,
     });
@@ -84,7 +84,7 @@ try {
     worker = spawnService({
         name: `real-${kind}-worker`,
         command: process.env.NODE_BINARY?.trim() || "node",
-        args: ["apps/worker/dist/main.js"],
+        args: ["apps/backend/dist/entries/worker.js"],
         cwd: repositoryRoot,
         env: environment,
     });

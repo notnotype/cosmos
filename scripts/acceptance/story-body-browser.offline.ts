@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { storyAgentCandidateRecordSchema } from "@cosmos/contracts";
+import { storyAgentCandidateRecordSchema } from "@cosmos/api-views";
 import { chromium, expect } from "@playwright/test";
 import { bodySource, bodyStory } from "./story-body-plan.js";
 import { runBodyStoryAcceptance } from "./story-body-runner.js";

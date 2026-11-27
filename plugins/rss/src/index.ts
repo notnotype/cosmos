@@ -235,7 +235,7 @@ export function createFixtureRssConnector(options: {
                 xml = pages[0];
                 items = parseRssXml(xml, {
                     provider: "fixture-rss",
-                    fixturePath: source.config.fixturePath ?? "fixtures/rss/basic.xml",
+                    fixturePath: source.config.fixturePath ?? "apps/backend/test/fixtures/rss/basic.xml",
                 }).map((item) => ({
                     ...item,
                     rawPayload: xml,
@@ -402,7 +402,7 @@ async function readFixture(
     source: SourceExecutionSnapshot,
     rootDirectory = process.cwd(),
 ): Promise<string> {
-    const configuredPath = source.config.fixturePath ?? "fixtures/rss/basic.xml";
+    const configuredPath = source.config.fixturePath ?? "apps/backend/test/fixtures/rss/basic.xml";
     const path = isAbsolute(configuredPath)
         ? configuredPath
         : resolve(rootDirectory, configuredPath);

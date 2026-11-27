@@ -3,9 +3,9 @@ import { createServer } from "node:http";
 
 const host = process.env.COSMOS_E2E_RSS_HOST?.trim() || "127.0.0.1";
 const port = readPort(process.env.COSMOS_E2E_RSS_PORT?.trim() || "4380");
-const basicXml = await readFile(new URL("../../fixtures/rss/basic.xml", import.meta.url), "utf8");
-const offlineXml = await readFile(new URL("../../fixtures/rss/offline-media.xml", import.meta.url), "utf8");
-const fixtureImage = await readFile(new URL("../../fixtures/rss/media/fixture-image.svg", import.meta.url), "utf8");
+const basicXml = await readFile(new URL("../../apps/backend/test/fixtures/rss/basic.xml", import.meta.url), "utf8");
+const offlineXml = await readFile(new URL("../../apps/backend/test/fixtures/rss/offline-media.xml", import.meta.url), "utf8");
+const fixtureImage = await readFile(new URL("../../apps/backend/test/fixtures/rss/media/fixture-image.svg", import.meta.url), "utf8");
 const routes: Record<string, { body: string; contentType: string }> = {
     "/feed.xml": {
         body: basicXml,

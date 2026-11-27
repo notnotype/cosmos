@@ -1,8 +1,9 @@
 import { dirname, basename, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { IngestionService, type IngestConnector } from "@cosmos/application";
-import { contentBlockSchema } from "@cosmos/contracts";
-import { PrismaCosmosRepository } from "@cosmos/storage-prisma";
+import type { IngestConnector } from "@cosmos/plugin-sdk";
+import { IngestionService } from "../../apps/backend/src/worker/ingestion-service.js";
+import { contentBlockSchema } from "@cosmos/api-views";
+import { PrismaCosmosRepository } from "@cosmos/backend";
 import { databaseUrl, repositoryRoot, type IsolatedStackRoot } from "./helpers.js";
 
 export const degradationSource = "Reading degradation seed";

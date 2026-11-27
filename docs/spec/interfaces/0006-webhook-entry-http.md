@@ -101,6 +101,6 @@
 
 ## 实现与测试锚点
 
-- 实现：[`apps/api/src/hook.controller.ts`](../../../apps/api/src/hook.controller.ts)、[`apps/api/src/webhook-rate-limiter.ts`](../../../apps/api/src/webhook-rate-limiter.ts)、`apps/api/src/main.ts` 的 `setGlobalPrefix` 排除项、`apps/api/src/app.module.ts` 的控制器注册。
-- 行为测试：[`apps/api/src/hook.controller.test.ts`](../../../apps/api/src/hook.controller.test.ts)（路由声明、202、鉴权不可区分、体积/速率/事件标识/停用、证据）、[`apps/api/src/webhook-rate-limiter.test.ts`](../../../apps/api/src/webhook-rate-limiter.test.ts)。
-- 端到端：[`e2e/webhook-entry.e2e.test.ts`](../../../e2e/webhook-entry.e2e.test.ts)（真实 API 进程、真实 HTTP、隔离数据库与日志根）。
+- 实现：[`apps/api/src/hook.controller.ts`](../../../apps/backend/src/modules/sources/controller/hook.controller.ts)、[`apps/api/src/webhook-rate-limiter.ts`](../../../apps/backend/src/shared/http/webhook-rate-limiter.ts)、`apps/api/src/main.ts` 的 `setGlobalPrefix` 排除项、`apps/api/src/app.module.ts` 的控制器注册。
+- 行为测试：[`apps/api/src/hook.controller.test.ts`](../../../apps/backend/test/modules/sources/hook.controller.test.ts)（路由声明、202、鉴权不可区分、体积/速率/事件标识/停用、证据）、[`apps/api/src/webhook-rate-limiter.test.ts`](../../../apps/backend/test/shared/http/webhook-rate-limiter.test.ts)。
+- 端到端：[`e2e/webhook-entry.e2e.test.ts`](../../../apps/backend/test/e2e/webhook-entry.e2e.test.ts)（真实 API 进程、真实 HTTP、隔离数据库与日志根）。

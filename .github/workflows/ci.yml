@@ -68,6 +68,9 @@ jobs:
             - run: bun run db:validate
             - run: bun run db:generate
             - run: bun run typecheck
+            - run: bun run scripts/ci/check-entry-closure.ts
+            - run: bun run scripts/ci/check-module-boundaries.ts
+            - run: bun run scripts/ci/check-shared.ts
             - run: bun run test
             - run: bun run test:property
             - run: bun run lint:web

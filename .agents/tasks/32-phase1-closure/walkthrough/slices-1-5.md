@@ -21,7 +21,7 @@ tokens_est: 3400
 
 ### RED
 
-新增 [`packages/storage-prisma/src/search-filters.test.ts`](../../../../packages/storage-prisma/src/search-filters.test.ts)：一条来源里录入三条内容（Alice/视频/已保存媒体、Bob/文章/失败媒体、无作者/帖子/无媒体），断言三个维度各自与组合都能筛出正确条目。
+新增 [`packages/storage-prisma/src/search-filters.test.ts`](../../../../apps/backend/test/composition/search-filters.test.ts)：一条来源里录入三条内容（Alice/视频/已保存媒体、Bob/文章/失败媒体、无作者/帖子/无媒体），断言三个维度各自与组合都能筛出正确条目。
 
 ```text
 bunx vitest run packages/storage-prisma/src/search-filters.test.ts   # 实现前
@@ -34,7 +34,7 @@ Test Files  1 failed (1)
 ### GREEN
 
 - [`packages/contracts/src/search.ts`](../../../../packages/api-views/src/search.ts)：`searchQuerySchema` 增加三个可选字段与口径注释。
-- [`packages/storage-prisma/src/repository/search.ts`](../../../../packages/storage-prisma/src/repository/search.ts)：作者用 `json_extract(r.publisherJson, '$.name'/'$.handle') LIKE ? ESCAPE '\'`（含 LIKE 通配符转义，`a_b` 不会匹配 `axb`）；媒体类型 `r.contentKind = ?`；录入状态 `EXISTS (SELECT 1 FROM Asset a WHERE a.entryRevisionId = r.id AND a.status = ?)`。JSON1 的 `json_extract` 在本仓库 SQLite 上实测可用（该用例转绿即证据）。
+- [`packages/storage-prisma/src/repository/search.ts`](../../../../apps/backend/src/modules/content/adapters/search-adapter.ts)：作者用 `json_extract(r.publisherJson, '$.name'/'$.handle') LIKE ? ESCAPE '\'`（含 LIKE 通配符转义，`a_b` 不会匹配 `axb`）；媒体类型 `r.contentKind = ?`；录入状态 `EXISTS (SELECT 1 FROM Asset a WHERE a.entryRevisionId = r.id AND a.status = ?)`。JSON1 的 `json_extract` 在本仓库 SQLite 上实测可用（该用例转绿即证据）。
 - [`packages/transport-http/src/client-content.ts`](../../../../packages/api-views/src/http/client-content.ts)：`search()` 拼上三个 query 参数。
 - Web：[`feed-browser.tsx`](../../../../apps/web/src/features/library/view/feed-browser.tsx) 表单加「作者」输入与「媒体类型」「录入状态」两个下拉（受管枚举，用 `contentKindSchema`/`assetStatusSchema` 收窄类型），筛选回显 chip 同步；[`page.tsx`](../../../../apps/web/src/app/%28shell%29/page.tsx)（2026-09-24 由 `apps/web/src/app/page.tsx` 移入路由组）的默认值、`onSearch`、结果提示同步；[`use-feed-workspace.ts`](../../../../apps/web/src/features/library/viewmodel/use-feed-workspace.ts) 的套用视图显式清空这三个条件。
 
@@ -93,9 +93,9 @@ Test Files  1 passed (1)
 
 ### 实现
 
-- [`packages/application/src/connector-ports.ts`](../../../../packages/application/src/connector-ports.ts)：新增 `ConnectorStateHandle`（只剩键的命名空间化视图：`get`/`put`），`fetchItems` 入参加可选 `state`；注释写明宿主没接状态存储时（legacy 采集路径）为 `undefined`，连接器必须退化成无状态抓取。
-- [`workflow-ingest.ts`](../../../../packages/application/src/workflow-ingest.ts)：`IngestActionOptions` 增加 `connectorState?: (source) => ConnectorStateHandle | undefined`，`source.fetch@1` 把它传给连接器。
-- [`apps/worker/src/main.ts`](../../../../apps/worker/src/main.ts)：组合根构造 `PrismaConnectorStateStore`，并按 manifest 的 `stateStoreNamespace` 解析命名空间（`{id}` 替换为来源 id；声明为 null 就不给句柄）——命名空间由合同拥有，不在 Worker 里硬编码来源分支。
+- [`packages/application/src/connector-ports.ts`](../../../../packages/plugin-sdk/src/connector.ts)：新增 `ConnectorStateHandle`（只剩键的命名空间化视图：`get`/`put`），`fetchItems` 入参加可选 `state`；注释写明宿主没接状态存储时（legacy 采集路径）为 `undefined`，连接器必须退化成无状态抓取。
+- [`workflow-ingest.ts`](../../../../apps/backend/src/worker/workflow-ingest.ts)：`IngestActionOptions` 增加 `connectorState?: (source) => ConnectorStateHandle | undefined`，`source.fetch@1` 把它传给连接器。
+- [`apps/worker/src/main.ts`](../../../../apps/backend/src/entries/worker.ts)：组合根构造 `PrismaConnectorStateStore`，并按 manifest 的 `stateStoreNamespace` 解析命名空间（`{id}` 替换为来源 id；声明为 null 就不给句柄）——命名空间由合同拥有，不在 Worker 里硬编码来源分支。
 - [`plugins/rss/src/index.ts`](../../../../plugins/rss/src/index.ts)：上次的 `ETag`/`Last-Modified` 存在来源状态里（键 `http-cache`），这次带上 `If-None-Match`/`If-Modified-Since`；服务端 304 时**不下载正文、不解析**，`nextCursor` 保持不变。状态写入失败（并发抓取的 CAS 冲突）只记 debug，不让已成功的采集失败。
 
 ### RED → GREEN
@@ -172,7 +172,7 @@ Test Files  1 passed (1)
 
 ### 已完成的部分
 
-- **Schema + 迁移**：`SourceInstance.deletedAt DateTime?`（可空、expand-only、不回填）；迁移 [`20260918120000_source_soft_delete_v1`](../../../../packages/storage-prisma/prisma/migrations/20260918120000_source_soft_delete_v1/migration.sql)。
+- **Schema + 迁移**：`SourceInstance.deletedAt DateTime?`（可空、expand-only、不回填）；迁移 [`20260918120000_source_soft_delete_v1`](../../../../apps/backend/prisma/migrations/20260918120000_source_soft_delete_v1/migration.sql)。
 - **仓储**：`deleteSource()`（墓碑 + 删 TriggerBinding + `source.deleted.v1` DomainEvent 记 actor/reason）；`listSources`/`getSource` 过滤墓碑；`updateSource`/`activateSource` 对墓碑等同不存在；`listScheduleTriggers` 再挡一次。
 - **合同**：`deleteSourceCommandSchema`（baseRevisionId + 可选 actor/reason）+ 导出面重生成（458 导出，+2）。
 - **API**：`POST /sources/:sourceId/removals`（Idempotency-Key + `sourceCommandError` 漏斗）；G03 路由快照同步。

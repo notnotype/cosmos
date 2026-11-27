@@ -12,7 +12,7 @@
 
 ### RED（先证明缺陷存在）
 
-新增 [`apps/api/src/app.controller.public-projection.test.ts`](../../../apps/api/src/app.controller.public-projection.test.ts)：用一个刻意带内部 Blob key 的 mock 仓储投影喂给六条公开读路由（`GET /feed`、`/search`、`/entries`、`/stories/:id`、`/entries/:id`、`/revisions/:id`），断言**整份响应 JSON** 不含该字段名，并额外断言公开字段仍完整。
+新增 [`apps/api/src/app.controller.public-projection.test.ts`](../../../apps/backend/test/composition/app.controller.public-projection.test.ts)：用一个刻意带内部 Blob key 的 mock 仓储投影喂给六条公开读路由（`GET /feed`、`/search`、`/entries`、`/stories/:id`、`/entries/:id`、`/revisions/:id`），断言**整份响应 JSON** 不含该字段名，并额外断言公开字段仍完整。
 
 ```text
 bunx vitest run apps/api   # 修复前
@@ -24,8 +24,8 @@ Test Files  1 failed | 10 passed (11)
 
 ### GREEN（实现）
 
-- 新增 [`apps/api/src/app.controller/public-projection.ts`](../../../apps/api/src/app.controller/public-projection.ts)：`toPublicAsset` **逐个挑字段**（而不是删字段，`AssetSnapshot` 以后新增内部字段默认不外发），再由 `toPublicPage`（feed/search/entries）与 `toPublicEntryDetail`/`toPublicRevisionDetail`/`toPublicStoryDetail` 覆盖六条路由的嵌套位置（Story 的单个主成员 `entry` 与成员列表 `entries` 都覆盖，历史壳允许主成员为空）。
-- [`apps/api/src/app.controller/content.ts`](../../../apps/api/src/app.controller/content.ts)：六条读路由接上对应投影函数。
+- 新增 [`apps/api/src/app.controller/public-projection.ts`](../../../apps/backend/src/app.controller/public-projection.ts)：`toPublicAsset` **逐个挑字段**（而不是删字段，`AssetSnapshot` 以后新增内部字段默认不外发），再由 `toPublicPage`（feed/search/entries）与 `toPublicEntryDetail`/`toPublicRevisionDetail`/`toPublicStoryDetail` 覆盖六条路由的嵌套位置（Story 的单个主成员 `entry` 与成员列表 `entries` 都覆盖，历史壳允许主成员为空）。
+- [`apps/api/src/app.controller/content.ts`](../../../apps/backend/src/app.controller/content.ts)：六条读路由接上对应投影函数。
 
 ```text
 bunx vitest run apps/api   # 修复后

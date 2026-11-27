@@ -39,6 +39,33 @@
         "typescript": "^5.0.0",
       },
     },
+    "apps/backend": {
+      "name": "@cosmos/backend",
+      "version": "0.1.0",
+      "dependencies": {
+        "@cosmos/api-views": "workspace:*",
+        "@cosmos/logging": "workspace:*",
+        "@cosmos/plugin-collectors": "workspace:*",
+        "@cosmos/plugin-sdk": "workspace:*",
+        "@mariozechner/pi-ai": "^0.55.0",
+        "@nestjs/common": "11.0.0",
+        "@nestjs/core": "11.0.0",
+        "@nestjs/platform-express": "11.0.0",
+        "@notnotype/nb-workflow": "0.2.0",
+        "@prisma/client": "^6.0.0",
+        "fs-native-extensions": "1.5.1",
+        "parse5": "^7.3.0",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "^7.8.0",
+        "undici": "^8.10.0",
+        "zod": "^4.0.0",
+      },
+      "devDependencies": {
+        "@types/node": "^24.0.0",
+        "prisma": "^6.0.0",
+        "typescript": "^5.0.0",
+      },
+    },
     "apps/web": {
       "name": "web",
       "version": "0.1.0",
@@ -336,6 +363,8 @@
     "@cosmos/api-views": ["@cosmos/api-views@workspace:packages/api-views"],
 
     "@cosmos/application": ["@cosmos/application@workspace:packages/application"],
+
+    "@cosmos/backend": ["@cosmos/backend@workspace:apps/backend"],
 
     "@cosmos/blob-store": ["@cosmos/blob-store@workspace:packages/blob-store"],
 

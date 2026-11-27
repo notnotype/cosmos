@@ -147,7 +147,7 @@ export async function runRealSourceIngestAcceptance(options: {
         api = spawnService({
             name: "real-source-ingest-api",
             command: process.env.NODE_BINARY?.trim() || "node",
-            args: ["apps/api/dist/main.js"],
+            args: ["apps/backend/dist/entries/api.js"],
             cwd: repositoryRoot,
             env: environment,
         });
@@ -160,7 +160,7 @@ export async function runRealSourceIngestAcceptance(options: {
         worker = spawnService({
             name: "real-source-ingest-worker",
             command: process.env.NODE_BINARY?.trim() || "node",
-            args: ["apps/worker/dist/main.js"],
+            args: ["apps/backend/dist/entries/worker.js"],
             cwd: repositoryRoot,
             env: environment,
         });

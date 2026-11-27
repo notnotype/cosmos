@@ -16,9 +16,9 @@
 
 **这个理由的前半句对、后半句不成立。** 复核结论：
 
-1. **Knowledge 重分析路径确实不存在**：`kind: "knowledge"` 只是 `actionKindSchema` 的枚举值（[`catalog.ts`](../../packages/application/src/catalog.ts) 第 56 行），注册表里没有对应实现；`docs/proposals/` 30 份 Proposal 里没有 Knowledge Workflow。
-2. **但已经存在一条自动写入 Story 表示的路径**：ingest 的 Entry→Story 投影（[`helpers-4.ts`](../../packages/storage-prisma/src/repository/helpers-4.ts) 第 260-304 行）。它在来源发布内容修订时**无条件**改 `Story.kind`，并用 **Entry 的** title/summary 新建 StoryRevision 顶掉 `currentRevisionId`；新 Revision 的 `timeRangeJson`/`keyFactsJson` 未赋值，落库为 `null`。
-3. **这条路径不保护人工编辑，也没有测试**。全仓检索不到任何「人工字段保护」「人工修正优先」的实现或测试；唯一的 ingest 测试只断言「显示字段没变时不追加 StoryRevision」（[`repository-ingest.test.ts`](../../packages/storage-prisma/src/repository-ingest.test.ts) 第 186-192 行）。
+1. **Knowledge 重分析路径确实不存在**：`kind: "knowledge"` 只是 `actionKindSchema` 的枚举值（[`catalog.ts`](../../apps/backend/src/modules/catalog/application/catalog.ts) 第 56 行），注册表里没有对应实现；`docs/proposals/` 30 份 Proposal 里没有 Knowledge Workflow。
+2. **但已经存在一条自动写入 Story 表示的路径**：ingest 的 Entry→Story 投影（[`helpers-4.ts`](../../apps/backend/src/composition/ingest-orchestration.ts) 第 260-304 行）。它在来源发布内容修订时**无条件**改 `Story.kind`，并用 **Entry 的** title/summary 新建 StoryRevision 顶掉 `currentRevisionId`；新 Revision 的 `timeRangeJson`/`keyFactsJson` 未赋值，落库为 `null`。
+3. **这条路径不保护人工编辑，也没有测试**。全仓检索不到任何「人工字段保护」「人工修正优先」的实现或测试；唯一的 ingest 测试只断言「显示字段没变时不追加 StoryRevision」（[`repository-ingest.test.ts`](../../apps/backend/test/modules/content/repository-ingest.test.ts) 第 186-192 行）。
 
 所以第 4 条验收的真实状态不是「结构上成立、未被考验」，而是**已经有一条会覆盖用户编辑的自动写入路径在生产路径上运行，且无判据、无测试**。这与台账结论方向相反。
 
@@ -39,7 +39,7 @@
 - **不实现** Knowledge Workflow、任何自动重分析、自动聚类、自动 Entity 抽取、自动标签/批注推荐。
 - **不实现** 候选 Revision 的数据模型、接受/拒绝界面与字段级保护掩码——那是 ORG-019（Phase 3）与 PRD 后置决定第 8 条的范围。本 Proposal 只冻结它们必须遵守的规则。
 - **不实现** 关系表（Story↔Entity、Entity↔Entity、Entry↔Story、Entry↔Entry、Topic 成员、Label/Collection/Favorite/Spotlight）的人工行写入守卫——今天没有自动写入方会碰它们，先实现等于为空转机制造消费者。规则进合同，实现随各自动写入方落地。
-- **不改** merge/split 的语义与既有用户状态迁移（[`story-user-state-migration.ts`](../../packages/storage-prisma/src/repository/story-user-state-migration.ts)）——它是目前唯一已落地的「保用户数据」机制，本 Proposal 不推翻它。
+- **不改** merge/split 的语义与既有用户状态迁移（[`story-user-state-migration.ts`](../../apps/backend/src/modules/story/adapters/story-user-state-migration-adapter.ts)）——它是目前唯一已落地的「保用户数据」机制，本 Proposal 不推翻它。
 - **不改** 需求文字与验收条件（口径更正记勘误台账）。
 - **不做** 任何自动重分析触发、调度或后台任务。
 
@@ -49,12 +49,12 @@
 
 | # | 真相面 | 载体 | 今天的自动写入方 | 保护现状 | 证据 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Story 表示**（title/summary/kind/subtype/timeRange/keyFacts） | `StoryRevision`（[`schema.prisma`](../../packages/storage-prisma/prisma/schema.prisma) 第 384-400 行）、`Story`（第 365-382 行） | **有**：ingest 投影 | ❌ 无。`StoryRevision` 没有 `producer` 列 | [`helpers-4.ts`](../../packages/storage-prisma/src/repository/helpers-4.ts) 第 260-304 行；[`stories.ts`](../../packages/storage-prisma/src/repository/stories.ts) 第 96-98 行只有 baseRevision 乐观锁（重读一次即可绕过） |
-| 2 | **批注** | `Annotation`（第 670-683 行） | 无 | 部分：`targetRevisionId` 把批注钉在写入时的 Story Revision 上 | [`annotations.ts`](../../packages/storage-prisma/src/repository/annotations.ts) 第 16-25 行；[`story-merge.ts`](../../packages/storage-prisma/src/repository/story-merge.ts) 第 270-280 行；迁移第 190-199 行 |
-| 3 | **人工关系修正**（Story↔Entity、Entity↔Entity、Entry↔Story、Entry↔Entry） | 第 536-552、573-590、554-571、595-613 行 | 无 | ❌ 无。有 `producer`（默认 `human`）+ confidence + evidence，但**没有任何写入或删除路径检查 producer** | 删除路径无条件：[`entity-links.ts`](../../packages/storage-prisma/src/repository/entity-links.ts) 第 338-368 行、[`entry-relations.ts`](../../packages/storage-prisma/src/repository/entry-relations.ts) 第 119-158 行；默认值在 entity-links 第 42/148/306 行、entry-relations 第 35 行 |
-| 4 | **Story 归并/拆分** | `StoryAlias`（第 402-409 行）、`StoryReplacement`（第 415-427 行） | 无 | 无保护合同；用户状态迁移已实现（唯一先例） | [`story-merge.ts`](../../packages/storage-prisma/src/repository/story-merge.ts) 第 165-318 行；ADR-0012/0020 |
-| 5 | **Topic 成员与角色** | `TopicMembership`（第 457-470 行）、`TopicMembershipRevision`（第 472-484 行） | 无 | ❌ 无。角色/理由/actor/tombstone 有 revision 链，但没有「人工优先」写入规则 | [`topics.ts`](../../packages/storage-prisma/src/repository/topics.ts) 第 417 行（移除成员）；ADR-0007 决定 5 |
-| 6 | **收藏与标签** | `Favorite`（第 658-666 行）、`LabelAssignment`（第 625-635 行）、`CollectionItem`（第 646-656 行） | 无 | ❌ 无（只有唯一键与 merge/split 迁移） | [`labels.ts`](../../packages/storage-prisma/src/repository/labels.ts) 第 120 行、[`collections.ts`](../../packages/storage-prisma/src/repository/collections.ts) 第 168 行 |
+| 1 | **Story 表示**（title/summary/kind/subtype/timeRange/keyFacts） | `StoryRevision`（[`schema.prisma`](../../apps/backend/prisma/schema.prisma) 第 384-400 行）、`Story`（第 365-382 行） | **有**：ingest 投影 | ❌ 无。`StoryRevision` 没有 `producer` 列 | [`helpers-4.ts`](../../apps/backend/src/composition/ingest-orchestration.ts) 第 260-304 行；[`stories.ts`](../../apps/backend/src/modules/story/adapters/stories-adapter.ts) 第 96-98 行只有 baseRevision 乐观锁（重读一次即可绕过） |
+| 2 | **批注** | `Annotation`（第 670-683 行） | 无 | 部分：`targetRevisionId` 把批注钉在写入时的 Story Revision 上 | [`annotations.ts`](../../apps/backend/src/modules/organize/adapters/annotations-adapter.ts) 第 16-25 行；[`story-merge.ts`](../../apps/backend/src/modules/story/adapters/story-merge-adapter.ts) 第 270-280 行；迁移第 190-199 行 |
+| 3 | **人工关系修正**（Story↔Entity、Entity↔Entity、Entry↔Story、Entry↔Entry） | 第 536-552、573-590、554-571、595-613 行 | 无 | ❌ 无。有 `producer`（默认 `human`）+ confidence + evidence，但**没有任何写入或删除路径检查 producer** | 删除路径无条件：[`entity-links.ts`](../../apps/backend/src/modules/entities/adapters/entity-links-adapter.ts) 第 338-368 行、[`entry-relations.ts`](../../apps/backend/src/modules/content/adapters/entry-relations-adapter.ts) 第 119-158 行；默认值在 entity-links 第 42/148/306 行、entry-relations 第 35 行 |
+| 4 | **Story 归并/拆分** | `StoryAlias`（第 402-409 行）、`StoryReplacement`（第 415-427 行） | 无 | 无保护合同；用户状态迁移已实现（唯一先例） | [`story-merge.ts`](../../apps/backend/src/modules/story/adapters/story-merge-adapter.ts) 第 165-318 行；ADR-0012/0020 |
+| 5 | **Topic 成员与角色** | `TopicMembership`（第 457-470 行）、`TopicMembershipRevision`（第 472-484 行） | 无 | ❌ 无。角色/理由/actor/tombstone 有 revision 链，但没有「人工优先」写入规则 | [`topics.ts`](../../apps/backend/src/modules/topics/adapters/topics-adapter.ts) 第 417 行（移除成员）；ADR-0007 决定 5 |
+| 6 | **收藏与标签** | `Favorite`（第 658-666 行）、`LabelAssignment`（第 625-635 行）、`CollectionItem`（第 646-656 行） | 无 | ❌ 无（只有唯一键与 merge/split 迁移） | [`labels.ts`](../../apps/backend/src/modules/organize/adapters/labels-adapter.ts) 第 120 行、[`collections.ts`](../../apps/backend/src/modules/organize/adapters/collections-adapter.ts) 第 168 行 |
 | 7 | **Spotlight 人工固定** | `SpotlightPlacement`（第 748-765 行） | 无（自动 policy 属 Phase 4） | ❌ 无代码保护；架构只写「人工覆盖优先」 | `PROJECT-STATUS.md` 第 109 行；ADR-0010 决定 3 |
 | 8 | **看板配置** | `Board`/`BoardSection`/`BoardBlock`（第 703-743 行） | 无 | 无（没有自动写入方计划） | — |
 | 9 | **SavedView 条件** | `SavedView`（第 687-698 行） | 无 | 无（重分析不碰查询条件） | — |
@@ -73,7 +73,7 @@
 
 | 事实 | 证据 |
 | --- | --- |
-| `story.revision_created.v1` 只由**命令路径**发出，ingest 投影不发 | 发出点仅两处：[`stories.ts`](../../packages/storage-prisma/src/repository/stories.ts) 第 150 行（`updateStoryRevision`，人工编辑）与第 372 行（`splitStory` 的后继 Revision）；ingest 投影（helpers-4 第 281-304 行）不调用 `appendDomainEvent` |
+| `story.revision_created.v1` 只由**命令路径**发出，ingest 投影不发 | 发出点仅两处：[`stories.ts`](../../apps/backend/src/modules/story/adapters/stories-adapter.ts) 第 150 行（`updateStoryRevision`，人工编辑）与第 372 行（`splitStory` 的后继 Revision）；ingest 投影（helpers-4 第 281-304 行）不调用 `appendDomainEvent` |
 | 事件 payload 带 `storyId` 与 `revision`，足以按行匹配 | stories.ts 第 153-159 行、第 377-383 行 |
 | ingest 另发的是 `feed.updated.v1`，与 Story Revision 无关 | helpers-4 第 359-370 行 |
 

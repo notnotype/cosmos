@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agentInvocationOutputSchema, storyAgentProposalSchema } from "@cosmos/contracts";
+import { agentInvocationOutputSchema, storyAgentProposalSchema } from "@cosmos/api-views";
 import type { PrismaClient } from "@prisma/client";
 
 const activityPayload = z.object({ reference: z.string(), input: z.unknown().optional() });

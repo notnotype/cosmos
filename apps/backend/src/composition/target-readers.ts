@@ -1,0 +1,172 @@
+import type { UserDataExportTarget } from "@cosmos/api-views";
+import type { PrismaClient } from "@prisma/client";
+import {
+    EntryNotFoundError,
+    StoryNotFoundError,
+    TopicNotFoundError,
+    type FavoriteTargetType,
+    type TargetType,
+} from "../shared/primitives/index.js";
+import type { BoardTargetReaderPort } from "../modules/board/index.js";
+import type { OrganizeTargetReaderPort } from "../modules/organize/index.js";
+import type { ExportTargetRef } from "../modules/system/index.js";
+
+/**
+ * 组合根内实现的只读多态目标查询聚合器：
+ * 供 `board`、`organize`、`system` 经端口注入使用，消除它们对 `story`/`topics`/`content` 的编译依赖。
+ */
+export function createCompositionTargetReaders(deps: {
+    prisma: PrismaClient;
+    resolveCanonicalStoryId: (storyId: string) => Promise<string | null>;
+    resolveCanonicalTopicId: (topicId: string) => Promise<string | null>;
+}): {
+    boardTargetReader: BoardTargetReaderPort;
+    organizeTargetReader: OrganizeTargetReaderPort;
+    resolveExportTargets: (refs: readonly ExportTargetRef[]) => Promise<UserDataExportTarget[]>;
+} {
+    const { prisma, resolveCanonicalStoryId, resolveCanonicalTopicId } = deps;
+
+    async function loadSpotlightTargetTitle(targetType: string, targetId: string): Promise<string | null> {
+        if (targetType === "story") {
+            const story = await prisma.story.findUnique({
+                where: { id: targetId },
+                include: { currentRevision: { select: { title: true } } },
+            });
+            return story?.currentRevision?.title ?? null;
+        }
+        if (targetType === "topic") {
+            const topic = await prisma.topic.findUnique({
+                where: { id: targetId },
+                include: { currentRevision: { select: { title: true } } },
+            });
+            return topic?.currentRevision?.title ?? null;
+        }
+        return null;
+    }
+
+    async function resolveTargetId(
+        targetType: TargetType | FavoriteTargetType,
+        targetId: string,
+    ): Promise<string> {
+        switch (targetType) {
+            case "story": {
+                const canonical = await resolveCanonicalStoryId(targetId);
+                if (!canonical) throw new StoryNotFoundError(targetId);
+                return canonical;
+            }
+            case "entry": {
+                const entry = await prisma.entry.findUnique({
+                    where: { id: targetId },
+                    select: { id: true },
+                });
+                if (!entry) throw new EntryNotFoundError(targetId);
+                return targetId;
+            }
+            case "topic": {
+                const topic = await prisma.topic.findUnique({
+                    where: { id: targetId },
+                    select: { id: true },
+                });
+                if (!topic) throw new TopicNotFoundError(targetId);
+                return targetId;
+            }
+        }
+        throw new Error(`Unknown target type: ${String(targetType)}`);
+    }
+
+    async function resolveTargetTitles(
+        rows: readonly { targetType: string; targetId: string }[],
+    ): Promise<Map<string, string | null>> {
+        const idsOf = (targetType: string): string[] => [
+            ...new Set(rows.filter((row) => row.targetType === targetType).map((row) => row.targetId)),
+        ];
+        const storyIds = idsOf("story");
+        const entryIds = idsOf("entry");
+        const topicIds = idsOf("topic");
+        const [stories, entries, topics] = await Promise.all([
+            storyIds.length === 0
+                ? Promise.resolve([])
+                : prisma.story.findMany({
+                    where: { id: { in: storyIds } },
+                    select: { id: true, currentRevision: { select: { title: true } } },
+                }),
+            entryIds.length === 0
+                ? Promise.resolve([])
+                : prisma.entry.findMany({
+                    where: { id: { in: entryIds } },
+                    select: { id: true, currentRevision: { select: { title: true } } },
+                }),
+            topicIds.length === 0
+                ? Promise.resolve([])
+                : prisma.topic.findMany({
+                    where: { id: { in: topicIds } },
+                    select: { id: true, currentRevision: { select: { title: true } } },
+                }),
+        ]);
+        return new Map<string, string | null>([
+            ...stories.map((row): [string, string | null] => [`story:${row.id}`, row.currentRevision?.title ?? null]),
+            ...entries.map((row): [string, string | null] => [`entry:${row.id}`, row.currentRevision?.title ?? null]),
+            ...topics.map((row): [string, string | null] => [`topic:${row.id}`, row.currentRevision?.title ?? null]),
+        ]);
+    }
+
+    async function resolveExportTargets(
+        refs: readonly ExportTargetRef[],
+    ): Promise<UserDataExportTarget[]> {
+        const unique = new Map<string, ExportTargetRef>();
+        for (const ref of refs) {
+            unique.set(`${ref.targetType}:${ref.targetId}`, ref);
+        }
+        const idsOf = (targetType: string): string[] => [...unique.values()]
+            .filter((ref) => ref.targetType === targetType)
+            .map((ref) => ref.targetId);
+
+        const [stories, entries, topics] = await Promise.all([
+            prisma.story.findMany({
+                where: { id: { in: idsOf("story") } },
+                select: { id: true, currentRevision: { select: { title: true } } },
+            }),
+            prisma.entry.findMany({
+                where: { id: { in: idsOf("entry") } },
+                select: { id: true, currentRevision: { select: { title: true, webUrl: true } } },
+            }),
+            prisma.topic.findMany({
+                where: { id: { in: idsOf("topic") } },
+                select: { id: true, currentRevision: { select: { title: true } } },
+            }),
+        ]);
+        const storyTitles = new Map(stories.map((row) => [row.id, row.currentRevision?.title ?? null]));
+        const entryInfo = new Map(entries.map((row) => [
+            row.id,
+            { title: row.currentRevision?.title ?? null, webUrl: row.currentRevision?.webUrl ?? null },
+        ]));
+        const topicTitles = new Map(topics.map((row) => [row.id, row.currentRevision?.title ?? null]));
+
+        return [...unique.values()]
+            .map((ref): UserDataExportTarget => {
+                if (ref.targetType === "story") {
+                    return { targetType: "story", targetId: ref.targetId, title: storyTitles.get(ref.targetId) ?? null, webUrl: null };
+                }
+                if (ref.targetType === "entry") {
+                    const info = entryInfo.get(ref.targetId);
+                    return { targetType: "entry", targetId: ref.targetId, title: info?.title ?? null, webUrl: info?.webUrl ?? null };
+                }
+                return { targetType: "topic", targetId: ref.targetId, title: topicTitles.get(ref.targetId) ?? null, webUrl: null };
+            })
+            .sort((left, right) => `${left.targetType}:${left.targetId}`.localeCompare(`${right.targetType}:${right.targetId}`));
+    }
+
+    return {
+        boardTargetReader: {
+            resolveCanonicalStoryId,
+            resolveCanonicalTopicId,
+            loadSpotlightTargetTitle,
+        },
+        organizeTargetReader: {
+            resolveCanonicalStoryId,
+            resolveTargetId,
+            resolveTargetTitles,
+        },
+        resolveExportTargets,
+    };
+}

@@ -81,7 +81,7 @@
 
 发布成功即后续调用读取新配置；旧 ref 的本地删除独立记录。清理失败返回 cleanup_pending 和当前已提交版本，不能把已生效配置声称为“未保存”，UI 显示“配置已保存，本地旧凭证清理未完成”。重试只删除该操作拥有且已无活跃引用的 ref，不重传 key、不外呼；删除返回不存在视为完成。普通读取不得为显示状态而读取 key 内容；configured 只代表已提交关联，不保证文件仍在或认证有效。
 
-删除 Provider 是同步的单事务操作（`DELETE /model-providers/:id`，body `{expectedVersion}`，成功 204 空响应体）：同一事务内校验版本、确认没有进行中的写操作，若仍有子模型则整个删除拒绝 409 `in_use`；模型删空后才可删除 Provider。事务提交后再删本地凭证文件，删除失败只记日志——行已删即视为完成，残留文件是可清理垃圾，不需要操作收据或 deleting 中间态。单删模型按 id/providerId/expectedVersion 删除，保留防御性外键错误翻译，不删除 Provider 的共享 key；不检查 Connection 或 SystemConfig 默认 ID，删除默认模型后 ID 保留、详情为 null。依据：[模型删除仓储](../../packages/storage-prisma/src/configured-model-repository.ts)、[Provider 删除仓储](../../packages/storage-prisma/src/model-provider-removal-repository.ts)、[行为测试](../../packages/storage-prisma/src/model-provider-removal-integration.test.ts)。
+删除 Provider 是同步的单事务操作（`DELETE /model-providers/:id`，body `{expectedVersion}`，成功 204 空响应体）：同一事务内校验版本、确认没有进行中的写操作，若仍有子模型则整个删除拒绝 409 `in_use`；模型删空后才可删除 Provider。事务提交后再删本地凭证文件，删除失败只记日志——行已删即视为完成，残留文件是可清理垃圾，不需要操作收据或 deleting 中间态。单删模型按 id/providerId/expectedVersion 删除，保留防御性外键错误翻译，不删除 Provider 的共享 key；不检查 Connection 或 SystemConfig 默认 ID，删除默认模型后 ID 保留、详情为 null。依据：[模型删除仓储](../../apps/backend/src/modules/provider/adapters/configured-model-repository.ts)、[Provider 删除仓储](../../apps/backend/src/modules/provider/adapters/model-provider-removal-repository.ts)、[行为测试](../../apps/backend/test/modules/provider/model-provider-removal-integration.test.ts)。
 
 ### pending 接管与崩溃窗口
 

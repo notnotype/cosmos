@@ -1,0 +1,18 @@
+{
+    "extends": "../../../tsconfig.node.json",
+    "compilerOptions": {
+        "experimentalDecorators": true,
+        "emitDecoratorMetadata": true,
+        "noEmit": true,
+        "rootDir": "../../..",
+        "types": [
+            "node"
+        ],
+        "paths": {
+            "@cosmos/backend": ["../src/composition/index.ts"]
+        }
+    },
+    "include": [
+        "./**/*.ts"
+    ]
+}

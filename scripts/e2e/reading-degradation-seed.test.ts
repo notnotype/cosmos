@@ -2,10 +2,10 @@ import { expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { ContentQuery } from "@cosmos/application";
-import { PrismaContentQueryRepository } from "@cosmos/storage-prisma";
+import { ContentQuery } from "@cosmos/backend";
+import { PrismaContentQueryRepository } from "@cosmos/backend";
 import { createIsolatedStackRoot, databaseUrl, disposeIsolatedStack, repositoryRoot } from "./helpers.js";
-import { deploySchema } from "../../packages/storage-prisma/src/index.fixtures.js";
+import { deploySchema } from "@cosmos/backend";
 import { seedReadingDegradation } from "./reading-degradation-seed.js";
 
 it("rejects non-browser roots before any DB access", async () => {

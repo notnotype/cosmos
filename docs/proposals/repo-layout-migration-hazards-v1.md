@@ -88,8 +88,8 @@ parent: repo-layout-restructure-v1.md
 
 ## 7. 3b-2 · 把 Zod 接入 Nest，请求字段以 api-views 为准
 
-`api-views` 的 Zod schema 是 HTTP 字段、转换与校验规则的唯一来源。普通 JSON 路由使用参数级 Nest Pipe。控制器以 `@Body(new SchemaPipe(existingCommandSchema))` 绑定 schema，Pipe 执行 `safeParse`，成功后把解析结果交给 application，失败按该路由现有的状态码与错误信封返回。Query、Param 同理复用已有 schema。模块 `dto/` 只放适配和已有 schema 的引用。[现有 Story 校验](../../apps/api/src/app.controller/content.ts)
+`api-views` 的 Zod schema 是 HTTP 字段、转换与校验规则的唯一来源。普通 JSON 路由使用参数级 Nest Pipe。控制器以 `@Body(new SchemaPipe(existingCommandSchema))` 绑定 schema，Pipe 执行 `safeParse`，成功后把解析结果交给 application，失败按该路由现有的状态码与错误信封返回。Query、Param 同理复用已有 schema。模块 `dto/` 只放适配和已有 schema 的引用。[现有 Story 校验](../../apps/backend/src/app.controller/content.ts)
 
-需要先校验权限、请求头或字节数的路由继续走显式 body parser，如模型配置写接口由入口在 `app.init` 之前注册解析策略，普通 JSON/urlencoded parser 跳过特定 method + path。已有安全路径完成头部与体积检查后再解码 JSON、调用同一 Zod schema。迁移时逐条核对 parser 所用路径与路由基线，保留 Hook 的认证、幂等和模型配置的校验顺序。[现有 body parser](../../apps/api/src/model-configuration-body-parser.ts)
+需要先校验权限、请求头或字节数的路由继续走显式 body parser，如模型配置写接口由入口在 `app.init` 之前注册解析策略，普通 JSON/urlencoded parser 跳过特定 method + path。已有安全路径完成头部与体积检查后再解码 JSON、调用同一 Zod schema。迁移时逐条核对 parser 所用路径与路由基线，保留 Hook 的认证、幂等和模型配置的校验顺序。[现有 body parser](../../apps/backend/src/shared/http/model-configuration-body-parser.ts)
 
 测试用合法、非法和未知字段输入核对老行为，加上需要独立保护的过大请求、错误信封、状态码和权限拒绝。响应始终使用 `api-views` 的既有视图，不另建一套同字段的 Nest DTO。路由守卫负责 method + path，行为测试负责这些字段与防护。

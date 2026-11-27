@@ -171,7 +171,7 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 
 ### 4.1 当前公开投影安全验收事实
 
-`storageKey` 由 contracts 的 `assetSnapshotSchema` 定义、由 repository mapper 填充，公开面已剥离：六条公开读路由经 `toPublicAsset` 挑字段后返回，公开读 DTO 使用 `publicAssetSnapshotSchema`，因此该字段不出现在这些 HTTP 响应里。回归锚点是 [`apps/api/src/app.controller.public-projection.test.ts`](../../apps/api/src/app.controller.public-projection.test.ts)——逐路由断言整份响应 JSON 不含该字段名。仓储内部的 Asset snapshot 仍携带它，属内部投影，不是公开泄露。这一条成立不代表其它未验证边界（Docker、browser/e2e、真实来源、跨进程 recovery 等）已验证。
+`storageKey` 由 contracts 的 `assetSnapshotSchema` 定义、由 repository mapper 填充，公开面已剥离：六条公开读路由经 `toPublicAsset` 挑字段后返回，公开读 DTO 使用 `publicAssetSnapshotSchema`，因此该字段不出现在这些 HTTP 响应里。回归锚点是 [`apps/api/src/app.controller.public-projection.test.ts`](../../apps/backend/test/composition/app.controller.public-projection.test.ts)——逐路由断言整份响应 JSON 不含该字段名。仓储内部的 Asset snapshot 仍携带它，属内部投影，不是公开泄露。这一条成立不代表其它未验证边界（Docker、browser/e2e、真实来源、跨进程 recovery 等）已验证。
 
 ## 5. 当前非目标与未验证边界
 

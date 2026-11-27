@@ -82,7 +82,7 @@ services:
                 COSMOS_API_URL: http://api:14310
         command:
             - node
-            - apps/worker/dist/main.js
+            - apps/backend/dist/entries/worker.js
         environment:
             COSMOS_WORKFLOW_HOST_ENABLED: "true"
             COSMOS_DATA_ROOT: /var/lib/cosmos

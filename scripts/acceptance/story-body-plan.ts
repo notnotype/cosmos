@@ -1,6 +1,6 @@
-import { ContentQuery, bindContentBlocks } from "@cosmos/application";
-import { normalizeContent } from "../../packages/application/src/content-normalizer.js";
-import { prepareStoryAgentRequest } from "../../packages/application/src/story-agent-preparation.js";
+import { ContentQuery, bindContentBlocks } from "@cosmos/backend";
+import { normalizeContent } from "../../apps/backend/src/modules/content/application/content-normalizer.js";
+import { prepareStoryAgentRequest } from "../../apps/backend/src/modules/story/application/story-agent-preparation.js";
 import { acceptancePlan } from "./story-agent-plan.js";
 
 export const bodyStory = { storyId: "task40-body-story", storyRevisionId: "task40-body-story-revision",

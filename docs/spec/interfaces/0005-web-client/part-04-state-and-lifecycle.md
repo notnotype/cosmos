@@ -125,7 +125,7 @@ Web server instrumentation 的副作用独立于 client page：在 Node runtime�
 - React Hook Form、`@hookform/resolvers/zod`、Zod；
 - lucide icons、Tailwind/shadcn-style UI primitives、`cn` utility；
 - API runtime/rewrite：[`apps/web/next.config.ts`](../../../../apps/web/next.config.ts)、
-  [`apps/api/src/main.ts`](../../../../apps/api/src/main.ts)。
+  [`apps/api/src/main.ts`](../../../../apps/backend/src/entries/api.ts)。
 
 ## 配置
 

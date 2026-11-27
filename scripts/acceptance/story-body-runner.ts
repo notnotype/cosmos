@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ContentQuery, StoryAgentWorkflowControl, createStoryAgentSaveAction, createStoryAgentWorkflowDefinition } from "@cosmos/application";
-import { PrismaContentQueryRepository, PrismaStoryAgentCandidateRepository, PrismaSystemConfigRepository } from "@cosmos/storage-prisma";
-import { storyAgentGenerationSchema, storyAgentCandidateRecordSchema, storyDetailSchema } from "@cosmos/contracts";
-import { createWorkerAgentInvocationV2Action } from "../../apps/worker/src/agent-action-v2.js";
-import { createWorkflowHost } from "../../apps/worker/src/workflow-host.js";
-import { assertUsableCredential } from "../../.agents/tasks/39-pi-ai-adapter/connection-smoke-harness.js";
+import { ContentQuery, StoryAgentWorkflowControl, createStoryAgentSaveAction, createStoryAgentWorkflowDefinition } from "@cosmos/backend";
+import { PrismaContentQueryRepository, PrismaStoryAgentCandidateRepository, PrismaSystemConfigRepository } from "@cosmos/backend";
+import { storyAgentGenerationSchema, storyAgentCandidateRecordSchema, storyDetailSchema } from "@cosmos/api-views";
+import { createWorkerAgentInvocationV2Action } from "../../apps/backend/src/worker/agent-action-v2.js";
+import { createWorkflowHost } from "../../apps/backend/src/worker/workflow-host.js";
+import { assertUsableCredential } from "./pi-ai-adapter/connection-smoke-harness.js";
 import { prepareStoryIsolation, repositoryRoot, snapshotCommit } from "./story-agent-isolation.js";
 import { configureStoryConnection } from "./story-agent-plan.js";
 import { runStoryGeneration, GenerationDeadlineError } from "./story-agent-generation.js";

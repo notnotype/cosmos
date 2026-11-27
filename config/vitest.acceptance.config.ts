@@ -8,6 +8,7 @@ export default defineConfig({
     resolve: {
         alias: {
             "@": resolve(rootDirectory, "apps/web/src"),
+            "@cosmos/backend": resolve(rootDirectory, "apps/backend/src/composition/index.ts"),
             "@cosmos/api-views": resolve(rootDirectory, "packages/api-views/src/index.ts"),
             "@cosmos/plugin-sdk": resolve(rootDirectory, "packages/plugin-sdk/src/index.ts"),
             "@cosmos/contracts": resolve(rootDirectory, "packages/contracts/src/index.ts"),

@@ -1,0 +1,32 @@
+import type { TransactionContext } from "../../../shared/storage/index.js";
+
+/** 组合根注入的只读多态目标解析端口，消除 board -> story/topics 编译依赖。 */
+export interface BoardTargetReaderPort {
+    resolveCanonicalStoryId(storyId: string): Promise<string | null>;
+    resolveCanonicalTopicId(topicId: string): Promise<string | null>;
+    loadSpotlightTargetTitle(targetType: string, targetId: string): Promise<string | null>;
+}
+
+export interface SpotlightPlacementWriterPort {
+    reassignTargetSpotlights(
+        tx: TransactionContext,
+        input: {
+            targetType: "story" | "topic";
+            obsoleteTargetId: string;
+            canonicalTargetId: string;
+            actor: string | null;
+            reason: string | null;
+        },
+    ): Promise<void>;
+    loadStorySpotlightsForMigration(
+        sourceStoryId: string,
+        placementIds: readonly string[],
+    ): Promise<readonly { id: string; boardId: string }[]>;
+    migrateStorySpotlights(
+        tx: TransactionContext,
+        input: {
+            sourcePlacements: readonly { id: string; boardId: string }[];
+            targetStoryId: string;
+        },
+    ): Promise<{ moved: number; deduped: number }>;
+}

@@ -14,8 +14,8 @@ import {
 
 const rootDirectory = fileURLToPath(new URL("..", import.meta.url));
 const services = {
-    api: "apps/api",
-    worker: "apps/worker",
+    api: { cwd: "apps/backend", script: "dev:api" },
+    worker: { cwd: "apps/backend", script: "dev:worker" },
 } as const;
 const service = process.argv[2] as keyof typeof services | undefined;
 
@@ -80,7 +80,7 @@ async function start(): Promise<void> {
 
     child = spawn(
         process.execPath,
-        ["run", "--cwd", services[service], "dev"],
+        ["run", "--cwd", services[service].cwd, services[service].script],
         {
             cwd: rootDirectory,
             env: environment,

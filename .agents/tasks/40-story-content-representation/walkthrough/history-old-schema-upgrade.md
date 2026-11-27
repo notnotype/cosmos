@@ -1,3 +1,11 @@
+---
+range: 前置 schema 旧库升级隔离验收记录（2026-10-27）
+tags: [task-40, schema-upgrade, history]
+sealed_at: 2026-10-27
+tokens: 1300
+parent: ../walkthrough.md
+---
+
 # Task 40 历史：前置 schema 旧库升级隔离验收
 
 返回[当前 walkthrough](../walkthrough.md)。以下为已完成切片的原始计划和证据，历史的下一步不代表当前任务状态；分册封口只读。
@@ -16,7 +24,7 @@
 
 ### 2026-10-27：旧库升级隔离测试结果
 
-新增 [夹具](../../../../packages/storage-prisma/src/content-upgrade.fixtures.ts) 与 [测试](../../../../packages/storage-prisma/src/content-upgrade.test.ts)，生产代码/schema/历史 migration 未修改。仅清理本次创建且校验父目录/前缀的临时根。
+新增 [夹具](../../../../apps/backend/test/modules/content/content-upgrade.fixtures.ts) 与 [测试](../../../../apps/backend/test/modules/content/content-upgrade.test.ts)，生产代码/schema/历史 migration 未修改。仅清理本次创建且校验父目录/前缀的临时根。
 
 RED：下表聚焦命令两次 exit 1：仅在临时迁移副本分别注入伪造表示、Story 指针 `story-r2`→`story-r1`，分别因 `expected 1 to be +0`、Story 快照不等失败；各 1 失败/1 通过。移除注入后 2/2 通过。这验证断言敏感性，不代表真实迁移存在缺陷。
 

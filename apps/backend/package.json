@@ -1,0 +1,52 @@
+{
+    "name": "@cosmos/backend",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": {
+            "bun": "./src/composition/index.ts",
+            "types": "./dist/composition/index.d.ts",
+            "import": "./dist/composition/index.js"
+        },
+        "./shared/storage/prisma-cli": {
+            "bun": "./src/shared/storage/prisma-cli.ts",
+            "types": "./dist/shared/storage/prisma-cli.d.ts",
+            "import": "./dist/shared/storage/prisma-cli.js"
+        }
+    },
+    "scripts": {
+        "dev:api": "node ../../node_modules/tsx/dist/cli.mjs watch src/entries/api.ts",
+        "dev:worker": "bun --watch src/entries/worker.ts",
+        "build": "tsc -p tsconfig.build.json",
+        "start:api": "node dist/entries/api.js",
+        "start:worker": "node dist/entries/worker.js",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit",
+        "db:validate": "bun run ../../scripts/prisma.ts validate",
+        "db:generate": "bun run ../../scripts/prisma.ts generate",
+        "db:migrate": "bun run ../../scripts/prisma.ts migrate deploy"
+    },
+    "dependencies": {
+        "@cosmos/api-views": "workspace:*",
+        "@cosmos/logging": "workspace:*",
+        "@cosmos/plugin-collectors": "workspace:*",
+        "@cosmos/plugin-sdk": "workspace:*",
+        "@mariozechner/pi-ai": "^0.55.0",
+        "@nestjs/common": "11.0.0",
+        "@nestjs/core": "11.0.0",
+        "@nestjs/platform-express": "11.0.0",
+        "@notnotype/nb-workflow": "0.2.0",
+        "@prisma/client": "^6.0.0",
+        "fs-native-extensions": "1.5.1",
+        "parse5": "^7.3.0",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "^7.8.0",
+        "undici": "^8.10.0",
+        "zod": "^4.0.0"
+    },
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "prisma": "^6.0.0",
+        "typescript": "^5.0.0"
+    }
+}

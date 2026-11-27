@@ -7,7 +7,7 @@
 
 ## Context
 
-Phase 3 第一切片已有 Agent Invocation、真实模型、默认模型、费用、超时、安全错误码与 Story Agent 候选。深入阅读要在 Story 阅读页手动生成可追溯报告、保留旧版本，不能复用接受候选写 StoryRevision 的动作，见 [候选接受:122](../../packages/storage-prisma/src/repository/story-agent-candidates.ts#L122)。
+Phase 3 第一切片已有 Agent Invocation、真实模型、默认模型、费用、超时、安全错误码与 Story Agent 候选。深入阅读要在 Story 阅读页手动生成可追溯报告、保留旧版本，不能复用接受候选写 StoryRevision 的动作，见 [候选接受:122](../../apps/backend/src/modules/story/adapters/story-agent-candidates-adapter.ts#L122)。
 
 [架构 §10.1](../architecture/0001-cosmos-foundation/part-07-12.md#101-artifact可追溯的工作产物) 已定义 Artifact 和不可变 Revision。本期选择数据库结构化纯文本切片，后置文件包，避免跨数据库与文件系统发布成本。新增活动槽与请求账本保证同键终态重放不重新收费，不同键活动期409。取消别名归并，换取跨 kind 键唯一可证明；同一存储事务创建槽、Run 和账本，不能仅靠 UI 防重复。
 
@@ -35,7 +35,7 @@ requestHash 为 sha256，规范化范围只含 storyId + 原始请求 modelId（
 
 同键重放先核对账本 hash：一致返回原 Run，终态也不新建 Run/不新收费；不一致409。活动期不同键一律409“该 Story 已有进行中的深入阅读”，不写别名、不返回既有 Run、不新建 Run；客户端读取产物/活动 generation 展示已有生成。账本只记录真正创建 Run 的键，均对应 WorkflowRun.idempotencyKey；全局唯一约束与 deep-read 入队前检查共同保证跨 kind 同键409，其它功能无需读取新账本。客户端看到实际冻结模型，新付费生成必须新键。
 
-同一事务可行：在 storage-prisma 将 [envelope-store.ts:25](../../packages/storage-prisma/src/workflow-host-store/envelope-store.ts#L25) 至99的创建逻辑抽成 `createWorkflowEnvelopeInTransaction(tx, input)`，保留 WorkflowRun + queued DomainEvent；公开 wrapper 保留事务外 P2002 重读，不把重读吞进业务事务。新增应用存储命令按以下事务顺序执行：
+同一事务可行：在 storage-prisma 将 [envelope-store.ts:25](../../apps/backend/src/modules/workflow/adapters/workflow-host-store/envelope-store.ts#L25) 至99的创建逻辑抽成 `createWorkflowEnvelopeInTransaction(tx, input)`，保留 WorkflowRun + queued DomainEvent；公开 wrapper 保留事务外 P2002 重读，不把重读吞进业务事务。新增应用存储命令按以下事务顺序执行：
 
 1. 查永久请求账本，同键 hash 一致返回原 Run，不一致409；未命中再查全局 WorkflowRun 键，被其它定义占用或跨 Story/跨 kind 同键409。
 2. 校验新生成的 Story 状态、get-or-create Artifact、读槽；引用 Run 活动则409，不写账本；Run终态/缺失才以 expected=旧runId CAS清槽。
@@ -65,11 +65,11 @@ evidence 复用 [evidenceRef:122](../../packages/api-views/src/content-represent
 
 入队解析显式 modelId 或 defaultModelId，冻结解析后 modelId，记录实际 provider/model；复用 storyAgentTimeoutSeconds，maxOutputTokens=6000、maxToolCalls=0。来源只是不可信证据，不能作为系统指令，不新增联网检索、工具或跨 Story 输入。
 
-`agent.invoke@2` 沿用 [既有声明:57](../../packages/application/src/agent-invocation-v2.ts#L57) maxAttempts=2（最多两次尝试），不新增 Action 版本、不加 Host 特殊分支。本期不依赖自动重试作为成功保证；retry fence 疑点可能使 Run 失败，后续修复；用户以新键重发。发布 Action 自身 maxAttempts=1。`finishReason=length`、超限或不合规输出失败，不发布半成品，旧版保留。
+`agent.invoke@2` 沿用 [既有声明:57](../../apps/backend/src/modules/agent/application/agent-invocation-v2.ts#L57) maxAttempts=2（最多两次尝试），不新增 Action 版本、不加 Host 特殊分支。本期不依赖自动重试作为成功保证；retry fence 疑点可能使 Run 失败，后续修复；用户以新键重发。发布 Action 自身 maxAttempts=1。`finishReason=length`、超限或不合规输出失败，不发布半成品，旧版保留。
 
 ### 5. Worker 宿主发布与唯一成功判据
 
-新增 Workflow `cosmos.story-deep-read@1`，先 `agent.invoke@2`，再 `artifact.publish@1`。发布 placement 为 `host`，由 Worker 宿主执行，API 不执行，复用 [fenced save:38](../../packages/storage-prisma/src/repository/story-agent-candidates.ts#L38) 的现有 lease fence，不扩 runtime。Workflow 复用 [Application 定义组合](../../packages/application/src/story-agent-workflow.ts#L45) 与 [Worker 注册](../../apps/worker/src/main.ts#L161)，不复用候选接受动作。
+新增 Workflow `cosmos.story-deep-read@1`，先 `agent.invoke@2`，再 `artifact.publish@1`。发布 placement 为 `host`，由 Worker 宿主执行，API 不执行，复用 [fenced save:38](../../apps/backend/src/modules/story/adapters/story-agent-candidates-adapter.ts#L38) 的现有 lease fence，不扩 runtime。Workflow 复用 [Application 定义组合](../../apps/backend/src/modules/story/application/story-agent-workflow.ts#L45) 与 [Worker 注册](../../apps/backend/src/entries/worker.ts#L161)，不复用候选接受动作。
 
 发布事务先按workflowRunId查既有Revision，同内容幂等返回、冲突409；不存在再验证fence、Artifact/原Story/Run归属与 `activeRunId === runId`，按allowlist验证结构/引用/大小，分配max(revision)+1、写Revision、原子清槽并写DomainEvent。旧owner/槽不匹配拒绝，同Run不重复版本/事件。进程死亡时提交前全回滚；提交后Revision、槽变更、事件与已有Run/永久账本共同持久，完成标记可滞后。
 
@@ -92,7 +92,7 @@ sourceStatus 读取时计算 current/superseded/unavailable，不回写正文；
 
 Web 入口仍在 Story 左栏关键事实后、候选前，右栏不动。包含按钮/状态、1秒轮询、sessionStorage 恢复、版本选择、时间/实际模型/成功费用与观点标记，沿用无障碍、1024/1440 约束。
 
-点击 evidence 打开只读“来源证据”抽屉，复用 [既有内容 API:76](../../apps/api/src/app.controller/content.ts#L76)，以 entryRevisionId + representationVersion 读取并定位 blockId，无 blockId 定位内容起点；不新建历史 API。StorySourceReader 只负责最新版本，抽屉负责精确版本。版本缺失固定显示“该来源证据暂不可用，报告正文仍可阅读。”；块缺失显示“该证据位置暂不可用，可阅读此版本来源内容。”，不阻塞正文。抽屉须键盘可操作并管理焦点。
+点击 evidence 打开只读“来源证据”抽屉，复用 [既有内容 API:76](../../apps/backend/src/app.controller/content.ts#L76)，以 entryRevisionId + representationVersion 读取并定位 blockId，无 blockId 定位内容起点；不新建历史 API。StorySourceReader 只负责最新版本，抽屉负责精确版本。版本缺失固定显示“该来源证据暂不可用，报告正文仍可阅读。”；块缺失显示“该证据位置暂不可用，可阅读此版本来源内容。”，不阻塞正文。抽屉须键盘可操作并管理焦点。
 
 ### 7. 迁移、回滚与交付边界
 

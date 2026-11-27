@@ -68,7 +68,7 @@ Task 导航：
 
 - [`43-story-deep-read/`](43-story-deep-read/)：Story 深入阅读 + Artifact v1——独立不可变报告、三表原子入队与 host 发布、精简冻结、四路由及 Story 左栏/精确证据抽屉；active，范围与门禁见 [Task 首页](43-story-deep-read/README.md)。
 
-- [`44-repo-layout-restructure/`](44-repo-layout-restructure/)：仓库目录重构（27 项根白名单、前端 9 域 MVVM、后端 12 模块无环 DAG 双进程、3 共享包与镜像分离测试树）；编号 44 由维护者 2026-11-23 分配，阶段 0–3c 已分批合入 `master`（`a30ad97`），阶段 4 全量收口已完成（含 ADR-0035、离线 6 CI job 等价门禁与 `bun run test:docker` 首次实跑全绿），待审阅合并与关闭。
+- [`44-repo-layout-restructure/`](44-repo-layout-restructure/)：仓库目录重构（27 项根白名单、前端 9 域 MVVM、后端 12 模块无环 DAG 双进程、3 共享包与镜像分离测试树）；编号 44 由维护者 2026-11-23 分配，**已关闭（2026-11-27）**，阶段 0–4 全部合入 `master`（`9c24cb2`），含 [ADR-0035](../../docs/adr/0035-repo-layout-and-modular-boundaries.md)、离线 6 CI job 等价门禁与 `bun run test:docker` 实跑全绿，历史 `.worktree/task44-*` 目录已清理。
 
 当前提交基线、验证结果和未完成边界只在 [`docs/status/README.md`](../../docs/status/README.md) 维护。
 

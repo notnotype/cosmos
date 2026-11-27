@@ -1,6 +1,6 @@
 # Task 44：仓库目录重构（Repo Layout Restructure）
 
-- **状态**：active（**阶段 0 至阶段 4 全部完成并通过主册 §9.1 整仓终态清单，含全量离线 6 CI job 等价门禁与 `bun run test:docker` 首次实跑全绿；待维护者审阅、提交/合并并确认关闭 Task 44**）
+- **状态**：**closed**（2026-11-27 经维护者审阅确认合并 `9c24cb2` 并正式关闭；阶段 0–4 全部合入 `master`，主册 §9.1 整仓终态完成清单含离线 6 CI job 等价门禁与 `bun run test:docker` 全部实测通过，7 个已合并历史 `.worktree/task44-*` 目录已按授权清理）
 - **编号分配**：44（维护者 2026-11-23 确认）
 - **权威依据**：
   - [仓库目录重构主册](../../../docs/proposals/repo-layout-restructure-v1.md)（accepted，含 §9 统一阶段门禁总表与 §9.1 终态完成清单）
@@ -30,9 +30,9 @@
 | 阶段 3b-1 · 后端合并 | `feat/task44-stage3b1-backend-merge` → `fbc75f3` | **done（已合并）** | [stages-3b-to-3c.md](walkthrough/stages-3b-to-3c.md) |
 | 阶段 3b-2 · 控制器拆分与 Zod Pipe | `feat/task44-stage3b2-controller-split` → `747df8e` | **done（已合并）** | [stages-3b-to-3c.md](walkthrough/stages-3b-to-3c.md) |
 | 阶段 3c · 旧包清理 | `feat/task44-stage3c-legacy-cleanup` → `a30ad97` | **done（已合并）** | [stages-3b-to-3c.md](walkthrough/stages-3b-to-3c.md) |
-| 阶段 4 · 全量收口 | `feat/task44-stage4-closure`（`.worktree/task44-stage4-closure`，待合并） | **verified（待审阅合并）** | [walkthrough.md](walkthrough.md) |
+| 阶段 4 · 全量收口 | `feat/task44-stage4-closure` → `9c24cb2` | **done（已合并）** | [walkthrough.md](walkthrough.md) |
 
-## 下一步
+## 收口与后续边界
 
-1. 维护者审阅阶段 4 收口文档（ADR-0035、代码约定、测试入口、`AGENTS.md`、文档导航、`docs/status/README.md`、仓库地图）与 `docker/Dockerfile` OpenSSL 修复。
-2. 确认提交并 `--no-ff` 合并 `feat/task44-stage4-closure` 至 `master`，随后决定是否正式将 Task 44 标记为 `closed` 以及是否清理历史 `.worktree/task44-*` 目录。
+- Task 44 目标范围内工作已全部合入 `master`（合并提交 `9c24cb2`）并正式关闭，7 个历史 `.worktree/task44-*` 工作树目录已清理。
+- 仍属既有架构范围外的未验证项（远端 CI push 触发、真实 Provider 外部调用/计费、默认库生产升级迁移与公网认证部署）继续由 [`docs/status/README.md`](../../../docs/status/README.md) 追踪，不作为 Task 44 未完成项。

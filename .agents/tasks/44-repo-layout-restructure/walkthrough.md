@@ -1,6 +1,6 @@
 # Task 44 Walkthrough：仓库目录重构
 
-> 本文件为 Task 44 终态收口与活跃验收主记录；已合并的阶段 0–3c 按体积治理规范（≤ 30 KB）封口归档至子分册：
+> 本文件为 Task 44（**closed，2026-11-27 合入 `master` `9c24cb2` 并正式关闭**）终态收口主记录；早期阶段（阶段 0–3c）按体积治理规范（≤ 30 KB）封口归档至子分册：
 >
 > | 分册 | 覆盖范围 | 封口状态 |
 > | --- | --- | --- |
@@ -72,3 +72,7 @@
   - 本机 shell 预置 `COSMOS_TEST_API_KEY`/`COSMOS_AGENT_API_KEY`，运行 `test:acceptance` 前按安全护栏测试合同显式清除。
 - **既有架构范围外未验边界（沿用 `docs/status/README.md` 声明）**：真实公网长时定时抓取、真实 Provider 计费/生产库升级迁移、公网认证发布部署与远端 CI push 触发（需合并并 push 后由 GitHub Actions 自动验证）。
 - **文档影响结论 — 需更新（已在本切片完成）**：新增 ADR-0035，更新 ADR 索引、代码约定、测试入口、根 `AGENTS.md`、`docs/README.md`、根 `README.md`、`docs/doc-governance/repo-map.json`、`docs/status/README.md`、`.agents/tasks/README.md` 与 Task 44 `README.md` / `walkthrough.md` / `walkthrough/stages-3b-to-3c.md`。
+
+### 17.2 关闭记录（2026-11-27）
+
+- 维护者审阅并提交阶段 4（`dc1b1f9`）、合并至 `master`（`9c24cb2`），授权将 Task 44 正式标记为 `closed` 并清理 7 个已合并且干净的历史 `.worktree/task44-*` 目录。

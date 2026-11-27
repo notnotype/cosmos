@@ -171,3 +171,53 @@
   - 定点修订 [ADR-0003](../../../docs/adr/0003-service-worker-api-boundaries.md#verification-requirements)，将 executable 隔离验收口径由构建级修订为进程级与入口依赖闭包级（保留原服务边界、禁止同步 execute、TaskStore 权威与调度决定）。
   - 更新 12 份文档（含 ADR-0034、提案、规格、Task 31/43）中指向已移除 `app.controller` 与旧路由测试的 23 条相对链接目标（不改历史正文，遵守 D15）。
   - 更新 Task 44 `README.md` 与 `walkthrough.md`（本节）。
+
+---
+
+## 15. 阶段 3c · 旧包清理（2026-11-25）
+
+### 15.1 实施内容（worktree `.worktree/task44-stage3c-legacy-cleanup`，分支 `feat/task44-stage3c-legacy-cleanup`，基准 `747df8e`）
+
+1. **物理删除 10 个已合并/已取代的旧工作区目录**：
+   - 删除 `apps/api/`、`apps/worker/` → `apps/` 仅余 `{backend, web}`。
+   - 删除 `packages/{agent-pi-ai, application, blob-store, contracts, domain, storage-prisma, transport-http, worker-admin}/` → `packages/` 仅余 `{api-views, logging, plugin-sdk}`。
+   - `plugins/` 保持 `{collectors, rss}`。
+2. **清理根 `package.json`、4 份 Vitest 配置、`docker/Dockerfile` 与残留脚本/测试引用**：
+   - 根 `package.json` 删除 18 条旧包与旧应用脚本（`build:{contracts,domain,application,agent-pi-ai,storage,blob-store,worker-admin,transport,api,worker}`、`typecheck:{contracts,domain,application,agent-pi-ai,storage,blob-store,worker-admin,transport}`），将 `build:packages` / `typecheck:packages` 收敛为 `{plugin-sdk, api-views, logging, rss, collectors}`；同步将 `scripts/acceptance/{real-source-ingest-acceptance.ts,story-body-acceptance.ts,story-body-runner.test.ts}` 中的 `build:api` 切换为 `build:backend`。
+   - `config/vitest.{config,acceptance.config,e2e.config,property.config}.ts` 移除全部 8 个已删除旧包的 `resolve.alias`。
+   - `docker/Dockerfile` 移除 10 条旧目录 `COPY .../package.json`；`.github/workflows/ci.yml` 注释路径更新为 `apps/backend/src/shared/storage/prisma-cli.ts`。
+   - `apps/backend/test/composition/catalog-manifest-only.test.ts` 按 ADR-0003 进程级与入口闭包级修订，改为校验 `apps/backend/src/entries/api.ts` 与 `composition/core.ts` 不含 `@cosmos/plugin-collectors`（不再读取已删除的 `apps/api/package.json`）；4 份 `model-provider-*.test.ts` 清除多余的旧 `@cosmos/application` 字符串替换与 `apps/api/` 路径标识。
+3. **重生成 `bun.lock` 并清理历史重复键**：
+   - 执行 `bun install` 移除 10 个已删工作区条目，清理 `bun.lock` 中 `apps/web` 处遗留的重复 `@cosmos/api-views` 键，随后 `bun install --frozen-lockfile` 0 warning、0 变更通过。
+4. **全仓活跃代码与配置旧包引用清零验证**：
+   - 对 `apps/`、`packages/`、`plugins/`、`config/`、`docker/`、`scripts/`、`.github/`、`package.json` 扫描 8 个旧包名与 `apps/{api,worker}/` 导入及配置引用：**0 命中**（后端合同 §7 明确规定的两处历史冻结 git commit 快照前缀 `packages/storage-prisma/prisma` 保留在 `scripts/acceptance/story-agent-isolation.ts` 与 `scripts/acceptance/pi-ai-adapter/connection-smoke-harness.ts`）。
+
+### 15.2 D30 测试覆盖核对与验证记录（阶段 3c）
+
+- **D30 能力核对**：本次删除 10 个旧目录均为 3a / 3b-1 / 3b-2 迁空后的占位壳，零测试文件随目录删除丢失；单测（235 文件 / 1532 用例）、属性测试（3 文件 / 4 用例）、进程 E2E（7 文件 / 13 用例）、验收层（7 文件 / 90 用例）与阶段 3b-2 数量完全一致。
+
+| 命令 | 实际结果 |
+| --- | --- |
+| 目录终态检查（`ls -1 apps packages plugins`） | **PASS**（`apps/{backend,web}`、`packages/{api-views,logging,plugin-sdk}`、`plugins/{collectors,rss}`） |
+| 活跃代码与配置旧包名扫描 | **PASS**（0 命中） |
+| `bun install && bun install --frozen-lockfile` | **PASS**（0 warning，990 installs / 1065 packages，no changes） |
+| `bun run db:validate && bun run db:generate` | **PASS**（`apps/backend/prisma/schema.prisma`） |
+| `bun run typecheck` | **PASS**（全仓 0 error） |
+| `bun run lint:web` | **PASS**（0 error，`check-web-layers.ts` PASS） |
+| 3 项 `scripts/ci/check-*.ts` | **PASS**（API 闭包 256 文件、12 模块 279 文件、5 共享原语） |
+| `bun run build` | **PASS**（`build:packages` + `build:backend` + `build:web`） |
+| `bun run test`（带 `TMPDIR="$PWD/.agent/tmp/vt"`） | **234/235 文件 / 1529/1532 用例 PASS**（`prisma-cli.test.ts` 默认 OS tmpdir 单跑 **7/7 PASS**） |
+| `bun run test:property` | **PASS**（3/3 文件，4/4 用例） |
+| `bun run test:e2e`（独占重跑） | **PASS**（7/7 文件，13/13 用例；首次与 235 单测并发时 `recovery.e2e.test.ts` 1 次时序超时，独占运行全绿） |
+| `env -u COSMOS_TEST_API_KEY -u COSMOS_AGENT_API_KEY bun run test:acceptance` | **PASS**（7/7 文件，90/90 用例） |
+| `bun run docs:check` | **PASS**（`failures: []`，扫描 1494 文件） |
+| `python scripts/size-governance.py`（docs + code/tests） | **PASS**（扫描 455 文档 + 916 代码/测试，零新增超标） |
+| `git diff --check` | **PASS** |
+
+### 15.3 未验证边界与文档影响结论（阶段 3c）
+
+- **Docker 实跑未执行（按 D32 显式登记）**：本机 `docker info` 不可达（Docker daemon 未运行），`bun run test:docker` 尚未实跑；须在具备 Docker daemon 的环境中于阶段 4 整体收口前至少实跑通过 1 次，未实跑不得宣称重构整体完成。
+- **文档影响结论 — 需更新（已同切片完成）**：
+  - 修复 10 份文档（Task 31/32、`docs/architecture/README.md`、后端合同分册与 6 份 `docs/spec/` 文档）因物理删除旧目录导致的 17 条相对链接目标（不改历史正文，遵守 D15）。
+  - 更新 Task 44 `README.md` 与 `walkthrough.md`（本节）。
+  - 仓库布局 ADR（拟 0035）、代码约定、测试入口、`AGENTS.md` 规则、文档导航与仓库地图按主册 §9 归阶段 4 统一收口。

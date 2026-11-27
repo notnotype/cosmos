@@ -90,4 +90,4 @@ tokens_est: 2683
 - Next rewrite/output/logging：[`apps/web/next.config.ts`](../../../../apps/web/next.config.ts)。
 - Web scripts/dependencies：[`apps/web/package.json`](../../../../apps/web/package.json)。
 - HTTP URL/schema/error/SSE behavior：[`packages/transport-http/src/client-base.ts`](../../../../packages/api-views/src/http/client-base.ts)、[`packages/transport-http/src/client-platform.test.ts`](../../../../packages/api-views/test/http/client-platform.test.ts)。
-- Shared form/response contracts：[`packages/contracts/src/base.ts`](../../../../packages/api-views/src/base.ts)、[`packages/contracts/src/index.ts`](../../../../packages/contracts/src/index.ts)。
+- Shared form/response contracts：[`packages/contracts/src/base.ts`](../../../../packages/api-views/src/base.ts)、[`packages/contracts/src/index.ts`](../../../../packages/api-views/src/index.ts)。

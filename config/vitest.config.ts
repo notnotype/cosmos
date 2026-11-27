@@ -11,20 +11,9 @@ export default defineConfig({
             "@cosmos/backend": resolve(rootDirectory, "apps/backend/src/composition/index.ts"),
             "@cosmos/api-views": resolve(rootDirectory, "packages/api-views/src/index.ts"),
             "@cosmos/plugin-sdk": resolve(rootDirectory, "packages/plugin-sdk/src/index.ts"),
-            "@cosmos/contracts": resolve(rootDirectory, "packages/contracts/src/index.ts"),
             "@cosmos/logging": resolve(rootDirectory, "packages/logging/src/index.ts"),
-            "@cosmos/domain": resolve(rootDirectory, "packages/domain/src/index.ts"),
-            "@cosmos/application": resolve(rootDirectory, "packages/application/src/index.ts"),
-            "@cosmos/blob-store": resolve(rootDirectory, "packages/blob-store/src/index.ts"),
-            "@cosmos/storage-prisma": resolve(rootDirectory, "packages/storage-prisma/src/index.ts"),
             "@cosmos/plugin-rss": resolve(rootDirectory, "plugins/rss/src/index.ts"),
             "@cosmos/plugin-collectors": resolve(rootDirectory, "plugins/collectors/src/index.ts"),
-            "@cosmos/transport-http": resolve(rootDirectory, "packages/transport-http/src/index.ts"),
-            // 其它 workspace 包都在这里指向源码；漏掉 agent-pi-ai 会让测试落到已经过期的
-            // dist/ 上（node 解析条件取 dist，bun 条件才取 src），源码里的新导出在测试里
-            // 变成 undefined。
-            "@cosmos/agent-pi-ai": resolve(rootDirectory, "packages/agent-pi-ai/src/index.ts"),
-            "@cosmos/worker-admin": resolve(rootDirectory, "packages/worker-admin/src/index.ts"),
         },
     },
     test: {

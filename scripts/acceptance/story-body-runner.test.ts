@@ -16,7 +16,7 @@ beforeAll(() => {
     // Windows 下的 bun 是 npm 的 .cmd 垫片，需要 shell 解析；CI/Linux 与显式 BUN_BINARY 直接执行。
     const result = process.platform === "win32" && !bun
         ? spawnSync("bun run build:backend", { cwd: repositoryRoot, stdio: "ignore", shell: true })
-        : spawnSync(bun || "bun", ["run", "build:api"], { cwd: repositoryRoot, stdio: "ignore" });
+        : spawnSync(bun || "bun", ["run", "build:backend"], { cwd: repositoryRoot, stdio: "ignore" });
     if (result.status !== 0) throw new Error(`API 构建失败（bun run build:backend）：${result.error?.message ?? `退出码 ${result.status}`}`);
     if (!existsSync(entry)) throw new Error("apps/backend/dist/entries/api.js 不存在：先运行 bun run build:backend");
 });

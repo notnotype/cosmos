@@ -18,7 +18,7 @@ export async function main(args = process.argv.slice(2)): Promise<void> {
         try { return await terminal.question(message, { signal }); } finally { terminal.close(); }
     };
     if (await question(`已逐次获准后输入 ONE REQUEST ${revision.slice(0, 12)}：`) !== `ONE REQUEST ${revision.slice(0, 12)}`) throw new Error("Not confirmed");
-    execFileSync(process.env.BUN_BINARY?.trim() || "bun", ["run", "build:api"], { cwd: repositoryRoot, stdio: "ignore" });
+    execFileSync(process.env.BUN_BINARY?.trim() || "bun", ["run", "build:backend"], { cwd: repositoryRoot, stdio: "ignore" });
     if (execFileSync("git", ["rev-parse", "HEAD"], { cwd: repositoryRoot, encoding: "utf8" }).trim() !== revision
         || execFileSync("git", ["status", "--porcelain"], { cwd: repositoryRoot, encoding: "utf8" }).trim()) throw new Error("Workspace changed during preparation");
     process.stdout.write("输入临时 API Key（无回显），回车提交，Ctrl+C 取消：");

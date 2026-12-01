@@ -152,6 +152,7 @@ export function HomeBoardPage() {
         runPlan,
         runningPlanId,
         saveMediaPolicy,
+        saveKnowledgePolicy,
         toggleActivation,
     } = sourceWorkspace;
 
@@ -240,6 +241,7 @@ export function HomeBoardPage() {
             onToggleActivation={toggleActivation}
             onDelete={deletePlan}
             onSaveMediaPolicy={saveMediaPolicy}
+            onSaveKnowledgePolicy={saveKnowledgePolicy}
             onRotateWebhookEntry={rotateWebhookEntry}
             onRevokeWebhookEntry={revokeWebhookEntry}
             onPreviewMediaCleanup={() => runMediaCleanup(true)}

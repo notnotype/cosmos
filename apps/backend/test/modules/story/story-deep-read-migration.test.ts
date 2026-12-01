@@ -10,6 +10,7 @@ const repository = process.cwd();
 const source = resolve(repository, "apps/backend/prisma");
 const parent = resolve(repository, ".agent/tmp");
 const migration = "20261119150000_story_deep_read_artifact";
+const auditedThrough = "20261201180000_collection_plan_knowledge_policy";
 const timestamp = new Date("2026-11-19T00:00:00.000Z");
 
 async function snapshot(root: string, current: boolean): Promise<string> {
@@ -19,7 +20,7 @@ async function snapshot(root: string, current: boolean): Promise<string> {
     await copyFile(join(source, "migrations/migration_lock.toml"), join(target, "migrations/migration_lock.toml"));
     const migrations = (await readdir(join(source, "migrations"), { withFileTypes: true }))
         .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-    if (migrations.some((name) => name > migration)) throw new Error("Re-audit the Task 43 migration boundary.");
+    if (migrations.some((name) => name > auditedThrough)) throw new Error("Re-audit the Task 43 migration boundary.");
     for (const name of migrations.filter((name) => current || name < migration)) {
         await mkdir(join(target, "migrations", name));
         await copyFile(join(source, "migrations", name, "migration.sql"), join(target, "migrations", name, "migration.sql"));

@@ -1,4 +1,4 @@
-import { Play, Power, PowerOff, SlidersHorizontal, Trash2, Webhook } from "lucide-react";
+import { Play, Power, PowerOff, SlidersHorizontal, Sparkles, Trash2, Webhook } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type {
@@ -6,11 +6,19 @@ import type {
     CollectionPlanWebhookEntry,
     ConnectionInstance,
     MediaCleanupReport,
+    SourceKnowledgePolicy,
     SourceMediaPolicy,
 } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import {
+    describeKnowledgePolicy,
+    knowledgePolicyFormValues,
+    parseKnowledgePolicyForm,
+    type KnowledgePolicyFormValues,
+} from "@/features/automation/model/knowledge-policy";
+import { messages } from "@/shared/copy/messages";
 import {
     describeMediaPolicy,
     mediaPolicyFormValues,
@@ -25,6 +33,7 @@ type CollectionPlanListProps = {
     onDelete?: (plan: CollectionPlanSnapshot) => Promise<void>;
     /** 保存计划级媒体策略（ADR-0014）：只影响之后入队的采集。 */
     onSaveMediaPolicy: (plan: CollectionPlanSnapshot, policy: SourceMediaPolicy) => Promise<void>;
+    onSaveKnowledgePolicy?: (plan: CollectionPlanSnapshot, policy: SourceKnowledgePolicy) => Promise<void>;
     /**
      * Webhook 入口（ADR-0024）：生成/轮换返回唯一一次明文凭证，撤销删掉入口与凭证字节。
      * 两者都省略时该行的入口面板不出现（组件实验室等只读场景）。
@@ -68,12 +77,14 @@ import {
 } from "@/features/automation/view/collection-plan-list/icon-action";
 import { MediaCleanupSection } from "@/features/automation/view/collection-plan-list/media-cleanup";
 import { MediaPolicyForm } from "@/features/automation/view/collection-plan-list/media-policy-form";
+import { KnowledgePolicyForm } from "@/features/automation/view/collection-plan-list/knowledge-policy-form";
 
 export function CollectionPlanList({
     onRun,
     onToggleActivation,
     onDelete,
     onSaveMediaPolicy,
+    onSaveKnowledgePolicy,
     onRotateWebhookEntry,
     onRevokeWebhookEntry,
     onPreviewMediaCleanup,
@@ -85,6 +96,7 @@ export function CollectionPlanList({
     connections,
 }: CollectionPlanListProps) {
     const [editingPolicyId, setEditingPolicyId] = useState<string | null>(null);
+    const [editingKnowledgePolicyId, setEditingKnowledgePolicyId] = useState<string | null>(null);
     // 删除是两段确认：第一次点击把该行切到确认态，第二次才发命令。
     const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
     const [policyForm, setPolicyForm] = useState<MediaPolicyFormValues>({
@@ -95,6 +107,10 @@ export function CollectionPlanList({
         retentionDays: "",
     });
     const [policyError, setPolicyError] = useState<string | null>(null);
+    const [knowledgePolicyForm, setKnowledgePolicyForm] = useState<KnowledgePolicyFormValues>(
+        () => knowledgePolicyFormValues(null),
+    );
+    const [knowledgePolicyError, setKnowledgePolicyError] = useState<string | null>(null);
     const [cleanupPreview, setCleanupPreview] = useState<MediaCleanupReport | null>(null);
     const [cleanupResult, setCleanupResult] = useState<MediaCleanupReport | null>(null);
     const [cleanupBusy, setCleanupBusy] = useState(false);
@@ -170,6 +186,7 @@ export function CollectionPlanList({
 
     const startEditingPolicy = (plan: CollectionPlanSnapshot): void => {
         setEditingPolicyId(plan.id);
+        setEditingKnowledgePolicyId(null);
         setPolicyForm(mediaPolicyFormValues(plan.mediaPolicy));
         setPolicyError(null);
     };
@@ -186,6 +203,31 @@ export function CollectionPlanList({
             setEditingPolicyId(null);
         } catch (error) {
             setPolicyError(error instanceof Error ? error.message : "保存媒体策略失败。");
+        }
+    };
+
+    const startEditingKnowledgePolicy = (plan: CollectionPlanSnapshot): void => {
+        setEditingKnowledgePolicyId(plan.id);
+        setEditingPolicyId(null);
+        setKnowledgePolicyForm(knowledgePolicyFormValues(plan.knowledgePolicy));
+        setKnowledgePolicyError(null);
+    };
+
+    const submitKnowledgePolicy = async (plan: CollectionPlanSnapshot): Promise<void> => {
+        if (!onSaveKnowledgePolicy) return;
+        const parsed = parseKnowledgePolicyForm(knowledgePolicyForm);
+        if (!parsed.ok) {
+            setKnowledgePolicyError(parsed.message);
+            return;
+        }
+        setKnowledgePolicyError(null);
+        try {
+            await onSaveKnowledgePolicy(plan, parsed.policy);
+            setEditingKnowledgePolicyId(null);
+        } catch (error) {
+            setKnowledgePolicyError(
+                error instanceof Error ? error.message : messages.automation.knowledgePolicy.saveFailed,
+            );
         }
     };
 
@@ -224,6 +266,7 @@ export function CollectionPlanList({
                                     const deleting = deletingPlanId === plan.id;
                                     const confirmingDelete = confirmingDeleteId === plan.id;
                                     const editingPolicy = editingPolicyId === plan.id;
+                                    const editingKnowledgePolicy = editingKnowledgePolicyId === plan.id;
                                     const webhookOpen = webhookPlanId === plan.id;
                                     return (
                                         <li
@@ -249,6 +292,10 @@ export function CollectionPlanList({
                                                     )}
                                                     <span className="text-xs text-muted-foreground">
                                                         媒体策略：{describeMediaPolicy(plan.mediaPolicy)}
+                                                    </span>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {messages.automation.knowledgePolicy.summaryLabel}
+                                                        {describeKnowledgePolicy(plan.knowledgePolicy)}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground">
                                                         {formatLastRun(plan.lastRunAt)}
@@ -308,6 +355,23 @@ export function CollectionPlanList({
                                                     >
                                                         <SlidersHorizontal aria-hidden={true} />
                                                     </IconAction>
+                                                    {onSaveKnowledgePolicy && (
+                                                        <IconAction
+                                                            label={messages.automation.knowledgePolicy.buttonLabel(plan.name)}
+                                                            size="icon-sm"
+                                                            variant="outline"
+                                                            aria-expanded={editingKnowledgePolicy}
+                                                            onClick={() => {
+                                                                if (editingKnowledgePolicy) {
+                                                                    setEditingKnowledgePolicyId(null);
+                                                                    return;
+                                                                }
+                                                                startEditingKnowledgePolicy(plan);
+                                                            }}
+                                                        >
+                                                            <Sparkles aria-hidden={true} />
+                                                        </IconAction>
+                                                    )}
                                                     {onDelete && (
                                                         <IconAction
                                                             label={confirmingDelete
@@ -409,6 +473,17 @@ export function CollectionPlanList({
                                                     error={policyError}
                                                     onSubmit={() => submitPolicy(plan)}
                                                     onCancel={() => setEditingPolicyId(null)}
+                                                />
+                                            )}
+                                            {editingKnowledgePolicy && onSaveKnowledgePolicy && (
+                                                <KnowledgePolicyForm
+                                                    planId={plan.id}
+                                                    planName={plan.name}
+                                                    form={knowledgePolicyForm}
+                                                    onFormChange={setKnowledgePolicyForm}
+                                                    error={knowledgePolicyError}
+                                                    onSubmit={() => submitKnowledgePolicy(plan)}
+                                                    onCancel={() => setEditingKnowledgePolicyId(null)}
                                                 />
                                             )}
                                         </li>

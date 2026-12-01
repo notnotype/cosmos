@@ -82,6 +82,7 @@ export function AutomationPage() {
         runRefreshToken,
         runningPlanId,
         saveMediaPolicy,
+        saveKnowledgePolicy,
         selectDefinition,
         selectOperation,
         selectedDefinitionRef,
@@ -116,6 +117,7 @@ export function AutomationPage() {
             onRotateWebhookEntry={rotateWebhookEntry}
             onRun={runPlan}
             onSaveMediaPolicy={saveMediaPolicy}
+            onSaveKnowledgePolicy={saveKnowledgePolicy}
             onToggleActivation={toggleActivation}
             plans={plans}
         />

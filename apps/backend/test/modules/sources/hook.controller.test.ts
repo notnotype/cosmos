@@ -26,7 +26,7 @@ function envelope() {
     return {
         runId: "run-1",
         idempotencyKey: "evt-1",
-        definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v2" },
+        definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3" },
         inputSnapshot: {},
         productRun: { status: "queued", sourceId: "s1", triggerKind: "webhook" },
         status: "queued",

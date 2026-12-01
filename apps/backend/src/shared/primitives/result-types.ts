@@ -8,6 +8,9 @@ export interface PersistIngestItemResult {
     createdEntry: boolean;
     revisedEntry: boolean;
     duplicateObservation: boolean;
+    readonly storyId?: string;
+    readonly entryId?: string;
+    readonly entryRevisionId?: string;
 }
 
 /** One saved Asset whose per-source retention window has expired. */

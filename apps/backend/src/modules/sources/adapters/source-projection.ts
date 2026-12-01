@@ -1,4 +1,9 @@
-import { sourceConfigSchema, type SourceMediaPolicy, type SourceSnapshot } from "@cosmos/api-views";
+import {
+    sourceConfigSchema,
+    sourceKnowledgePolicySchema,
+    type SourceMediaPolicy,
+    type SourceSnapshot,
+} from "@cosmos/api-views";
 import { type Prisma } from "@prisma/client";
 import type { CatalogPort, SourceDefinitionManifest } from "../../catalog/index.js";
 
@@ -161,6 +166,9 @@ export function projectSourceSnapshot(input: {
         mediaPolicy: plan.mediaPolicyJson === null
             ? null
             : JSON.parse(plan.mediaPolicyJson) as SourceMediaPolicy,
+        knowledgePolicy: plan.knowledgePolicyJson === null
+            ? null
+            : sourceKnowledgePolicySchema.parse(JSON.parse(plan.knowledgePolicyJson)),
         revisionId: `${source.id}:${source.revision}`,
         createdAt: source.createdAt.toISOString(),
         updatedAt: source.updatedAt.toISOString(),

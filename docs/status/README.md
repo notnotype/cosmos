@@ -1,5 +1,7 @@
 # Cosmos Project Status
 
+> 采集后自动理解闭环（Post-Ingest Knowledge Workflow v1，2026-12-01，单列增量迁移 `20261201180000_collection_plan_knowledge_policy`）：在 `3ef0985` 之后落地按采集计划显式开启的采集后自动理解链路——`@cosmos/plugin-sdk` / `@cosmos/api-views` 新增 `SourceKnowledgePolicy`（`enabled`/`task`/`maxStoriesPerRun` 1–20 默认 3/`includeRevised`）与 `knowledge.enqueue-post-ingest@1` 契约；`CollectionPlan` 新增可空 `knowledgePolicyJson` 并冻结进 `SourceExecutionSnapshot`；`library.ingest@1` 透出并持久化 `storyId`/`entryId`/`entryRevisionId`；`cosmos.ingest@1` 升级 `source-snapshot-v3`，在 `collection-plan.checkpoint@1` 之后仅当计划开启且存在候选时经租约栅栏保护幂等入队 `cosmos.story-agent@1`（单篇错误隔离、跳过历史壳与同版本待审项、缺活跃默认模型时记 `knowledge.auto_enqueue_skipped.v1` 无痛跳过、严守 ADR-0028 不覆写人工真相）；候选落库发出 `story.agent_candidate_created.v1` 并由 Web `LiveProvider` `"candidates"` 主题实时推送至 `/organize?tab=candidates`，`/automation` 计划行补齐内联自动理解策略表单。离线门禁 `db:validate`/`db:generate`/`build`/`typecheck`/`lint:web`/4 项 CI 边界检查/`test`（243/243 文件，1613/1613 用例）、真实进程 Node E2E `test:e2e`（7/7 文件，13/13 用例）与聚焦浏览器 E2E（`post-ingest-knowledge.spec.ts`、`artifact-agent-loop.spec.ts`、`media-policy.spec.ts`、`story-agent-generation.spec.ts` 共 8/8）均通过；未跑全量 `test:browser`、`test:acceptance`、`test:docker` 与真实外部 Provider。
+>
 > Phase 3 产物与 Agent 生成控制闭环（2026-12-01，零 Prisma Schema 迁移）：在 `e5a70dc`（Workflow `retry_wait` 栅栏修复、Story Agent 默认模型快照冻结、SQLite WAL + `busy_timeout=5000` 与备份侧文件清理）之后，补齐了 Deep Read `budget_exhausted`/`malformed_payload` 白名单失败码透出、Deep Read 原子取消清槽与 Story Agent 取消生成、全局深入阅读报告列表（`GET /api/v1/deep-reads`）与全局待审建议队列（`GET /api/v1/story-agent-candidates`）、看板 `artifact-list`（「深入阅读报告」）区块与 Spotlight `artifact` 目标（含用户数据导出与点击直达 `#story-deep-read`）、`/organize?tab=artifacts` & `?tab=candidates` 聚合分区以及 `LiveProvider` 的 `artifacts` / `run.started.v1` / `run.cancelled.v1` SSE 主题映射。离线门禁 `db:validate`/`typecheck`/`lint:web`/3 项后端边界检查/`build`/`test`（240/240 文件，1585/1585 用例）与聚焦浏览器 E2E（`artifact-agent-loop.spec.ts`、`story-deep-read.spec.ts`、`story-agent-generation.spec.ts`、`home-board.spec.ts` 共 6/6）均通过；未跑全量 `test:browser`、`test:docker` 与真实外部 Provider。
 >
 > Task44（2026-11-27，已合并 `9c24cb2` 并正式关闭）：仓库目录重构全部阶段（0→1→2→3a→3b-1→3b-2→3c→4）均已合入 `master` 并清理 7 个历史 `.worktree/task44-*` 目录；落地 [ADR-0035](../adr/0035-repo-layout-and-modular-boundaries.md)、代码约定/测试入口/`AGENTS.md`/文档导航/仓库地图收口，并修复 `docker/Dockerfile` runtime 阶段缺 `openssl` 导致的 Prisma 引擎识别故障。主册 §9.1 全量清单均绿：离线门禁 `frozen-lockfile`/`db:validate`/`db:generate`/`typecheck`/`lint:web`/3 项后端边界检查/`build`/`test`（234/235 + `prisma-cli` 7/7 隔离全过）/`test:property`（3/4）/`test:e2e`（7/13）/`test:acceptance`（7/90）/`test:browser:component-lab`（64/64）/`test:browser`（72 passed, 2 skipped, 0 failed）/`smoke-node.ps1` 与 **`bun run test:docker`**（4 容器健康检查、共享卷、RSS Run 与 Feed ≥3 条）全部通过；详证见 [Task44 walkthrough](../../.agents/tasks/44-repo-layout-restructure/walkthrough.md)。未 push；真实 Provider、长时抓取与公网部署仍未验。
@@ -43,13 +45,13 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 当前下一步
 
-**当前状态（2026-12-01）**：Task 35–44、主流程运行底座三修复（`e5a70dc`）及 Phase 3 产物与 Agent 生成控制闭环（P0）均已落地并通过离线全仓门禁与聚焦浏览器 E2E。各轮历史已完成任务补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束是：
+**当前状态（2026-12-01）**：Task 35–44、主流程运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 生成控制闭环（`3ef0985`）及采集后自动理解闭环（Post-Ingest Knowledge Workflow v1）均已落地并通过离线全仓门禁、真实进程 Node E2E 与聚焦浏览器 E2E。各轮历史已完成任务补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束是：
 
 - 右栏 240 px 下限与首屏预算约束保留；`/automation` 的交互缺口已由 Task 37 闭合（2026-11-17 复核），组件文案迁移仍剩基线登记存量（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级与生产部署未验。
 - Task 40 的独立 Worker 真实 HTTPS 组合、执行中崩溃、长压和部署属范围外补强，未验；未改产品代码或用户库。
 
-下一步：推进 Phase 3 后半段（持续专题工作区 `Workspace` v1、采集后自动理解 Knowledge Workflow 等需新增表结构与 Proposal/ADR 冻结的能力），或由维护者按需触发远端 CI / 补做真实 Provider 外呼与生产部署验收。
+下一步：推进 Phase 3 后半段（P1 持续专题工作区 `Workspace` v1，以及 P2 后端遗留双轨清理与 SecretStore 加固等需新增表结构或 Proposal/ADR 冻结的能力），或由维护者按需触发远端 CI / 补做真实 Provider 外呼与生产部署验收。
 
 **2026-09-18 复核与决定（文档口径、公开投影安全项、Phase 1 缺口收口）**：完整记录移入 [`PROJECT-STATUS/history-2026-09-5.md`](history/history-2026-09-5.md)；仍然有效的结论是 PRD §7／§12 表内无未闭合项、两项修复均已推送。
 **Phase 2 收口与尾巴的完成记录（2026-09-15/16/23/24）**：完整记录已移入

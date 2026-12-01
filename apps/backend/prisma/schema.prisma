@@ -73,6 +73,7 @@ model CollectionPlan {
   sourceId        String                    @unique
   connectionId    String?
   mediaPolicyJson String?
+  knowledgePolicyJson String?
   overlapPolicy   String                    @default("forbid")
   enabled         Boolean                   @default(false)
   revision        Int                       @default(1)

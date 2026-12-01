@@ -1,5 +1,6 @@
 import {
     collectionPlanWebhookEntryPath,
+    sourceKnowledgePolicySchema,
     type CollectionPlanSnapshot,
     type SourceMediaPolicy,
     type UpdateCollectionPlanCommand,
@@ -47,6 +48,9 @@ export function projectCollectionPlanSnapshot(
         mediaPolicy: plan.mediaPolicyJson === null
             ? null
             : JSON.parse(plan.mediaPolicyJson) as SourceMediaPolicy,
+        knowledgePolicy: plan.knowledgePolicyJson === null
+            ? null
+            : sourceKnowledgePolicySchema.parse(JSON.parse(plan.knowledgePolicyJson)),
         overlapPolicy: plan.overlapPolicy as CollectionPlanSnapshot["overlapPolicy"],
         enabled: plan.enabled,
         revisionId: `${plan.id}:${plan.revision}`,
@@ -123,6 +127,13 @@ export class PrismaCollectionPlansAdapter {
                             mediaPolicyJson: input.mediaPolicy === null || input.mediaPolicy === undefined
                                 ? null
                                 : JSON.stringify(input.mediaPolicy),
+                        }
+                        : {}),
+                    ...(input.knowledgePolicy !== undefined
+                        ? {
+                            knowledgePolicyJson: input.knowledgePolicy === null
+                                ? null
+                                : JSON.stringify(sourceKnowledgePolicySchema.parse(input.knowledgePolicy)),
                         }
                         : {}),
                     ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),

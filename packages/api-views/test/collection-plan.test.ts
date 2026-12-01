@@ -39,6 +39,7 @@ describe("CollectionPlan v1 合同 (ADR-0023)", () => {
         // 内部字段不能借读投影泄漏（与公开 Asset 投影同一纪律）。
         expect(collectionPlanSnapshotSchema.safeParse({ ...snapshot, sourceInstanceId: "source-1" }).success).toBe(false);
         expect(collectionPlanSnapshotSchema.safeParse({ ...snapshot, mediaPolicyJson: "{}" }).success).toBe(false);
+        expect(collectionPlanSnapshotSchema.safeParse({ ...snapshot, knowledgePolicyJson: "{}" }).success).toBe(false);
         expect(collectionPlanSnapshotSchema.safeParse({ ...snapshot, enabled: undefined }).success).toBe(false);
     });
 
@@ -95,5 +96,38 @@ describe("CollectionPlan v1 合同 (ADR-0023)", () => {
         });
         expect(entry.credential).toBe("plaintext-once");
         expect(collectionPlanWebhookEntrySchema.safeParse({ planId: "plan-1", entryPath }).success).toBe(false);
+    });
+
+    it("支持计划级自动理解策略读写并拒绝非法边界", () => {
+        const parsedSnapshot = collectionPlanSnapshotSchema.parse({
+            ...snapshot,
+            knowledgePolicy: { enabled: true },
+        });
+        expect(parsedSnapshot.knowledgePolicy).toEqual({
+            enabled: true,
+            task: "story.summarize",
+            maxStoriesPerRun: 3,
+            includeRevised: false,
+        });
+        expect(collectionPlanSnapshotSchema.parse({ ...snapshot, knowledgePolicy: null }).knowledgePolicy).toBeNull();
+
+        expect(createCollectionPlanCommandSchema.parse({
+            name: "自动理解计划",
+            sourceId: "source-1",
+            knowledgePolicy: { enabled: true, maxStoriesPerRun: 5 },
+        }).knowledgePolicy).toEqual({
+            enabled: true,
+            task: "story.summarize",
+            maxStoriesPerRun: 5,
+            includeRevised: false,
+        });
+        expect(updateCollectionPlanCommandSchema.parse({
+            baseRevisionId: "plan-1:3",
+            knowledgePolicy: null,
+        }).knowledgePolicy).toBeNull();
+        expect(updateCollectionPlanCommandSchema.safeParse({
+            baseRevisionId: "plan-1:3",
+            knowledgePolicy: { enabled: true, maxStoriesPerRun: 21 },
+        }).success).toBe(false);
     });
 });

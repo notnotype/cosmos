@@ -72,6 +72,7 @@ export const notices = {
         invalidConfig: "目标配置有未填写或不合法的字段，请按提示修正。",
         planSaved: "采集计划已保存，当前为停用状态；在“采集计划”列表中启用后开始抓取。",
         mediaPolicySaved: (name: string) => `已保存 ${name} 的媒体策略；只影响之后的采集。`,
+        knowledgePolicySaved: (name: string) => `已保存 ${name} 的自动理解策略；只影响之后的采集。`,
         planVersionConflict: "计划配置已被其它修改更新（版本冲突），列表已刷新，请重试。",
         planStateConflict: "计划状态已被其它修改更新（版本冲突），列表已刷新，请重试。",
         planDeleteConflict: "计划已被其它修改更新（版本冲突），列表已刷新，请重试。",

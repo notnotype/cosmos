@@ -21,10 +21,11 @@ import {
 
 export const ingestWorkflowDefinitionReference = "cosmos.ingest@1" as const;
 /**
- * Bumped to v2 when the media retry step joined the ingest body: a Run created
- * under v1 must not resume into a different definition (ADR-0015 decision 1).
+ * Bumped to v3 when the optional post-ingest knowledge step joined the ingest
+ * body: a Run created under v2 must not resume into a different definition
+ * (ADR-0015 decision 1).
  */
-export const ingestWorkflowManifestHash = "builtin:cosmos.ingest@1:source-snapshot-v2";
+export const ingestWorkflowManifestHash = "builtin:cosmos.ingest@1:source-snapshot-v3";
 
 export const ingestWorkflowInputSnapshotSchema = z.object({
     source: sourceExecutionSnapshotSchema,

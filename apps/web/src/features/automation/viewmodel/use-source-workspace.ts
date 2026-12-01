@@ -12,6 +12,7 @@ import {
     type ConnectionInstance,
     type HealthResponse,
     type MediaCleanupReport,
+    type SourceKnowledgePolicy,
     type SourceMediaPolicy,
     type SourceSnapshot,
 } from "@cosmos/api-views";
@@ -288,6 +289,27 @@ export function useSourceWorkspace(
         }
     };
 
+    const saveKnowledgePolicy = async (
+        plan: CollectionPlanSnapshot,
+        policy: SourceKnowledgePolicy,
+    ): Promise<void> => {
+        ctx.setError(null);
+        try {
+            await client.updateCollectionPlan(plan.id, {
+                knowledgePolicy: policy,
+                baseRevisionId: plan.revisionId,
+            });
+            ctx.setNotice(messages.notices.source.knowledgePolicySaved(plan.name));
+            await Promise.all([feedApi.refresh(), loadPlans()]);
+        } catch (caught) {
+            if (caught instanceof CosmosTransportError && caught.status === 409) {
+                ctx.setError(messages.notices.source.planVersionConflict);
+                await Promise.all([feedApi.refresh(), loadPlans()]);
+            }
+            throw caught;
+        }
+    };
+
     /**
      * Webhook 入口（ADR-0024）：生成/轮换返回**唯一一次**明文凭证，之后读投影只回答
      * 「已配置」；轮换会立即作废旧凭证，所以刷新计划列表让入口地址同步。
@@ -467,6 +489,7 @@ export function useSourceWorkspace(
         runPlan,
         runningPlanId,
         saveMediaPolicy,
+        saveKnowledgePolicy,
         closeSourceForm,
         setShowSourceForm,
         showSourceForm,

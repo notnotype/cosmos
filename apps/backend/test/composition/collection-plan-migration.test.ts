@@ -16,12 +16,17 @@ describe("CollectionPlan expand 迁移 (ADR-0023 决策 2)", () => {
                 "sourceId",
                 "connectionId",
                 "mediaPolicyJson",
+                "knowledgePolicyJson",
                 "overlapPolicy",
                 "enabled",
                 "revision",
                 "createdAt",
                 "updatedAt",
             ]));
+
+            const knowledgePolicyCol = planColumns.find((column) => column.name === "knowledgePolicyJson");
+            expect(knowledgePolicyCol, "CollectionPlan.knowledgePolicyJson 必须存在").toBeDefined();
+            expect(Number(knowledgePolicyCol?.notnull), "CollectionPlan.knowledgePolicyJson 必须可空").toBe(0);
 
             // expand 只加列：旧路径在回填与读取切换之前必须继续可写，所以计划列一律可空。
             for (const table of ["Run", "WorkflowRun", "Checkpoint", "TriggerBinding"]) {

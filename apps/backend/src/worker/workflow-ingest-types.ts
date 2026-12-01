@@ -5,6 +5,8 @@ import {
     ingestTriggerKindSchema,
     sourceExecutionSnapshotSchema,
     type IngestTriggerKind,
+    type KnowledgeEnqueuePostIngestInput,
+    type KnowledgeEnqueuePostIngestOutput,
     type SourceCheckpointOutput,
     type SourceExecutionSnapshot,
 } from "@cosmos/api-views";
@@ -31,6 +33,7 @@ export const ingestPersistActionReference = "library.ingest@1" as const;
 export const ingestCheckpointActionReference = "collection-plan.checkpoint@1" as const;
 export const ingestMediaRetryFetchActionReference = "media.retry.fetch@1" as const;
 export const ingestMediaRetryApplyActionReference = "media.retry.apply@1" as const;
+export const ingestKnowledgeEnqueueActionReference = "knowledge.enqueue-post-ingest@1" as const;
 
 export { ingestWorkflowManifestHash } from "../modules/workflow/index.js";
 export const ingestFetchActionManifestHash = "builtin:source.fetch@1:source-snapshot-v1";
@@ -38,6 +41,7 @@ export const ingestPersistActionManifestHash = "builtin:library.ingest@1";
 export const ingestCheckpointActionManifestHash = "builtin:collection-plan.checkpoint@1:cas-v1";
 export const ingestMediaRetryFetchActionManifestHash = "builtin:media.retry.fetch@1";
 export const ingestMediaRetryApplyActionManifestHash = "builtin:media.retry.apply@1";
+export const ingestKnowledgeEnqueueActionManifestHash = "builtin:knowledge.enqueue-post-ingest@1";
 
 export const ingestWorkflowInputSchema = z.object({
     source: sourceExecutionSnapshotSchema,
@@ -59,6 +63,8 @@ export interface IngestWorkflowOutput {
     nextCursor: string | null;
     checkpointRevision: number;
     checkpointCommitted: boolean;
+    knowledgeEnqueuedCount?: number;
+    knowledgeStatus?: KnowledgeEnqueuePostIngestOutput["status"];
 }
 
 export interface WorkflowBlobStore {
@@ -120,6 +126,14 @@ export interface IngestActionOptions {
     connectorState?: (
         source: SourceExecutionSnapshot,
     ) => ConnectorStateHandle | undefined | Promise<ConnectorStateHandle | undefined>;
+    knowledgeEnqueuer?: {
+        enqueueForIngestRun(
+            input: KnowledgeEnqueuePostIngestInput & {
+                ingestWorkflowRunId: string;
+                fence?: HostActionExecutionFence;
+            },
+        ): Promise<KnowledgeEnqueuePostIngestOutput>;
+    };
     logger?: LoggerPort;
 }
 
@@ -129,6 +143,7 @@ export const ingestRequiredActionReferences = [
     ingestMediaRetryFetchActionReference,
     ingestMediaRetryApplyActionReference,
     ingestCheckpointActionReference,
+    ingestKnowledgeEnqueueActionReference,
 ] as const;
 
 export type IngestWorkflowDefinition = WorkflowDefinition<JsonValue, JsonValue> & {

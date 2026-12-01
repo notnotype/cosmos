@@ -9,6 +9,7 @@ import type { StoryAgentCandidateListItem, StoryAgentTask } from "@cosmos/api-vi
 import type { OrganizeClient } from "@/features/organize/model/organize-client";
 import { messages } from "@/shared/copy/messages";
 import { readError } from "@/shared/model/client";
+import { useLiveTopic } from "@/shared/shell/live-provider";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { useToast } from "@/shared/ui/toast";
@@ -269,6 +270,10 @@ export function CandidatesSection({ client }: { client: OrganizeClient }) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void load(filter);
     }, [filter, load]);
+
+    useLiveTopic("candidates", () => {
+        void load(filter);
+    });
 
     const handleDecide = async (
         candidateId: string,

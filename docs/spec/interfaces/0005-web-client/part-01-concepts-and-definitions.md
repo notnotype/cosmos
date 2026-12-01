@@ -32,6 +32,7 @@ tokens_est: 2495
   留空表示跟随默认/永久保留），保存走 `PATCH /api/v1/collection-plans/:id` 的 `mediaPolicy`
   （带计划的 `baseRevisionId`），超默认值在本地就被拒绝，409 提示版本冲突并刷新（ADR-0014/0015）。
   启用/停用同样走计划端点：媒体预算与启用状态都归采集计划，来源端点只写来源名与目标配置。
+  行内“自动理解”入口（与媒体策略表单互斥展开）提供计划级自动理解策略配置（启用开关、任务选择、单次篇数上限 1–20、是否包含修订内容），保存走 `PATCH /api/v1/collection-plans/:id` 的 `knowledgePolicy`（带 `baseRevisionId` CAS）。`LiveProvider` 将 `story.agent_candidate_created.v1` / `story.agent_candidate_decided.v1` 映射到 `"candidates"` 主题，`/organize?tab=candidates` 订阅该主题并在后台自动生成待审建议后实时刷新队列。
 - **删除来源（AUT-001）**：来源健康行内还有一个删除按钮，**两段确认**——第一次点击把该行切到
   确认态并显示“只移除配置与定时，已录入内容保留”，第二次点击才发
   `POST /api/v1/sources/:id/removals`（带 `baseRevisionId` 与 `Idempotency-Key`，actor 记 `user`）。

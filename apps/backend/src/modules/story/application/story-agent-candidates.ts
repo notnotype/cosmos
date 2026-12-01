@@ -3,6 +3,7 @@ import {
     type StoryAgentCandidate,
     type StoryAgentCandidateListItem,
     type StoryAgentCandidateRecordContract,
+    type StoryAgentTask,
 } from "@cosmos/api-views";
 import { requireContentProfile, type ContentReadAuthority } from "../../content/index.js";
 
@@ -27,6 +28,7 @@ export interface StoryAgentCandidateRepository {
         decision: "accept" | "reject";
         actorId: string;
     }): Promise<StoryAgentCandidateRecord>;
+    hasPendingForRevision?(storyId: string, storyRevisionId: string, task: StoryAgentTask): Promise<boolean>;
 }
 
 export interface StoryAgentCandidateAuthority {

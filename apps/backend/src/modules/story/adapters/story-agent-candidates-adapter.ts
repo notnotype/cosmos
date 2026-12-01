@@ -9,6 +9,7 @@ import {
 import {
     type StoryAgentCandidate,
     type StoryAgentCandidateListItem,
+    type StoryAgentTask,
     storyAgentCandidateSchema,
     storySuccessorSchema,
     storyTimeRangeSchema,
@@ -62,7 +63,7 @@ export class PrismaStoryAgentCandidateRepository implements StoryAgentCandidateR
                 });
                 if (!representation || representation.status === "failed") throw new StoryAgentCandidateError("conflict", "Story candidate source unavailable");
             }
-            return tx.storyAgentCandidate.create({
+            const created = await tx.storyAgentCandidate.create({
                 data: {
                     id: parsed.id,
                     storyId: parsed.storyId,
@@ -72,9 +73,32 @@ export class PrismaStoryAgentCandidateRepository implements StoryAgentCandidateR
                     createdAt: new Date(parsed.createdAt),
                 },
             });
+            await appendDomainEventRaw(tx, {
+                type: "story.agent_candidate_created.v1",
+                aggregateType: "Story",
+                aggregateId: parsed.storyId,
+                workflowRunId: fence?.workflowRunId ?? null,
+                idempotencyKey: fence ? `story-agent-candidate-created:${parsed.id}` : null,
+                payload: {
+                    candidateId: parsed.id,
+                    storyId: parsed.storyId,
+                    storyRevisionId: parsed.storyRevisionId,
+                    task: parsed.proposal.task,
+                },
+            });
+            return created;
         });
         if (row.status !== "pending" && row.status !== "accepted" && row.status !== "rejected") throw new Error("Invalid Story candidate status");
         return record(parseCandidate(row.candidateJson), row.status);
+    }
+
+    async hasPendingForRevision(storyId: string, storyRevisionId: string, task: StoryAgentTask): Promise<boolean> {
+        const rows = await this.prisma.storyAgentCandidate.findMany({
+            where: { storyId, storyRevisionId, status: "pending" },
+            select: { candidateJson: true },
+            take: 20,
+        });
+        return rows.some((row) => parseCandidate(row.candidateJson).proposal.task === task);
     }
 
     async list(storyId: string): Promise<readonly StoryAgentCandidateRecord[]> {

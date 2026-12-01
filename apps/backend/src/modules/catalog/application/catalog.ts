@@ -348,7 +348,7 @@ export function createBuiltinManifestCatalog(): StaticCatalog {
         ref: "cosmos.ingest@1",
         kind: "ingest",
         provider: "cosmos",
-        manifestHash: builtinHash("builtin:cosmos.ingest@1:source-snapshot-v2"),
+        manifestHash: builtinHash("builtin:cosmos.ingest@1:source-snapshot-v3"),
         status: "enabled",
         requiredActionRefs: [
             "source.fetch@1",
@@ -356,6 +356,7 @@ export function createBuiltinManifestCatalog(): StaticCatalog {
             "media.retry.fetch@1",
             "media.retry.apply@1",
             "collection-plan.checkpoint@1",
+            "knowledge.enqueue-post-ingest@1",
         ],
         requiredBackendCapabilities: {
             processRestart: true,
@@ -450,6 +451,19 @@ export function createBuiltinManifestCatalog(): StaticCatalog {
             status: "enabled",
             inputSchema: builtinSchema("collection-plan.checkpoint.input@1", { type: "object" }),
             outputSchema: builtinSchema("collection-plan.checkpoint.output@1", { type: "object" }),
+        },
+        {
+            id: "knowledge.enqueue-post-ingest",
+            version: 1,
+            ref: "knowledge.enqueue-post-ingest@1",
+            provider: "cosmos",
+            manifestHash: builtinHash("builtin:knowledge.enqueue-post-ingest@1"),
+            effectMode: "none",
+            executionPlacement: "host",
+            requiredCapabilities: ["workflow:execute"],
+            status: "enabled",
+            inputSchema: builtinSchema("knowledge.enqueue-post-ingest.input@1", { type: "object" }),
+            outputSchema: builtinSchema("knowledge.enqueue-post-ingest.output@1", { type: "object" }),
         },
         {
             // 契约仍在（Story 生成侧按这个端口注入），但没有进程注册它：status 反映这一点，

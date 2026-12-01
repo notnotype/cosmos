@@ -13,6 +13,9 @@ import {
     blobRefSchema,
     executionPlacementSchema,
     jobKindSchema,
+    knowledgeEnqueuePostIngestInputSchema,
+    knowledgeEnqueuePostIngestOutputSchema,
+    libraryIngestOutputSchema,
     mediaRetryFetchInputSchema,
     mediaRetryOutcomeSchema,
     normalizedAssetInputSchema,
@@ -372,5 +375,77 @@ describe("media retry contracts (ADR-0015)", () => {
             nextCursor: null,
             mediaBytesUsed: 7,
         }).mediaBytesUsed).toBe(7);
+    });
+});
+
+describe("post-ingest knowledge action contracts", () => {
+    it("accepts libraryIngestOutputSchema with and without story/entry identifiers", () => {
+        expect(libraryIngestOutputSchema.parse({
+            createdEntry: false,
+            revisedEntry: false,
+            duplicateObservation: true,
+        })).toEqual({
+            createdEntry: false,
+            revisedEntry: false,
+            duplicateObservation: true,
+        });
+        expect(libraryIngestOutputSchema.parse({
+            createdEntry: true,
+            revisedEntry: false,
+            duplicateObservation: false,
+            storyId: "story-1",
+            entryId: "entry-1",
+            entryRevisionId: "rev-1",
+        })).toEqual({
+            createdEntry: true,
+            revisedEntry: false,
+            duplicateObservation: false,
+            storyId: "story-1",
+            entryId: "entry-1",
+            entryRevisionId: "rev-1",
+        });
+        expect(() => libraryIngestOutputSchema.parse({
+            createdEntry: true,
+            revisedEntry: false,
+            duplicateObservation: false,
+            storyId: "",
+        })).toThrow();
+    });
+
+    it("validates knowledge.enqueue-post-ingest@1 input and output schemas", () => {
+        const parsedInput = knowledgeEnqueuePostIngestInputSchema.parse({
+            planId: "plan-1",
+            sourceId: "source-1",
+            policy: { enabled: true },
+            candidates: [{
+                storyId: "story-1",
+                entryId: "entry-1",
+                entryRevisionId: "rev-1",
+                triggerReason: "created",
+            }],
+        });
+        expect(parsedInput.policy).toEqual({
+            enabled: true,
+            task: "story.summarize",
+            maxStoriesPerRun: 3,
+            includeRevised: false,
+        });
+        expect(() => knowledgeEnqueuePostIngestInputSchema.parse({
+            ...parsedInput,
+            unexpected: true,
+        })).toThrow();
+
+        const parsedOutput = knowledgeEnqueuePostIngestOutputSchema.parse({
+            status: "enqueued",
+            enqueuedRunIds: ["run-1"],
+            enqueuedStoryIds: ["story-1"],
+            skippedStoryCount: 0,
+            cappedStoryCount: 1,
+        });
+        expect(parsedOutput.status).toBe("enqueued");
+        expect(() => knowledgeEnqueuePostIngestOutputSchema.parse({
+            ...parsedOutput,
+            status: "unknown",
+        })).toThrow();
     });
 });

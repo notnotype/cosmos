@@ -250,7 +250,7 @@ describe("ArtifactsSection", () => {
 });
 
 describe("CandidatesSection", () => {
-    it("renders filter buttons and loading state initially", () => {
+    it("subscribes to candidates live topic and renders filter buttons and loading state initially", () => {
         const client = mockOrganizeClient();
         const html = renderToStaticMarkup(
             createElement(ToastProvider, {}, createElement(CandidatesSection, { client })),
@@ -261,6 +261,7 @@ describe("CandidatesSection", () => {
         expect(html).toContain("已拒绝");
         expect(html).toContain("全部");
         expect(html).toContain("正在读取…");
+        expect(useLiveTopic).toHaveBeenCalledWith("candidates", expect.any(Function));
     });
 
     it("loads pending by default and omits status when filter is all", async () => {

@@ -277,4 +277,46 @@ export class PrismaStoryReadAdapter {
         });
         return replacement !== null;
     }
+
+    async readForAutoKnowledge(storyId: string): Promise<{
+        storyId: string;
+        storyRevisionId: string;
+        isHistoricalShell: boolean;
+        entryRevisionIds: readonly string[];
+    } | null> {
+        const canonicalId = await this.resolveCanonicalStoryId(storyId);
+        if (!canonicalId) {
+            return null;
+        }
+        const story = await this.prisma.story.findUnique({
+            where: { id: canonicalId },
+            select: {
+                id: true,
+                currentRevisionId: true,
+                successors: { take: 1, select: { id: true } },
+                entries: {
+                    orderBy: { updatedAt: "desc" },
+                    take: 8,
+                    select: { currentRevisionId: true },
+                },
+            },
+        });
+        if (!story || !story.currentRevisionId) {
+            return null;
+        }
+        const seen = new Set<string>();
+        const entryRevisionIds: string[] = [];
+        for (const entry of story.entries) {
+            if (entry.currentRevisionId && !seen.has(entry.currentRevisionId)) {
+                seen.add(entry.currentRevisionId);
+                entryRevisionIds.push(entry.currentRevisionId);
+            }
+        }
+        return {
+            storyId: story.id,
+            storyRevisionId: story.currentRevisionId,
+            isHistoricalShell: story.successors.length > 0,
+            entryRevisionIds,
+        };
+    }
 }

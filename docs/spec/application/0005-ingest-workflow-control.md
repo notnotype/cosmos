@@ -29,7 +29,7 @@
 ## 概念与定义
 
 - `SourceExecutionSnapshot` 是入队时读取的 source 执行快照，使用公共契约中的定义：[SourceExecutionSnapshot](../contracts/0001-public-contracts.md)。
-- `WorkflowEnvelope.definition` 使用 `WorkflowDefinitionReference`。它的 `manifestHash` 是字符串，而不是 catalog 的 `{ algorithm, value }` 对象；本服务固定写入 `"builtin:cosmos.ingest@1:source-snapshot-v2"`。
+- `WorkflowEnvelope.definition` 使用 `WorkflowDefinitionReference`。它的 `manifestHash` 是字符串，而不是 catalog 的 `{ algorithm, value }` 对象；本服务固定写入 `"builtin:cosmos.ingest@1:source-snapshot-v3"`。
 - `ingestWorkflowInputSnapshotSchema` 定义 ingest 工作流的输入快照结构：
   ```ts
   z.object({
@@ -133,7 +133,7 @@
   {
     key: "cosmos.ingest",
     version: "1",
-    manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v2"
+    manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3"
   }
   ```
 - 新建 envelope 的 `productRun` 为：
@@ -232,7 +232,7 @@
 
 ```ts
 ingestWorkflowDefinitionReference = "cosmos.ingest@1"
-ingestWorkflowManifestHash = "builtin:cosmos.ingest@1:source-snapshot-v2"
+ingestWorkflowManifestHash = "builtin:cosmos.ingest@1:source-snapshot-v3"
 ```
 
 创建 envelope 时使用：
@@ -241,7 +241,7 @@ ingestWorkflowManifestHash = "builtin:cosmos.ingest@1:source-snapshot-v2"
 definition: {
   key: "cosmos.ingest",
   version: "1",
-  manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v2"
+  manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3"
 }
 ```
 
@@ -257,7 +257,7 @@ definition: {
 - [ ] 当 existing snapshot 的 trigger kind 不匹配或 snapshot 无法解析时，抛出同一精确动态错误 `Idempotency key ${idempotencyKey} conflicts with another source run.`。
 - [ ] 当 source reader 返回 `null` 时，抛出 `Source not found: ${sourceId}`，且不调用 `createWorkflowEnvelope`。
 - [ ] 当幂等键未命中且 source、checkpoint 均读取成功时，创建的 input snapshot 包含原始 source snapshot、checkpoint cursor、非负 checkpoint revision 和解析后的 trigger kind。
-- [ ] 新建 envelope 的 definition key 为 `cosmos.ingest`，version 为 `1`，manifest hash 为 `builtin:cosmos.ingest@1:source-snapshot-v2`。
+- [ ] 新建 envelope 的 definition key 为 `cosmos.ingest`，version 为 `1`，manifest hash 为 `builtin:cosmos.ingest@1:source-snapshot-v3`。
 - [ ] 新建 envelope 的 `productRun.status` 为 `queued`，并包含 sourceId、triggerKind 和 idempotencyKey。
 - [ ] source 在首次入队后发生修改时，已创建 envelope 的 input snapshot 仍保持入队时的 source snapshot。
 - [ ] 同一幂等键重复入队时返回相同 envelope；使用相同幂等键但不同 source 或 trigger 时拒绝请求。

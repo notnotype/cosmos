@@ -27,6 +27,13 @@ export {
 } from "./application/story-agent-workflow.js";
 export { StoryAgentWorkflowControl } from "./application/story-agent-workflow-control.js";
 export {
+    PostIngestKnowledgeService,
+    type AutoKnowledgeStoryMeta,
+    type EnqueuePostIngestKnowledgeInput,
+    type PostIngestKnowledgeDeps,
+    type PostIngestKnowledgeSkipEvent,
+} from "./application/post-ingest-knowledge.js";
+export {
     StoryDeepReadError,
     prepareStoryDeepRead,
     type StoryDeepReadSnapshot,

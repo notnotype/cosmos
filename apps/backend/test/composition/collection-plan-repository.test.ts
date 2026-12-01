@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { withRepository } from "../fixtures/storage-index.fixtures.js";
+import { CollectionPlanRevisionConflictError } from "../../src/shared/primitives/index.js";
 
 describe("CollectionPlan 与来源同批创建 (ADR-0023 决策 1)", () => {
     it("创建来源时同批建出默认计划，并把调度绑定挂到计划上", async () => {
@@ -157,6 +158,7 @@ describe("CollectionPlan 与来源同批创建 (ADR-0023 决策 1)", () => {
                     sourceRevisionId: source.revisionId,
                     connectionId: null,
                     mediaPolicy: { images: "metadata_only" },
+                    knowledgePolicy: null,
                     overlapPolicy: "forbid",
                     enabled: false,
                     revisionId: `plan:${source.id}:2`,
@@ -388,6 +390,78 @@ describe("CollectionPlan 与来源同批创建 (ADR-0023 决策 1)", () => {
             expect(healthyPlan?.lastRunAt).not.toBeNull();
             expect(failed?.lastError).toBe("feed 拉取失败");
             expect(failed?.lastRunAt).not.toBeNull();
+        });
+    });
+
+    it("自动理解策略默认为空，支持按计划版本开启/更新/清空并同步到来源执行快照，版本过期抛 409", async () => {
+        await withRepository("collection-plan-repo", async (repository) => {
+            const source = await repository.createSource({
+                name: "自动理解源",
+                sourceDefinitionRef: "source.rss@1",
+                operationId: "fetch",
+                config: { feedUrl: "https://example.test/feed.xml" },
+            });
+
+            const initialPlan = await repository.getCollectionPlan(source.planId);
+            expect(initialPlan?.knowledgePolicy).toBeNull();
+            await expect(repository.getSource(source.id)).resolves.toMatchObject({ knowledgePolicy: null });
+            const initialRow = await repository.prisma.collectionPlan.findUniqueOrThrow({
+                where: { id: source.planId },
+            });
+            expect(initialRow.knowledgePolicyJson).toBeNull();
+
+            const enabled = await repository.updateCollectionPlan(source.planId, {
+                baseRevisionId: source.planRevisionId,
+                knowledgePolicy: {
+                    enabled: true,
+                    task: "story.summarize",
+                    maxStoriesPerRun: 5,
+                    includeRevised: false,
+                },
+            });
+            expect(enabled.knowledgePolicy).toEqual({
+                enabled: true,
+                task: "story.summarize",
+                maxStoriesPerRun: 5,
+                includeRevised: false,
+            });
+            await expect(repository.getSource(source.id)).resolves.toMatchObject({
+                knowledgePolicy: enabled.knowledgePolicy,
+            });
+
+            const updated = await repository.updateCollectionPlan(source.planId, {
+                baseRevisionId: enabled.revisionId,
+                knowledgePolicy: {
+                    enabled: true,
+                    task: "story.extract-relations",
+                    maxStoriesPerRun: 10,
+                    includeRevised: true,
+                },
+            });
+            expect(updated.knowledgePolicy).toEqual({
+                enabled: true,
+                task: "story.extract-relations",
+                maxStoriesPerRun: 10,
+                includeRevised: true,
+            });
+            await expect(repository.getSource(source.id)).resolves.toMatchObject({
+                knowledgePolicy: updated.knowledgePolicy,
+            });
+
+            await expect(repository.updateCollectionPlan(source.planId, {
+                baseRevisionId: enabled.revisionId,
+                knowledgePolicy: null,
+            })).rejects.toThrow(CollectionPlanRevisionConflictError);
+            await expect(repository.getCollectionPlan(source.planId)).resolves.toMatchObject({
+                knowledgePolicy: updated.knowledgePolicy,
+            });
+
+            const cleared = await repository.updateCollectionPlan(source.planId, {
+                baseRevisionId: updated.revisionId,
+                knowledgePolicy: null,
+            });
+            expect(cleared.knowledgePolicy).toBeNull();
+            await expect(repository.getSource(source.id)).resolves.toMatchObject({ knowledgePolicy: null });
         });
     });
 });

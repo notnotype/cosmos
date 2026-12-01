@@ -17,6 +17,7 @@ import {
     withModelConfigurationLock,
 } from "../modules/provider/index.js";
 import {
+    assertWorkflowActionFenceInTx,
     IngestWorkflowControlService,
     PrismaDomainEventWriter,
     PrismaEventsHealthAdapter,
@@ -63,6 +64,7 @@ import {
 import { PrismaBoardContentAdapter, PrismaBoardsAdapter } from "../modules/board/index.js";
 import { PrismaTopicMembershipsAdapter, PrismaTopicsAdapter } from "../modules/topics/index.js";
 import {
+    PostIngestKnowledgeService,
     PrismaEntryStoryLinksAdapter,
     PrismaStoriesAdapter,
     PrismaStoryAgentCandidateRepository,
@@ -276,6 +278,32 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
             },
         },
     });
+    const postIngestKnowledge = new PostIngestKnowledgeService({
+        storyAgentControl,
+        systemConfig: systemConfigRepo,
+        stories: storyRead,
+        content: contentQuery,
+        candidates: storyAgentCandidateRepo,
+        recordSkipEvent: async (event) => {
+            await uow.run((tx) => domainEvents.append(tx, {
+                type: "knowledge.auto_enqueue_skipped.v1",
+                aggregateType: "CollectionPlan",
+                aggregateId: event.planId,
+                workflowRunId: event.ingestWorkflowRunId,
+                idempotencyKey: `knowledge-auto-skip:${event.ingestWorkflowRunId}`,
+                payload: {
+                    planId: event.planId,
+                    sourceId: event.sourceId,
+                    candidateStoryCount: event.candidateStoryCount,
+                    reason: event.reason,
+                },
+            }));
+        },
+        assertFence: async (fence) => {
+            await uow.run((tx) => assertWorkflowActionFenceInTx(tx, fence, fence.workflowRunId));
+        },
+        logger,
+    });
     const storyDeepReadControl = new StoryDeepReadWorkflowControl({
         store: storyDeepRead,
         workflows: workflowStore,
@@ -358,6 +386,7 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
             mediaCleanupControl,
             storyAgentCandidates,
             storyAgentControl,
+            postIngestKnowledge,
             storyDeepReadControl,
         },
         initialize: () => storage.initialize(),

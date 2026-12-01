@@ -34,6 +34,7 @@ export function toPublicSource(source: SourceSnapshot) {
         config: projectSourceConfig(source),
         enabled: source.enabled,
         mediaPolicy: source.mediaPolicy,
+        knowledgePolicy: source.knowledgePolicy ?? null,
         revisionId: source.revisionId,
         createdAt: source.createdAt,
         updatedAt: source.updatedAt,

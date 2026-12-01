@@ -8,7 +8,7 @@ function envelope(status: WorkflowEnvelope["status"]): WorkflowEnvelope {
     return {
         runId: "run-1",
         idempotencyKey: "k1",
-        definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v2" },
+        definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3" },
         inputSnapshot: {},
         productRun: { status: "queued", sourceId: "source-1", triggerKind: "manual" },
         status,

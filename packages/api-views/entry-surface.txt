@@ -135,6 +135,9 @@ type	JobSnapshot
 type	JobStatus
 type	JsonSchemaRef
 type	JsonValue
+type	KnowledgeEnqueuePostIngestInput
+type	KnowledgeEnqueuePostIngestOutput
+type	KnowledgePolicyTask
 type	LabelAssignmentCommand
 type	LabelDetail
 type	LabelItem
@@ -172,6 +175,7 @@ type	NormalizedIngestItemContract
 type	ObservationSnapshot
 type	ParsedActionRef
 type	PinSpotlightCommand
+type	PostIngestKnowledgeCandidate
 type	ProviderModelDiscoveryCandidate
 type	ProviderModelDiscoveryErrorCode
 type	ProviderModelDiscoverySnapshot
@@ -227,6 +231,7 @@ type	SourceFetchInput
 type	SourceFetchOutput
 type	SourceHealthBlockConfig
 type	SourceKind
+type	SourceKnowledgePolicy
 type	SourceMediaPolicy
 type	SourceOperationId
 type	SourceOperationManifest
@@ -454,6 +459,10 @@ value	jobListSchema
 value	jobSnapshotSchema
 value	jobStatusSchema
 value	jsonSchemaRefSchema
+value	knowledgeEnqueuePostIngestInputSchema
+value	knowledgeEnqueuePostIngestOutputSchema
+value	knowledgePolicyLimits
+value	knowledgePolicyTaskSchema
 value	labelAssignmentCommandSchema
 value	labelDetailSchema
 value	labelItemSchema
@@ -494,6 +503,7 @@ value	observationSnapshotSchema
 value	openCliProfileSchema
 value	parseActionRef
 value	pinSpotlightCommandSchema
+value	postIngestKnowledgeCandidateSchema
 value	protocolVersion
 value	providerModelDiscoveryCandidateSchema
 value	providerModelDiscoveryErrorCodeSchema
@@ -551,6 +561,7 @@ value	sourceExecutionSnapshotSchema
 value	sourceFetchInputSchema
 value	sourceFetchOutputSchema
 value	sourceKindSchema
+value	sourceKnowledgePolicySchema
 value	sourceMediaPolicySchema
 value	sourceOperationIdSchema
 value	sourceOperationManifestSchema

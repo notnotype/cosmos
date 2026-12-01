@@ -39,6 +39,7 @@ export function renderCollectionPlanListLab(props: LabProps) {
             onRun={async () => undefined}
             onToggleActivation={async () => undefined}
             onSaveMediaPolicy={async () => undefined}
+            onSaveKnowledgePolicy={async () => undefined}
             onRotateWebhookEntry={async () => ({
                 planId: "plan:source-fixture",
                 entryPath: "/hooks/collection-plans/fixture-entry",

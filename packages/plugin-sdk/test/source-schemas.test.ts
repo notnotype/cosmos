@@ -5,10 +5,13 @@ import {
     bilibiliSearchSourceConfigSchema,
     bilibiliSourceConfigSchema,
     getSourceConfigurationSchema,
+    knowledgePolicyLimits,
+    knowledgePolicyTaskSchema,
     rssSourceConfigSchema,
     mediaPolicyCeilings,
     mediaRetryCeiling,
     sourceMediaPolicySchema,
+    sourceKnowledgePolicySchema,
     sourceExecutionSnapshotSchema,
 } from "../src/index.js";
 
@@ -204,6 +207,64 @@ describe("plugin-sdk source schemas", () => {
             limit: 5,
         });
         expect(() => bilibiliSourceConfigSchema.parse({ mode: "feed", profile: "chrome-main" })).toThrow();
+    });
+
+    it("validates sourceKnowledgePolicySchema defaults and bounds", () => {
+        expect(sourceKnowledgePolicySchema.parse({ enabled: true })).toEqual({
+            enabled: true,
+            task: "story.summarize",
+            maxStoriesPerRun: knowledgePolicyLimits.defaultMaxStoriesPerRun,
+            includeRevised: false,
+        });
+        expect(knowledgePolicyTaskSchema.options).toEqual([
+            "story.summarize",
+            "story.extract-relations",
+            "story.review-content-quality",
+        ]);
+        expect(sourceKnowledgePolicySchema.parse({
+            enabled: true,
+            task: "story.extract-relations",
+            maxStoriesPerRun: "20",
+            includeRevised: true,
+        })).toEqual({
+            enabled: true,
+            task: "story.extract-relations",
+            maxStoriesPerRun: 20,
+            includeRevised: true,
+        });
+        expect(() => sourceKnowledgePolicySchema.parse({ enabled: true, maxStoriesPerRun: 0 })).toThrow();
+        expect(() => sourceKnowledgePolicySchema.parse({ enabled: true, maxStoriesPerRun: 21 })).toThrow();
+        expect(() => sourceKnowledgePolicySchema.parse({ enabled: true, task: "story.unknown" })).toThrow();
+        expect(() => sourceKnowledgePolicySchema.parse({ enabled: true, extra: true })).toThrow();
+    });
+
+    it("allows optional nullable knowledgePolicy on sourceExecutionSnapshotSchema", () => {
+        const base = {
+            id: "source-1",
+            name: "RSS",
+            sourceDefinitionRef: "source.rss@1",
+            operationId: "fetch",
+            connectorId: "rss",
+            kind: "rss",
+            config: { feedUrl: "https://example.com/feed.xml" },
+            enabled: true,
+            planId: "plan-1",
+            mediaPolicy: null,
+            revisionId: "source-1:1",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            updatedAt: "2026-12-01T00:00:00.000Z",
+        };
+        expect(sourceExecutionSnapshotSchema.parse(base).knowledgePolicy).toBeUndefined();
+        expect(sourceExecutionSnapshotSchema.parse({ ...base, knowledgePolicy: null }).knowledgePolicy).toBeNull();
+        expect(sourceExecutionSnapshotSchema.parse({
+            ...base,
+            knowledgePolicy: { enabled: true },
+        }).knowledgePolicy).toEqual({
+            enabled: true,
+            task: "story.summarize",
+            maxStoriesPerRun: 3,
+            includeRevised: false,
+        });
     });
 
 });

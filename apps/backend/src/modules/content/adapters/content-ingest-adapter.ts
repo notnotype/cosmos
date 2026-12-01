@@ -278,6 +278,9 @@ export class PrismaContentIngestAdapter implements ContentIngestPort, EntryStory
             createdEntry: !input.existingEntry,
             revisedEntry: input.existingEntry,
             duplicateObservation: false,
+            storyId: input.storyId,
+            entryId: input.entryId,
+            entryRevisionId: input.revisionId,
         };
         if (input.ingestCommandId) {
             await db.observation.update({

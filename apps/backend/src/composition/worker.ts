@@ -194,6 +194,7 @@ export async function runBackendWorker(): Promise<void> {
                         retryCandidates: repository,
                         connectorState: (source) =>
                             resolveConnectorStateHandle(connectorStateStore, catalog, source, logger),
+                        knowledgeEnqueuer: core.services.postIngestKnowledge,
                         logger,
                     }),
                     ...createMediaCleanupActions({ domain: repository, logger }),

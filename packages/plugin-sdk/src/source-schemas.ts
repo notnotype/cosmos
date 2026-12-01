@@ -80,6 +80,31 @@ export const sourceMediaPolicySchema = z.object({
 }).strict();
 export type SourceMediaPolicy = z.infer<typeof sourceMediaPolicySchema>;
 
+/** Per-plan post-ingest automatic knowledge policy bounds. */
+export const knowledgePolicyLimits = {
+    defaultMaxStoriesPerRun: 3,
+    maxStoriesPerRun: 20,
+} as const;
+
+export const knowledgePolicyTaskSchema = z.enum([
+    "story.summarize",
+    "story.extract-relations",
+    "story.review-content-quality",
+]);
+export type KnowledgePolicyTask = z.infer<typeof knowledgePolicyTaskSchema>;
+
+/** Per-plan post-ingest automatic understanding policy; opt-in and non-blocking. */
+export const sourceKnowledgePolicySchema = z.object({
+    enabled: z.boolean(),
+    task: knowledgePolicyTaskSchema.default("story.summarize"),
+    maxStoriesPerRun: z.coerce.number().int()
+        .min(1)
+        .max(knowledgePolicyLimits.maxStoriesPerRun)
+        .default(knowledgePolicyLimits.defaultMaxStoriesPerRun),
+    includeRevised: z.boolean().default(false),
+}).strict();
+export type SourceKnowledgePolicy = z.infer<typeof sourceKnowledgePolicySchema>;
+
 /**
  * 采集目标的配置。媒体预算**不在**这里：它归采集计划（ADR-0023 决策 2 的字段边界），
  * 读取方是 `CollectionPlan.mediaPolicyJson`，写入口是 `PATCH /collection-plans/{id}`。
@@ -223,6 +248,7 @@ export const sourceExecutionSnapshotSchema = z.object({
      * 必须容忍缺省，不能假定它一定存在。
      */
     connection: sourceConnectionProjectionSchema.nullable().optional(),
+    knowledgePolicy: sourceKnowledgePolicySchema.nullable().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
 });

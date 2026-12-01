@@ -6,11 +6,11 @@
 
 ## 最后更新
 
-2026-08-16
+2026-12-01
 
 ## 组件定位
 
-`packages/application/src/workflow-ingest.ts` 注册并实现一个工作流 Definition `cosmos.ingest@1`，以及五个 Action：`source.fetch@1`、`media.retry.fetch@1`、`media.retry.apply@1`、`library.ingest@1`、`collection-plan.checkpoint@1`。
+`apps/backend/src/worker/workflow-ingest.ts` 注册并实现一个工作流 Definition `cosmos.ingest@1`，以及六个 Action：`source.fetch@1`、`media.retry.fetch@1`、`media.retry.apply@1`、`library.ingest@1`、`collection-plan.checkpoint@1`、`knowledge.enqueue-post-ingest@1`。
 
 该组件负责协调来源分页抓取、逐项入库和计划 checkpoint 提交。它不拥有领域模型或持久化 schema；相关 canonical 定义见[标准化内容模型](../domain/0001-normalized-content.md)、[公共合同](../contracts/0001-public-contracts.md)和[文件 Blob Store](../storage/0005-file-blob-store.md)。
 
@@ -32,12 +32,13 @@
 
 | runtime identity | manifest hash string | kind | placement | effect |
 | --- | --- | --- | --- | --- |
-| `cosmos.ingest@1` | `builtin:cosmos.ingest@1:source-snapshot-v1` | Workflow Definition | durable host runtime | — |
+| `cosmos.ingest@1` | `builtin:cosmos.ingest@1:source-snapshot-v3` | Workflow Definition | durable host runtime | — |
 | `source.fetch@1` | `builtin:source.fetch@1:source-snapshot-v1` | `connector` | `trusted_worker` | external |
 | `media.retry.fetch@1` | `builtin:media.retry.fetch@1` | `connector` | `trusted_worker` | external |
 | `media.retry.apply@1` | `builtin:media.retry.apply@1` | `library` | `host` | none |
 | `library.ingest@1` | `builtin:library.ingest@1` | `library` | `host` | none |
 | `collection-plan.checkpoint@1` | `builtin:collection-plan.checkpoint@1:cas-v1` | `control` | `host` | none |
+| `knowledge.enqueue-post-ingest@1` | `builtin:knowledge.enqueue-post-ingest@1` | `library` | `host` | none |
 
 `cosmos.ingest@1` 的 Definition 要求运行时支持：`durable`、`processRestart`、`concurrentExecution`、`multiWorker`、`leases`、`externalReceipts`、`valueReferences`，且均为 `true`。
 
@@ -53,9 +54,10 @@
 4. 按 `page.items` 的索引顺序调用 `library.ingest@1`，输入 `{sourceId, triggerKind, item}`，Activity key 为 `library.ingest:${index}`。
 5. 根据每项结果累加 `createdEntry`、`revisedEntry`、`duplicateObservation` 三个布尔结果对应的计数；item 不并行处理。
 6. 调用 `collection-plan.checkpoint@1`，输入 `{planId, cursor: page.nextCursor, expectedRevision: input.checkpointRevision, itemCount: page.items.length}`。
-7. 写入 key 为 `ingest-page` 的 `workflow.checkpoint`。
-8. 发出 `ingest.page.persisted`、版本 `v1` 的 workflow event，payload 为 `sourceId`、`triggerKind`、`itemCount`、`nextCursor`、`checkpointRevision`、`checkpointCommitted`。
-9. 返回工作流输出（含 `mediaRetryCandidateCount`、`mediaRetryAppliedCount`）。
+7. 仅当入队冻结快照 `input.source.knowledgePolicy?.enabled === true` 且本轮存在带 `storyId`/`entryId`/`entryRevisionId` 的新建（或修订）条目时，调用 `knowledge.enqueue-post-ingest@1`（Activity key 为 `knowledge.enqueue-post-ingest`）：校验 host fence 后按 `includeRevised` 与 `maxStoriesPerRun` 过滤截断、跳过历史壳与同版本同任务待审项、按确定性幂等键 `post-ingest:${ingestWorkflowRunId}:${storyId}:${task}` 入队 `cosmos.story-agent@1`（严守 ADR-0028 仅产出 `pending` 候选并发出 `story.agent_candidate_created.v1`）；未配置活跃默认模型时写 `knowledge.auto_enqueue_skipped.v1` 并返回 `skipped_no_default_model`，不阻断采集或游标提交。未启用自动理解的计划不创建该 Activity/Job。
+8. 写入 key 为 `ingest-page` 的 `workflow.checkpoint`。
+9. 发出 `ingest.page.persisted`、版本 `v1` 的 workflow event，payload 为 `sourceId`、`triggerKind`、`itemCount`、`nextCursor`、`checkpointRevision`、`checkpointCommitted`、`knowledgeEnqueuedCount`。
+10. 返回工作流输出（含 `mediaRetryCandidateCount`、`mediaRetryAppliedCount`、`knowledgeEnqueuedCount`、`knowledgeStatus`）。
 
 ## 输入
 
@@ -169,6 +171,8 @@ checkpoint 使用 `expectedRevision` CAS。revision 匹配时更新 cursor/revis
 
 `collection-plan.checkpoint@1` 同样在 host fence 与 DomainEvent idempotency 下更新计划的 checkpoint，并记录 committed 或 superseded event。工作流自身另写 `workflow.checkpoint`，再发出 type 为 `ingest.page.persisted`、version 为 `v1` 的事件。
 
+`knowledge.enqueue-post-ingest@1` 在 host fence 保护下仅入队下游 `cosmos.story-agent@1` Run（或记录 `knowledge.auto_enqueue_skipped.v1`），单篇 `WorkflowHostError` 记 warn 并跳过、不拖垮同轮其它篇目；`ingest.page.persisted` 载荷与工作流输出同步带出 `knowledgeEnqueuedCount`（工作流输出另带 `knowledgeStatus`）。
+
 ## 错误与降级
 
 - `ActionRegistry` 在 handler 前解析 Action 输入；输入 schema 失败是 `invalid_input`、不可重试。handler 内 payload 转换或 `SyntaxError`、`ZodError`、`XMLParserError` 映射为 `malformed_payload`、不可重试；handler 返回值无法通过输出 schema 也由 Registry 映射为 `malformed_payload`、不可重试。
@@ -198,8 +202,9 @@ checkpoint 使用 `expectedRevision` CAS。revision 匹配时更新 cursor/revis
 | `media.retry.apply@1` | `library` | `host` | `none` | `true` | `true` | `null` | `maxAttempts: 3`，`backoff: 1000` |
 | `library.ingest@1` | `library` | `host` | `none` | `true` | `true` | `null` | `maxAttempts: 3`，`backoff: 1000` |
 | `collection-plan.checkpoint@1` | `control` | `host` | `none` | `true` | `true` | `null` | `maxAttempts: 3`，`backoff: 1000` |
+| `knowledge.enqueue-post-ingest@1` | `library` | `host` | `none` | `true` | `false` | `null` | `maxAttempts: 2`，`backoff: 1000` |
 
-五个 Action 的 idempotency key 均由 workflow runtime/context 提供；本组件不提供绕过 fence、CAS 或 ActionRegistry 的配置开关。
+六个 Action 的 idempotency key 均由 workflow runtime/context 提供；本组件不提供绕过 fence、CAS 或 ActionRegistry 的配置开关。
 
 ## 媒体失败重试（ADR-0015）
 

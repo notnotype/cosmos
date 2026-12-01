@@ -8,6 +8,7 @@ import {
     discoveryChannelSchema,
     publisherSchema,
     sourceExecutionSnapshotSchema,
+    sourceKnowledgePolicySchema,
     temporalValueSchema,
 } from "./base.js";
 
@@ -358,6 +359,9 @@ export const libraryIngestOutputSchema = z.object({
     createdEntry: z.boolean(),
     revisedEntry: z.boolean(),
     duplicateObservation: z.boolean(),
+    storyId: z.string().trim().min(1).optional(),
+    entryId: z.string().trim().min(1).optional(),
+    entryRevisionId: z.string().trim().min(1).optional(),
 }).strict();
 export type LibraryIngestOutput = z.infer<typeof libraryIngestOutputSchema>;
 
@@ -380,3 +384,33 @@ export const sourceCheckpointOutputSchema = z.object({
     committed: z.boolean(),
 }).strict();
 export type SourceCheckpointOutput = z.infer<typeof sourceCheckpointOutputSchema>;
+
+export const postIngestKnowledgeCandidateSchema = z.object({
+    storyId: z.string().trim().min(1),
+    entryId: z.string().trim().min(1),
+    entryRevisionId: z.string().trim().min(1),
+    triggerReason: z.enum(["created", "revised"]),
+}).strict();
+export type PostIngestKnowledgeCandidate = z.infer<typeof postIngestKnowledgeCandidateSchema>;
+
+export const knowledgeEnqueuePostIngestInputSchema = z.object({
+    planId: z.string().trim().min(1),
+    sourceId: z.string().trim().min(1),
+    policy: sourceKnowledgePolicySchema,
+    candidates: postIngestKnowledgeCandidateSchema.array().max(500),
+}).strict();
+export type KnowledgeEnqueuePostIngestInput = z.infer<typeof knowledgeEnqueuePostIngestInputSchema>;
+
+export const knowledgeEnqueuePostIngestOutputSchema = z.object({
+    status: z.enum([
+        "enqueued",
+        "skipped_disabled",
+        "skipped_no_candidates",
+        "skipped_no_default_model",
+    ]),
+    enqueuedRunIds: z.string().min(1).array(),
+    enqueuedStoryIds: z.string().min(1).array(),
+    skippedStoryCount: z.number().int().nonnegative(),
+    cappedStoryCount: z.number().int().nonnegative(),
+}).strict();
+export type KnowledgeEnqueuePostIngestOutput = z.infer<typeof knowledgeEnqueuePostIngestOutputSchema>;

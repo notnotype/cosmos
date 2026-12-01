@@ -32,7 +32,7 @@ function ingestEnvelope(overrides: Partial<WorkflowEnvelope> = {}): WorkflowEnve
     return {
         runId: "run-1",
         idempotencyKey: "k1",
-        definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v2" },
+        definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3" },
         inputSnapshot: {
             source,
             cursor: null,

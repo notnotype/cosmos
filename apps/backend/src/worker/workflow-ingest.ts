@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
     ingestTriggerEvidenceSchema,
     ingestTriggerKindSchema,
+    knowledgeEnqueuePostIngestInputSchema,
+    knowledgeEnqueuePostIngestOutputSchema,
     libraryIngestInputSchema,
     libraryIngestOutputSchema,
     mediaRetryApplyInputSchema,
@@ -18,10 +20,12 @@ import {
     sourceFetchOutputSchema,
     type ActionDefinition,
     type IngestTriggerKind,
+    type KnowledgeEnqueuePostIngestOutput,
     type LibraryIngestOutput,
     type MediaRetryApplyOutput,
     type MediaRetryFetchOutput,
     type NormalizedIngestItemContract,
+    type PostIngestKnowledgeCandidate,
     type SourceCheckpointOutput,
     type SourceFetchOutput,
 } from "@cosmos/api-views";
@@ -73,11 +77,13 @@ import {
     ingestCheckpointActionReference,
     ingestMediaRetryFetchActionReference,
     ingestMediaRetryApplyActionReference,
+    ingestKnowledgeEnqueueActionReference,
     ingestFetchActionManifestHash,
     ingestPersistActionManifestHash,
     ingestCheckpointActionManifestHash,
     ingestMediaRetryFetchActionManifestHash,
     ingestMediaRetryApplyActionManifestHash,
+    ingestKnowledgeEnqueueActionManifestHash,
     ingestWorkflowInputSchema,
     type IngestWorkflowDefinition,
     type IngestWorkflowInput,
@@ -149,6 +155,7 @@ export function createIngestWorkflowDefinition(): IngestWorkflowDefinition {
             let createdEntryCount = 0;
             let revisedEntryCount = 0;
             let duplicateObservationCount = 0;
+            const knowledgeCandidates: PostIngestKnowledgeCandidate[] = [];
             for (const [index, item] of page.items.entries()) {
                 const result = await workflow.callAction<LibraryIngestOutput>(
                     ingestPersistActionReference,
@@ -162,6 +169,19 @@ export function createIngestWorkflowDefinition(): IngestWorkflowDefinition {
                 if (result.createdEntry) createdEntryCount += 1;
                 if (result.revisedEntry) revisedEntryCount += 1;
                 if (result.duplicateObservation) duplicateObservationCount += 1;
+                if (
+                    (result.createdEntry || result.revisedEntry)
+                    && result.storyId
+                    && result.entryId
+                    && result.entryRevisionId
+                ) {
+                    knowledgeCandidates.push({
+                        storyId: result.storyId,
+                        entryId: result.entryId,
+                        entryRevisionId: result.entryRevisionId,
+                        triggerReason: result.createdEntry ? "created" : "revised",
+                    });
+                }
             }
             const checkpoint = await workflow.callAction<SourceCheckpointOutput>(
                 ingestCheckpointActionReference,
@@ -173,6 +193,19 @@ export function createIngestWorkflowDefinition(): IngestWorkflowDefinition {
                 }),
                 { key: "collection-plan.checkpoint" },
             );
+            let knowledgeOutcome: KnowledgeEnqueuePostIngestOutput | null = null;
+            if (input.source.knowledgePolicy?.enabled === true && knowledgeCandidates.length > 0) {
+                knowledgeOutcome = await workflow.callAction<KnowledgeEnqueuePostIngestOutput>(
+                    ingestKnowledgeEnqueueActionReference,
+                    asJson({
+                        planId: input.source.planId,
+                        sourceId: input.source.id,
+                        policy: input.source.knowledgePolicy,
+                        candidates: knowledgeCandidates,
+                    }),
+                    { key: "knowledge.enqueue-post-ingest" },
+                );
+            }
             await workflow.checkpoint(asJson({
                 sourceId: input.source.id,
                 nextCursor: checkpoint.cursor,
@@ -190,6 +223,7 @@ export function createIngestWorkflowDefinition(): IngestWorkflowDefinition {
                     nextCursor: checkpoint.cursor,
                     checkpointRevision: checkpoint.revision,
                     checkpointCommitted: checkpoint.committed,
+                    knowledgeEnqueuedCount: knowledgeOutcome?.enqueuedRunIds.length ?? 0,
                 }),
             }, { key: "ingest.page.persisted" });
             return asJson({
@@ -202,6 +236,8 @@ export function createIngestWorkflowDefinition(): IngestWorkflowDefinition {
                 nextCursor: checkpoint.cursor,
                 checkpointRevision: checkpoint.revision,
                 checkpointCommitted: checkpoint.committed,
+                knowledgeEnqueuedCount: knowledgeOutcome?.enqueuedRunIds.length ?? 0,
+                knowledgeStatus: knowledgeOutcome?.status ?? "skipped_disabled",
             });
         },
     };
@@ -301,6 +337,25 @@ export function createIngestActions(options: IngestActionOptions): readonly Regi
             timeoutMs: null,
             retryPolicy: {
                 maxAttempts: 3,
+                backoffMs: 1_000,
+            },
+        },
+    };
+    const knowledgeEnqueuePostIngest: ActionDefinition = {
+        ref: ingestKnowledgeEnqueueActionReference,
+        manifestHash: ingestKnowledgeEnqueueActionManifestHash,
+        kind: "library",
+        description: "Enqueue post-ingest story understanding runs according to the frozen plan policy.",
+        capabilities: ["workflow:execute"],
+        executionPlacement: "host",
+        inputSchema: knowledgeEnqueuePostIngestInputSchema,
+        outputSchema: knowledgeEnqueuePostIngestOutputSchema,
+        execution: {
+            idempotent: true,
+            supportsCancellation: false,
+            timeoutMs: null,
+            retryPolicy: {
+                maxAttempts: 2,
                 backoffMs: 1_000,
             },
         },
@@ -494,6 +549,28 @@ export function createIngestActions(options: IngestActionOptions): readonly Regi
                     }
                 }
                 return mediaRetryApplyOutputSchema.parse({ appliedCount, skippedCount });
+            },
+        },
+        {
+            definition: knowledgeEnqueuePostIngest,
+            handler: async (input: unknown, context: ActionExecutionContext) => {
+                const parsed = knowledgeEnqueuePostIngestInputSchema.parse(input);
+                const hostContext = requireHostContext(context);
+                if (!options.knowledgeEnqueuer) {
+                    return knowledgeEnqueuePostIngestOutputSchema.parse({
+                        status: "skipped_disabled",
+                        enqueuedRunIds: [],
+                        enqueuedStoryIds: [],
+                        skippedStoryCount: 0,
+                        cappedStoryCount: 0,
+                    });
+                }
+                const outcome = await options.knowledgeEnqueuer.enqueueForIngestRun({
+                    ...parsed,
+                    ingestWorkflowRunId: hostContext.fence.workflowRunId,
+                    fence: hostContext.fence,
+                });
+                return knowledgeEnqueuePostIngestOutputSchema.parse(outcome);
             },
         },
     ];

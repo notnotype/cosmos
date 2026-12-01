@@ -32,6 +32,9 @@ vi.mock("../../src/composition/core.js", () => ({
             systemConfigRepo: {},
             storyAgentCandidateRepo: {},
         },
+        services: {
+            postIngestKnowledge: { enqueueForIngestRun: vi.fn() },
+        },
         initialize: vi.fn(async () => undefined),
         close: vi.fn(async () => undefined),
     }),
@@ -101,6 +104,7 @@ it("registers deep read and fenced publication alongside the existing Story Agen
     });
     expect(actions.resolve("story.agent-candidate.save@1")).toBeDefined();
     expect(actions.resolve("agent.invoke@2")).toBeDefined();
+    expect(actions.resolve("knowledge.enqueue-post-ingest@1")).toBeDefined();
     expect(createStoryDeepReadWorkflowDefinition().requiredActionRefs.every((ref) => actions.resolve(ref))).toBe(true);
     expect(state.publish).not.toHaveBeenCalled();
     vi.resetModules();

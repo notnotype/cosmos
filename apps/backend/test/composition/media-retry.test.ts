@@ -470,7 +470,7 @@ async function seedFixture(prisma: PrismaClient): Promise<MediaRetryFence> {
             resumeRequired: false,
             definitionKey: "cosmos.ingest",
             definitionVersion: "1",
-            manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v2",
+            manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3",
             idempotencyKey: "media-retry-command",
             inputSnapshotJson: "{}",
             productRunJson: "{}",

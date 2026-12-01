@@ -4,6 +4,7 @@ import type { StoryAgentCandidate } from "@cosmos/api-views";
 import { createFixtureSource, withRepository } from "../../fixtures/storage-index.fixtures.js";
 import { PrismaStoryAgentCandidateRepository } from "../../../src/modules/story/adapters/story-agent-candidates-adapter.js";
 import { StoryAgentCandidates } from "../../../src/modules/story/application/story-agent-candidates.js";
+import type { HostActionExecutionFence } from "../../../src/modules/workflow/index.js";
 it("saves without formal writes, accepts atomically, rejects repeats and stale inputs", async () => {
     await withRepository("story-agent-candidates", async (_repository, prisma) => {
         await prisma.story.create({ data: { id: "story", kind: "document" } });
@@ -28,7 +29,7 @@ it("saves without formal writes, accepts atomically, rejects repeats and stale i
         await port.save(stale);
         await port.save(rejected);
         expect(await prisma.storyRevision.count()).toBe(1);
-        expect(await prisma.domainEvent.count()).toBe(0);
+        expect(await prisma.domainEvent.count()).toBe(4);
         expect(await port.decide({ candidateId: rejected.id, decision: "reject", actorId: "human" }))
             .toMatchObject({ status: "rejected" });
         expect(await prisma.storyRevision.count()).toBe(1);
@@ -43,7 +44,7 @@ it("saves without formal writes, accepts atomically, rejects repeats and stale i
         await expect(port.decide({ candidateId: stale.id, decision: "accept", actorId: "human" }))
             .rejects.toThrow("input changed");
         expect(await prisma.storyAgentCandidate.findUniqueOrThrow({ where: { id: stale.id } })).toMatchObject({ status: "pending" });
-        expect(await prisma.domainEvent.count()).toBe(3);
+        expect(await prisma.domainEvent.count()).toBe(7);
         await expect(port.save({ ...candidate(), storyRevisionId: "missing" })).rejects.toThrow("revision mismatch");
     });
 });
@@ -163,5 +164,148 @@ it("lists global candidates with status filter, storyTitle projection, sourceSta
 
         await expect(service.listGlobal({ limit: 0 }, summaryAuthority)).rejects.toThrow("Invalid Story candidate limit");
         await expect(service.listGlobal({ limit: 101 }, summaryAuthority)).rejects.toThrow("Invalid Story candidate limit");
+    });
+});
+
+it("emits story.agent_candidate_created.v1 once on saveGenerated and does not duplicate on idempotent replay", async () => {
+    await withRepository("story-agent-candidates-sse", async (_repository, prisma) => {
+        await prisma.story.create({ data: { id: "story-sse", kind: "document" } });
+        await prisma.storyRevision.create({ data: { id: "rev-sse", storyId: "story-sse", title: "Original" } });
+        await prisma.story.update({ where: { id: "story-sse" }, data: { currentRevisionId: "rev-sse" } });
+
+        const now = new Date();
+        const expiry = new Date(now.getTime() + 600_000);
+        const runId = "run-sse-1";
+        await prisma.workflowRun.create({
+            data: {
+                id: runId,
+                stateJson: "{}",
+                kernelRevision: 2,
+                status: "running",
+                definitionKey: "cosmos.story-agent",
+                definitionVersion: "1",
+                manifestHash: "builtin:cosmos.story-agent@1:model-v3",
+                runLeaseOwner: "host",
+                runLeaseToken: "run-token",
+                runLeaseExpiresAt: expiry,
+                createdAt: now,
+                updatedAt: now,
+            },
+        });
+        const activity = {
+            key: "story.agent.save",
+            path: "root",
+            seq: 2,
+            kind: "action" as const,
+            fingerprint: "sha256:save",
+        };
+        const job = await prisma.job.create({
+            data: {
+                workflowRunId: runId,
+                workflowKernelRevision: 2,
+                kind: "workflow-activity",
+                status: "leased",
+                attempts: 1,
+                leaseOwner: "host",
+                leaseToken: "job-token",
+                leaseExpiresAt: expiry,
+                idempotencyKey: `${runId}:story.agent.save`,
+                payloadJson: JSON.stringify({ activity }),
+            },
+        });
+        const fence: HostActionExecutionFence = {
+            workflowRunId: runId,
+            kernelRevision: 2,
+            activity,
+            jobId: job.id,
+            attempt: 1,
+            jobLeaseToken: "job-token",
+            runLeaseToken: "run-token",
+        };
+
+        const port = new PrismaStoryAgentCandidateRepository(prisma);
+        const candidate: StoryAgentCandidate = {
+            id: `story-candidate-${runId}`,
+            storyId: "story-sse",
+            storyRevisionId: "rev-sse",
+            producer: "agent",
+            producerVersion: "story-agent@1",
+            provider: "fake",
+            model: "fixture",
+            inputSources: [],
+            confidence: null,
+            createdAt: "2026-10-08T12:00:00.000Z",
+            proposal: { task: "story.summarize", title: "Suggested", summary: "Summary", keyFacts: [] },
+        };
+
+        await port.saveGenerated(candidate, fence);
+        await port.saveGenerated(candidate, fence);
+
+        const events = await prisma.domainEvent.findMany({
+            where: { workflowRunId: runId, type: "story.agent_candidate_created.v1" },
+        });
+        expect(events).toHaveLength(1);
+        expect(events[0]).toMatchObject({
+            type: "story.agent_candidate_created.v1",
+            aggregateType: "Story",
+            aggregateId: "story-sse",
+            workflowRunId: runId,
+            idempotencyKey: `story-agent-candidate-created:${candidate.id}`,
+        });
+        expect(JSON.parse(events[0]!.payloadJson)).toEqual({
+            candidateId: candidate.id,
+            storyId: "story-sse",
+            storyRevisionId: "rev-sse",
+            task: "story.summarize",
+        });
+    });
+});
+
+it("hasPendingForRevision matches exact story, revision, task, and pending status", async () => {
+    await withRepository("story-agent-candidates-pending", async (_repository, prisma) => {
+        await prisma.story.create({ data: { id: "story-1", kind: "document" } });
+        await prisma.storyRevision.create({ data: { id: "rev-1", storyId: "story-1", revision: 1, title: "One" } });
+        await prisma.storyRevision.create({ data: { id: "rev-2", storyId: "story-1", revision: 2, title: "Two" } });
+        await prisma.story.update({ where: { id: "story-1" }, data: { currentRevisionId: "rev-1" } });
+        await prisma.story.create({ data: { id: "story-2", kind: "document" } });
+        await prisma.storyRevision.create({ data: { id: "rev-other", storyId: "story-2", revision: 1, title: "Other" } });
+        await prisma.story.update({ where: { id: "story-2" }, data: { currentRevisionId: "rev-other" } });
+
+        const port = new PrismaStoryAgentCandidateRepository(prisma);
+        const base = {
+            storyId: "story-1",
+            storyRevisionId: "rev-1",
+            producer: "agent" as const,
+            producerVersion: "story-agent@1",
+            provider: "fake",
+            model: "fixture",
+            inputSources: [],
+            confidence: null,
+            createdAt: "2026-10-08T12:00:00.000Z",
+        };
+
+        await port.save({
+            ...base,
+            id: "cand-pending-summary",
+            proposal: { task: "story.summarize", title: "T", summary: "S", keyFacts: [] },
+        });
+        await port.save({
+            ...base,
+            id: "cand-accepted-rel",
+            proposal: { task: "story.extract-relations", relations: [] },
+        });
+        await port.save({
+            ...base,
+            id: "cand-rejected-quality",
+            proposal: { task: "story.review-content-quality", findings: [] },
+        });
+        await port.decide({ candidateId: "cand-accepted-rel", decision: "accept", actorId: "human" });
+        await port.decide({ candidateId: "cand-rejected-quality", decision: "reject", actorId: "human" });
+
+        expect(await port.hasPendingForRevision("story-1", "rev-1", "story.summarize")).toBe(true);
+        expect(await port.hasPendingForRevision("story-1", "rev-1", "story.extract-relations")).toBe(false);
+        expect(await port.hasPendingForRevision("story-1", "rev-1", "story.review-content-quality")).toBe(false);
+        expect(await port.hasPendingForRevision("story-1", "rev-2", "story.summarize")).toBe(false);
+        expect(await port.hasPendingForRevision("story-2", "rev-1", "story.summarize")).toBe(false);
     });
 });

@@ -29,7 +29,7 @@ tokens_est: 4943
 | `GET /connection-probes/:jobId` | path `jobId` | HTTP 200 返回 `ConnectionProbeJobSnapshot`；不存在或不是 `connection-probe` 的作业 404（不泄露其它种类的作业）。 |
 | `GET /collection-plans` | 无 | HTTP 200 返回 `CollectionPlanSnapshot[]`（按 createdAt 升序；墓碑来源的计划不出现）。 |
 | `GET /collection-plans/:planId` | path `planId` | HTTP 200 返回 `CollectionPlanSnapshot`；不存在或来源已删除 404。 |
-| `PATCH /collection-plans/:planId` | body `UpdateCollectionPlanCommand`：必填 `baseRevisionId`，可选 `name`/`connectionId`/`scheduleIntervalMs`/`mediaPolicy`/`enabled` | HTTP 200 返回更新后投影；不存在 404；revision 过期 409；`enabled: true` 前先按 canonical schema 校验已保存的目标配置，不合法 400。`scheduleIntervalMs` 只增/改/删 schedule 触发器，不触碰 webhook 入口（ADR-0025）。 |
+| `PATCH /collection-plans/:planId` | body `UpdateCollectionPlanCommand`：必填 `baseRevisionId`，可选 `name`/`connectionId`/`scheduleIntervalMs`/`mediaPolicy`/`knowledgePolicy`/`enabled` | HTTP 200 返回更新后投影；不存在 404；revision 过期 409；`enabled: true` 前先按 canonical schema 校验已保存的目标配置，不合法 400。`scheduleIntervalMs` 只增/改/删 schedule 触发器，不触碰 webhook 入口（ADR-0025）。 |
 | `POST /collection-plans/:planId/webhook-entry` | path `planId` | HTTP 201 返回 `{ planId, entryPath, credential }`（ADR-0024）：入口标识与凭证一起生成或轮换，**明文凭证只在这个响应里出现一次**，旧凭证立即失效；不存在 404。不要求计划已启用——计划停用时由 inbound 端点拒绝请求。 |
 | `DELETE /collection-plans/:planId/webhook-entry` | path `planId` | HTTP 200 返回撤销后的 `CollectionPlanSnapshot`（`webhook` 回到 `null`）：删除入口标识与凭证字节，幂等；不存在 404。 |
 
@@ -55,7 +55,7 @@ Connection 的 `secretRef` 只以不透明字符串回显；凭证本体只在 S
 Catalog page 当前固定 `nextCursor: null`，`snapshotAt` 是响应生成时的 ISO 时间。Builtin
 catalog 包含 `rss`、`fixture-rss`、`bilibili`、`aihot` Source definitions，Workflow
 `cosmos.ingest@1` 与 `cosmos.media-cleanup@1`，以及 `source.fetch@1`、`media.retry.fetch@1`、
-`media.retry.apply@1`、`library.ingest@1`、`source.checkpoint@1`、`media.cleanup@1`
+`media.retry.apply@1`、`library.ingest@1`、`collection-plan.checkpoint@1`、`knowledge.enqueue-post-ingest@1`、`media.cleanup@1`
 Action manifests；这些是当前实现锚点，不是允许客户端执行的命令列表。
 
 

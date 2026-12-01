@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { sourceMediaPolicySchema, sourceRevisionIdSchema, triggerIntervalSchema } from "./base.js";
+import {
+    sourceKnowledgePolicySchema,
+    sourceMediaPolicySchema,
+    sourceRevisionIdSchema,
+    triggerIntervalSchema,
+} from "./base.js";
 
 /**
  * 采集计划（ADR-0023）：用户可见的独立采集计划，v1 与采集目标一对一。
@@ -28,6 +33,7 @@ export const collectionPlanSnapshotSchema = z.object({
      * 现状，触发器的 id 只在仓储内部使用。
      */
     mediaPolicy: sourceMediaPolicySchema.nullable(),
+    knowledgePolicy: sourceKnowledgePolicySchema.nullable().optional(),
     overlapPolicy: collectionPlanOverlapPolicySchema,
     enabled: z.boolean(),
     revisionId: sourceRevisionIdSchema,
@@ -57,6 +63,7 @@ export const createCollectionPlanCommandSchema = z.object({
     sourceId: z.string().trim().min(1).max(100),
     connectionId: z.string().trim().min(1).max(100).nullable().optional(),
     mediaPolicy: sourceMediaPolicySchema.nullish(),
+    knowledgePolicy: sourceKnowledgePolicySchema.nullish(),
 }).strict();
 export type CreateCollectionPlanCommand = z.infer<typeof createCollectionPlanCommandSchema>;
 
@@ -72,6 +79,7 @@ export const updateCollectionPlanCommandSchema = z.object({
     /** null 移除调度绑定（计划只手动触发）。 */
     scheduleIntervalMs: triggerIntervalSchema.nullable().optional(),
     mediaPolicy: sourceMediaPolicySchema.nullish(),
+    knowledgePolicy: sourceKnowledgePolicySchema.nullish(),
     enabled: z.boolean().optional(),
 }).strict();
 export type UpdateCollectionPlanCommand = z.infer<typeof updateCollectionPlanCommandSchema>;

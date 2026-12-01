@@ -99,7 +99,9 @@ async function createBilibiliPlan(
     await page.locator("#source-config-limit").fill(input.limit);
     await page.locator("#source-connection").selectOption({ label: `${input.connectionName}（bilibili）` });
     await page.getByRole("button", { name: "保存计划" }).click();
-    await expect(page.getByText("采集计划已保存，当前为停用状态")).toBeVisible();
+    await expect(page.locator('[data-slot="dialog-content"]')).toBeHidden();
+    await expect(planSectionOf(page).locator("li").filter({ hasText: input.name })).toBeVisible();
+    await expect(page.getByText("采集计划已保存，当前为停用状态").first()).toBeVisible();
 }
 
 /**

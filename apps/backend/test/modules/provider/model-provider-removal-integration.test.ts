@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { openSync, closeSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, writeFile, copyFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, symlink, writeFile, copyFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,6 +71,11 @@ it("verifies that a referenced model blocks both provider and model removal", as
     }
     // 隔离根保留应用端口桩；公共模型命令直接使用合同类型，避免价格字段漂移。
     await writeFile(join(root, "types.ts"), TYPES);
+    // Link workspace packages into the isolated root so NodeNext resolution does not depend on root node_modules hoisting.
+    const linkType = process.platform === "win32" ? "junction" : "dir";
+    await mkdir(join(root, "node_modules/@cosmos"), { recursive: true });
+    await symlink(join(repositoryRoot, "packages/api-views"), join(root, "node_modules/@cosmos/api-views"), linkType);
+    await symlink(join(repositoryRoot, "packages/plugin-sdk"), join(root, "node_modules/@cosmos/plugin-sdk"), linkType);
     await writeFile(join(root, "manifest.json"), JSON.stringify(manifest, null, 2));
     await writeFile(join(root, "package.json"), '{"type":"module"}');
     await writeFile(join(root, "verify.mts"), harness);

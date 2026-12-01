@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { closeSync, openSync, readFileSync } from "node:fs";
-import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -116,6 +116,11 @@ describe("isolated ConfiguredModel Prisma repository", () => {
         const adapterCode = (await readFile(adapterSource, "utf8")).replace('from "../application/configured-models.js"', 'from "./configured-models.js"');
         await writeFile(join(root, "configured-model-repository.ts"), adapterCode);
         await writeFile(join(root, "configured-models.ts"), await readFile(join(repositoryRoot, "apps/backend/src/modules/provider/application/configured-models.ts"), "utf8"));
+        // Link workspace packages into the isolated root so NodeNext resolution does not depend on root node_modules hoisting.
+        const linkType = process.platform === "win32" ? "junction" : "dir";
+        await mkdir(join(root, "node_modules/@cosmos"), { recursive: true });
+        await symlink(join(repositoryRoot, "packages/api-views"), join(root, "node_modules/@cosmos/api-views"), linkType);
+        await symlink(join(repositoryRoot, "packages/plugin-sdk"), join(root, "node_modules/@cosmos/plugin-sdk"), linkType);
         const cli = resolvePrismaCliPath();
         run(root, "generate", [cli, "generate", "--schema", schema], env);
         run(root, "migrate", [cli, "migrate", "deploy", "--schema", schema], env);

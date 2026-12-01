@@ -36,13 +36,13 @@ export class StoryAgentWorkflowControl {
         }
         const modelId = request.modelId ?? await this.options.systemConfig.getDefaultModelId();
         const selection = modelId === null ? null : await this.options.systemConfig.getModelSelection(modelId);
-        if (!selection || selection.providerState !== "active") {
+        if (!modelId || !selection || selection.providerState !== "active") {
             throw new WorkflowHostConflictError("请先在设置页选择一个可用的默认模型。");
         }
         const timeoutSeconds = await this.options.systemConfig.getStoryAgentTimeoutSeconds();
         const prepared = await prepareStoryAgentRequest(this.options.stories, this.options.content,
             { storyId: input.storyId, task: request.task, sources: request.sources }, {
-                modelId: request.modelId,
+                modelId,
                 authority: { allowedProfiles: request.sources?.length ? ["summary-only", "structured-content"] : ["summary-only"] },
                 budget: { maxDurationMs: timeoutSeconds * 1000, maxToolCalls: 0, maxOutputTokens: 2048 },
             });

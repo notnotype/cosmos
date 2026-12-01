@@ -1,13 +1,37 @@
-import { copyFile, mkdir, readdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import type { BackupSnapshot, StorageStats } from "@cosmos/api-views";
 import type { PrismaClient } from "@prisma/client";
-import type { StorageRoots } from "../../../shared/storage/index.js";
+import { configureSqlitePragmas, resolveContainedPath, type StorageRoots } from "../../../shared/storage/index.js";
 import type { StorageStatsReaderPort } from "../ports/system-readers.port.js";
 
 async function fileSize(path: string): Promise<number> {
     const info = await stat(path).catch(() => null);
     return info?.isFile() ? info.size : 0;
+}
+
+function isTransientFileLockError(error: unknown): boolean {
+    if (!error || typeof error !== "object" || !("code" in error)) {
+        return false;
+    }
+    return error.code === "EBUSY" || error.code === "EPERM";
+}
+
+async function retryOnTransientFileLock(operation: () => Promise<void>): Promise<void> {
+    const maxAttempts = 5;
+    const delayMs = 50;
+    for (let attempt = 1; ; attempt += 1) {
+        try {
+            await operation();
+            return;
+        } catch (error) {
+            if (!isTransientFileLockError(error) || attempt >= maxAttempts) {
+                throw error;
+            }
+            await delay(delayMs);
+        }
+    }
 }
 
 async function directorySize(dir: string): Promise<{ bytes: number; fileCount: number }> {
@@ -44,8 +68,10 @@ export class PrismaSystemBackupAdapter {
     ) {}
 
     async getStorageStats(): Promise<StorageStats> {
-        const [databaseBytes, blob, artifact, cache, log, secret, cleanableBytes] = await Promise.all([
+        const [mainDbBytes, walBytes, shmBytes, blob, artifact, cache, log, secret, cleanableBytes] = await Promise.all([
             fileSize(this.roots.databasePath),
+            fileSize(`${this.roots.databasePath}-wal`),
+            fileSize(`${this.roots.databasePath}-shm`),
             directorySize(this.roots.blobRoot),
             directorySize(this.roots.artifactRoot),
             directorySize(this.roots.cacheRoot),
@@ -53,6 +79,7 @@ export class PrismaSystemBackupAdapter {
             directorySize(this.roots.secretRoot),
             this.statsReader.getCleanableAssetBytes(),
         ]);
+        const databaseBytes = mainDbBytes + walBytes + shmBytes;
 
         return {
             databaseBytes,
@@ -113,7 +140,12 @@ export class PrismaSystemBackupAdapter {
 
     async restoreBackup(backupId: string): Promise<void> {
         const dir = join(this.roots.dataRoot, "backups");
-        const source = join(dir, backupId);
+        let source: string;
+        try {
+            source = resolveContainedPath(dir, backupId);
+        } catch {
+            throw new Error(`Backup not found: ${backupId}`);
+        }
         const sourceInfo = await stat(source).catch(() => null);
         if (!sourceInfo || !sourceInfo.isFile()) {
             throw new Error(`Backup not found: ${backupId}`);
@@ -121,6 +153,18 @@ export class PrismaSystemBackupAdapter {
         const now = new Date();
         const preRestore = join(dir, `pre-restore-${now.toISOString().replaceAll(":", "-").replaceAll(".", "-")}.sqlite`);
         await this.prisma.$executeRawUnsafe(`VACUUM INTO '${preRestore.replaceAll("\\", "/")}'`);
-        await copyFile(source, this.roots.databasePath);
+        // Disconnect and purge -wal/-shm before overwriting the main DB so stale WAL frames never replay onto the restored file.
+        await this.prisma.$queryRawUnsafe("PRAGMA wal_checkpoint(TRUNCATE)").catch(() => undefined);
+        await this.prisma.$disconnect();
+        try {
+            await retryOnTransientFileLock(async () => {
+                await rm(`${this.roots.databasePath}-wal`, { force: true });
+                await rm(`${this.roots.databasePath}-shm`, { force: true });
+                await copyFile(source, this.roots.databasePath);
+            });
+        } finally {
+            await this.prisma.$connect();
+            await configureSqlitePragmas(this.prisma);
+        }
     }
 }

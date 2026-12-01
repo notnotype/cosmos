@@ -128,6 +128,7 @@ export class ActivityCompletionOperations {
                     leaseToken: null,
                     leaseExpiresAt: null,
                     nextAttemptAt,
+                    ...(input.result.status === "retry_wait" ? { dispatchAuthorizedAt: null } : {}),
                 },
             });
             if (updated.count !== 1) return rejectedActivityResult(job.status);

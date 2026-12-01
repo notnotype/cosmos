@@ -111,9 +111,9 @@ function firstValue(rows: ReadonlyArray<Record<string, unknown>>): unknown {
 }
 
 /**
- * 每次运行记录一次环境事实。台账原本的假设是「WAL 与 busy_timeout 尚未显式配置」，
- * 实测是 `journal_mode=delete` 且 `busy_timeout=5000`（Prisma 引擎默认），所以这行输出
- * 必须留在证据里，而不是靠回忆。
+ * 每次运行记录一次环境事实。`BackendStorageRuntime.initialize()` 已显式配置
+ * `journal_mode=wal` 与 `busy_timeout=5000`，本函数记录配置后的实际 PRAGMA 观测值，
+ * 将真实运行时参数留在诊断证据里。
  */
 export async function recordSqlitePragmaFacts(client: PrismaClient): Promise<void> {
     if (!sqliteDiagnosticsEnabled()) {

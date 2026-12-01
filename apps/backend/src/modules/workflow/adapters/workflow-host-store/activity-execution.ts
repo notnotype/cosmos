@@ -11,8 +11,9 @@ import { hasCurrentRunLease } from "./internals-events-lease.js";
  * 执行协作类：把 Kernel 发起的 Activity 落成待执行 Job，并消费一次派发授权。
  *
  * startAction 只创建 pending receipt；consumeActivityDispatch 由当前 Job lease 持有者把
- * Job 升格为「允许外呼」。授权列（dispatchAuthorizedAt）一经写入不可回退，认领侧据此
- * 拒绝自动重放，所以这个写入点必须只有这里一个。
+ * Job 升格为「允许外呼」。dispatchAuthorizedAt 在崩溃、租约过期、释放或终态下永不回退，
+ * 仅当当前合法租约持有者通过 completeActivity 显式将 Job 转入 retry_wait 时才会清零，
+ * 以允许下一次 Attempt 重新申请派发授权。
  */
 export class ActivityExecutionOperations {
     constructor(

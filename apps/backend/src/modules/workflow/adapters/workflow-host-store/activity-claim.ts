@@ -81,12 +81,9 @@ export class ActivityClaimOperations {
                     // leave an orphan queued Job for Run recovery instead of executing it.
                     continue;
                 }
-                if (candidate.dispatchAuthorizedAt !== null || candidate.attempts >= candidate.maxAttempts) {
-                    const outcomeUnknown = candidate.dispatchAuthorizedAt !== null;
-                    const errorCode = outcomeUnknown ? "outcome_unknown" : "max_attempts";
-                    const error = outcomeUnknown
-                        ? "Activity dispatch outcome is unknown; automatic replay is blocked."
-                        : "Activity Job exceeded its maximum attempts.";
+                if (candidate.attempts >= candidate.maxAttempts) {
+                    const errorCode = "max_attempts";
+                    const error = "Activity Job exceeded its maximum attempts.";
                     const completion: DeferredActivityCompletionInput = {
                         activityKey: payload.activity.key,
                         receipt: candidate.id,

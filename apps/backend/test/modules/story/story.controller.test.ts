@@ -168,6 +168,39 @@ describe("StoryController Story Agent generation & candidates", () => {
         expect(createWorkflowEnvelope).not.toHaveBeenCalled();
     });
 
+    it("pins the resolved default model into the frozen snapshot while preserving same-key replay after default model changes", async () => {
+        let saved: WorkflowEnvelope | null = null;
+        const createWorkflowEnvelope = vi.fn(async (input: CreateWorkflowEnvelopeInput) => {
+            saved = workflowEnvelope(input);
+            return saved;
+        });
+        const getDefaultModelId = vi.fn(async () => "model-1");
+        const getModelSelection = vi.fn(async (modelId: string) => modelId === "model-1" ? { model: configuredModel, providerState: "active" } : null);
+        const control = new StoryAgentWorkflowControl({
+            store: {
+                findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => saved),
+                createWorkflowEnvelope,
+                loadWorkflowEnvelope: async () => null,
+            },
+            stories: { readStory: vi.fn(async () => ({ storyId: "story-1", storyRevisionId: "revision-1", title: "Story", summary: "", entryRevisionIds: [] })) },
+            content: new ContentQuery({ readContentSource: async () => null }),
+            systemConfig: { getDefaultModelId, getModelSelection, getStoryAgentTimeoutSeconds: async () => 300 },
+        });
+        const ctrl = makeController({}, { control });
+
+        const queued = await ctrl.proposeStoryAgentCandidate("story-1", { task: "story.summarize" } as never, "default-pin-key");
+        expect(saved).not.toBeNull();
+        const snapshot = saved!.inputSnapshot as { request: Record<string, unknown>; prepared: { input: { modelId?: string } } };
+        expect(snapshot.request.modelId).toBeUndefined();
+        expect(snapshot.prepared.input.modelId).toBe("model-1");
+        expect(createWorkflowEnvelope).toHaveBeenCalledTimes(1);
+
+        getDefaultModelId.mockResolvedValue("model-2");
+        getModelSelection.mockResolvedValue(null);
+        await expect(ctrl.proposeStoryAgentCandidate("story-1", { task: "story.summarize" } as never, "default-pin-key")).resolves.toEqual(queued);
+        expect(createWorkflowEnvelope).toHaveBeenCalledTimes(1);
+    });
+
     it("enqueues with explicit model, replays idempotently, rejects unknown fields and manages candidates", async () => {
         let saved: WorkflowEnvelope | null = null;
         const getModelSelection = vi.fn(async (modelId: string) => modelId === "explicit-model" ? { model: configuredModel, providerState: "active" } : null);

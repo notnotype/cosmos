@@ -9,7 +9,10 @@ export {
 export { resolvePrismaCliPath } from "./prisma-cli.js";
 export {
     BackendStorageRuntime,
+    configureSqlitePragmas,
+    DEFAULT_SQLITE_BUSY_TIMEOUT_MS,
     type BackendStorageRuntimeOptions,
+    type SqlitePragmaResult,
 } from "./storage-runtime.js";
 export {
     createPrismaClient,

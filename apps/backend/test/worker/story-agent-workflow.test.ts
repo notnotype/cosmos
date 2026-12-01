@@ -183,11 +183,11 @@ it("fails closed after enqueue on revoked model, provider failure, invalid propo
             }
             const result = await control.read("story", queued.runId);
             expect(result).toMatchObject({ status: mode === "cancel" ? "cancelled" : "failed", candidateId: null,
-                errorCode: mode === "timeout" ? "timeout" : mode === "invalid" ? "malformed_payload" : mode === "cancel" ? null : mode === "revoked" ? "authentication_required" : "generation_failed" });
+                errorCode: mode === "timeout" ? "timeout" : mode === "invalid" ? "malformed_payload" : mode === "cancel" ? null : mode === "revoked" ? "authentication_required" : "dependency_unavailable" });
             expect(result).not.toHaveProperty("cost");
             expect(await host.backend.loadRun(queued.runId)).toMatchObject({ status: result.status });
             expect(JSON.stringify(result)).not.toContain("SYNTHETIC-PRIVATE-ERROR");
-            expect(complete).toHaveBeenCalledTimes(mode === "revoked" ? 0 : 1);
+            expect(complete).toHaveBeenCalledTimes(mode === "revoked" ? 0 : mode === "provider" ? 2 : 1);
             if (mode === "timeout") {
                 const failedJobs = await repository.prisma.job.findMany({ where: { workflowRunId: queued.runId, status: "failed_terminal" } });
                 expect(failedJobs).toHaveLength(1);
@@ -197,8 +197,133 @@ it("fails closed after enqueue on revoked model, provider failure, invalid propo
             if (mode === "save-unknown") {
                 const orphan = await candidates.get(`story-candidate-${queued.runId}`);
                 expect(orphan).toHaveProperty("cost");
+                const failedJobs = await repository.prisma.job.findMany({ where: { workflowRunId: queued.runId, status: "failed_terminal" } });
+                expect(failedJobs).toHaveLength(1);
+                expect(failedJobs[0]).toMatchObject({ errorCode: "dependency_unavailable", attempts: 2 });
             }
             expect(await repository.prisma.storyRevision.count()).toBe(1);
         }
+    });
+});
+
+it("pins omitted default model across enqueue-to-retry and succeeds on second attempt after transient rate limit", async () => {
+    await withRepository("story-agent-default-pin-retry", async (repository) => {
+        const journalRows = await repository.prisma.$queryRawUnsafe<Array<{ journal_mode: string }>>("PRAGMA journal_mode");
+        expect(journalRows[0]?.journal_mode?.toLowerCase()).toBe("wal");
+        await repository.prisma.story.create({ data: { id: "story", kind: "document" } });
+        await repository.prisma.storyRevision.create({ data: { id: "base", storyId: "story", title: "Original" } });
+        await repository.prisma.story.update({ where: { id: "story" }, data: { currentRevisionId: "base" } });
+
+        let currentDefaultModelId = "model-a";
+        const configuredModelA = configuredModelSnapshotSchema.parse({
+            id: "model-a", providerId: "synthetic-provider", modelId: "synthetic-model-a", name: "Synthetic A",
+            contextWindow: 4096, maxOutputTokens: 1024, version: 1, inputPricePerMillion: 10_000, outputPricePerMillion: 20_000,
+            createdAt: "2026-10-08T12:00:00.000Z", updatedAt: "2026-10-08T12:00:00.000Z",
+        });
+        const systemConfig = {
+            getDefaultModelId: async () => currentDefaultModelId,
+            getStoryAgentTimeoutSeconds: async () => 300,
+            getModelSelection: async (selectedId: string) => selectedId === "model-a" ? { model: configuredModelA, providerState: "active" } : null,
+        };
+
+        const modelA = {
+            modelId: "synthetic-model-a", modelName: "Synthetic A", providerId: "synthetic-provider", api: "openai-completions" as const,
+            baseUrl: "https://synthetic.invalid/v1", contextWindow: 4096, maxOutputTokens: 256, secretRef: "opaque-ref",
+            inputPricePerMillion: 10_000, outputPricePerMillion: 20_000,
+        };
+        const models = {
+            resolve: vi.fn(async (id: string | null) => id === "model-a" ? modelA : null),
+        };
+
+        let attempt = 0;
+        const complete = vi.fn(async () => {
+            attempt += 1;
+            if (attempt === 1) {
+                throw Object.assign(new Error("rate limit"), { status: 429 });
+            }
+            return {
+                role: "assistant" as const,
+                content: [{
+                    type: "text" as const,
+                    text: JSON.stringify({
+                        task: "story.summarize", title: "Suggested", summary: "Suggested summary", keyFacts: [],
+                    }),
+                }],
+                api: "openai-completions" as const, provider: "synthetic-provider", model: "synthetic-model-a",
+                usage: {
+                    input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2,
+                    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+                },
+                stopReason: "stop" as const, timestamp: 0,
+            };
+        });
+
+        let time = Date.now();
+        const candidates = new PrismaStoryAgentCandidateRepository(repository.prisma);
+        const host = createWorkflowHost({
+            prisma: repository.prisma, blobs: repository.blobs, owner: "worker-default-retry",
+            now: () => new Date(time), leaseMs: 60_000,
+            definitions: [application.createStoryAgentWorkflowDefinition()],
+            actions: [
+                createWorkerAgentInvocationV2Action({
+                    models,
+                    secrets: { read: async () => "synthetic-key", put: async () => { throw new Error("Unexpected write"); }, delete: async () => false },
+                    client: { complete },
+                }),
+                application.createStoryAgentSaveAction({
+                    saveGenerated: async (candidate, fence) => candidates.saveGenerated(candidate, fence),
+                }),
+            ],
+        });
+        const control = new application.StoryAgentWorkflowControl({
+            store: host.store,
+            candidates,
+            systemConfig,
+            failureCodes: new PrismaStoryAgentFailureCodeReader(repository.prisma),
+            stories: { readStory: async () => ({ storyId: "story", storyRevisionId: "base", title: "Original", summary: "", entryRevisionIds: [] }) },
+            content: new application.ContentQuery({ readContentSource: async () => { throw new Error("Unexpected full content read"); } }),
+        });
+
+        const queued = await control.enqueue({ storyId: "story", task: "story.summarize", idempotencyKey: "default-retry-e2e" });
+        expect(queued).toMatchObject({ status: "queued", candidateId: null });
+        const queuedEnvelope = await host.store.loadWorkflowEnvelope(queued.runId);
+        expect(queuedEnvelope?.inputSnapshot).toMatchObject({ prepared: { input: { modelId: "model-a" } } });
+
+        currentDefaultModelId = "model-b";
+
+        for (let step = 0; step < 60; step += 1) {
+            await host.runLane.pollOnce();
+            await host.activityWorker.pollOnce();
+            await host.completionDispatcher.pollOnce();
+            const current = await control.read("story", queued.runId);
+            if (["failed", "cancelled", "completed"].includes(current.status)) break;
+            time += 2_000;
+        }
+
+        expect(models.resolve).toHaveBeenCalledTimes(2);
+        expect(models.resolve.mock.calls.every(([id]) => id === "model-a")).toBe(true);
+        expect(complete).toHaveBeenCalledTimes(2);
+
+        const finished = await control.read("story", queued.runId);
+        expect(finished).toMatchObject({
+            status: "completed",
+            candidateId: `story-candidate-${queued.runId}`,
+            cost: { input: 0.01, output: 0.02, total: 0.03, currency: "USD" },
+        });
+        expect(await repository.prisma.storyAgentCandidate.count()).toBe(1);
+        expect(await repository.prisma.storyAgentCandidate.count({
+            where: { id: `story-candidate-${queued.runId}`, storyId: "story", status: "pending" },
+        })).toBe(1);
+        const listedCandidates = await candidates.list("story");
+        expect(listedCandidates).toHaveLength(1);
+        expect(listedCandidates[0]).toMatchObject({
+            status: "pending",
+            candidate: {
+                id: `story-candidate-${queued.runId}`,
+                storyId: "story",
+                provider: "synthetic-provider",
+                model: "synthetic-model-a",
+            },
+        });
     });
 });

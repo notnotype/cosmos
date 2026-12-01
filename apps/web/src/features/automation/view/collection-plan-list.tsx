@@ -12,12 +12,7 @@ import type {
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import {
-    describeKnowledgePolicy,
-    knowledgePolicyFormValues,
-    parseKnowledgePolicyForm,
-    type KnowledgePolicyFormValues,
-} from "@/features/automation/model/knowledge-policy";
+import { describeKnowledgePolicy } from "@/features/automation/model/knowledge-policy";
 import { messages } from "@/shared/copy/messages";
 import {
     describeMediaPolicy,
@@ -107,10 +102,6 @@ export function CollectionPlanList({
         retentionDays: "",
     });
     const [policyError, setPolicyError] = useState<string | null>(null);
-    const [knowledgePolicyForm, setKnowledgePolicyForm] = useState<KnowledgePolicyFormValues>(
-        () => knowledgePolicyFormValues(null),
-    );
-    const [knowledgePolicyError, setKnowledgePolicyError] = useState<string | null>(null);
     const [cleanupPreview, setCleanupPreview] = useState<MediaCleanupReport | null>(null);
     const [cleanupResult, setCleanupResult] = useState<MediaCleanupReport | null>(null);
     const [cleanupBusy, setCleanupBusy] = useState(false);
@@ -206,30 +197,6 @@ export function CollectionPlanList({
         }
     };
 
-    const startEditingKnowledgePolicy = (plan: CollectionPlanSnapshot): void => {
-        setEditingKnowledgePolicyId(plan.id);
-        setEditingPolicyId(null);
-        setKnowledgePolicyForm(knowledgePolicyFormValues(plan.knowledgePolicy));
-        setKnowledgePolicyError(null);
-    };
-
-    const submitKnowledgePolicy = async (plan: CollectionPlanSnapshot): Promise<void> => {
-        if (!onSaveKnowledgePolicy) return;
-        const parsed = parseKnowledgePolicyForm(knowledgePolicyForm);
-        if (!parsed.ok) {
-            setKnowledgePolicyError(parsed.message);
-            return;
-        }
-        setKnowledgePolicyError(null);
-        try {
-            await onSaveKnowledgePolicy(plan, parsed.policy);
-            setEditingKnowledgePolicyId(null);
-        } catch (error) {
-            setKnowledgePolicyError(
-                error instanceof Error ? error.message : messages.automation.knowledgePolicy.saveFailed,
-            );
-        }
-    };
 
     return (
         /**
@@ -362,11 +329,8 @@ export function CollectionPlanList({
                                                             variant="outline"
                                                             aria-expanded={editingKnowledgePolicy}
                                                             onClick={() => {
-                                                                if (editingKnowledgePolicy) {
-                                                                    setEditingKnowledgePolicyId(null);
-                                                                    return;
-                                                                }
-                                                                startEditingKnowledgePolicy(plan);
+                                                                setEditingPolicyId(null);
+                                                                setEditingKnowledgePolicyId(editingKnowledgePolicy ? null : plan.id);
                                                             }}
                                                         >
                                                             <Sparkles aria-hidden={true} />
@@ -477,13 +441,9 @@ export function CollectionPlanList({
                                             )}
                                             {editingKnowledgePolicy && onSaveKnowledgePolicy && (
                                                 <KnowledgePolicyForm
-                                                    planId={plan.id}
-                                                    planName={plan.name}
-                                                    form={knowledgePolicyForm}
-                                                    onFormChange={setKnowledgePolicyForm}
-                                                    error={knowledgePolicyError}
-                                                    onSubmit={() => submitKnowledgePolicy(plan)}
-                                                    onCancel={() => setEditingKnowledgePolicyId(null)}
+                                                    plan={plan}
+                                                    onSave={onSaveKnowledgePolicy}
+                                                    onClose={() => setEditingKnowledgePolicyId(null)}
                                                 />
                                             )}
                                         </li>

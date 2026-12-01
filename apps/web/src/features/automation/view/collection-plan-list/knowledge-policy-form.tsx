@@ -1,42 +1,61 @@
+import { useState } from "react";
 import {
     knowledgePolicyLimits,
     knowledgePolicyTaskSchema,
+    type CollectionPlanSnapshot,
     type KnowledgePolicyTask,
+    type SourceKnowledgePolicy,
 } from "@cosmos/api-views";
 
-import type { KnowledgePolicyFormValues } from "@/features/automation/model/knowledge-policy";
+import {
+    knowledgePolicyFormValues,
+    parseKnowledgePolicyForm,
+    type KnowledgePolicyFormValues,
+} from "@/features/automation/model/knowledge-policy";
 import { messages } from "@/shared/copy/messages";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
 type Props = {
-    planId: string;
-    planName: string;
-    form: KnowledgePolicyFormValues;
-    onFormChange: (update: (current: KnowledgePolicyFormValues) => KnowledgePolicyFormValues) => void;
-    error: string | null;
-    onSubmit: () => void;
-    onCancel: () => void;
+    plan: CollectionPlanSnapshot;
+    onSave: (plan: CollectionPlanSnapshot, policy: SourceKnowledgePolicy) => Promise<void>;
+    onClose: () => void;
 };
 
 const copy = messages.automation.knowledgePolicy;
 
-export function KnowledgePolicyForm({
-    planId,
-    planName,
-    form,
-    onFormChange,
-    error,
-    onSubmit,
-    onCancel,
-}: Props) {
+export function KnowledgePolicyForm({ plan, onSave, onClose }: Props) {
+    const [form, setForm] = useState<KnowledgePolicyFormValues>(
+        () => knowledgePolicyFormValues(plan.knowledgePolicy),
+    );
+    const [error, setError] = useState<string | null>(null);
+    const planId = plan.id;
+    const planName = plan.name;
+    const onFormChange = setForm;
+    const onCancel = onClose;
+
+    const handleSubmit = async (): Promise<void> => {
+        const parsed = parseKnowledgePolicyForm(form);
+        if (!parsed.ok) {
+            setError(parsed.message);
+            return;
+        }
+        setError(null);
+        try {
+            await onSave(plan, parsed.policy);
+            onClose();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : copy.saveFailed);
+        }
+    };
+
     return (
         <form
             aria-label={copy.formLabel(planName)}
             className="flex flex-col gap-2 rounded-[var(--radius-control)] border bg-muted/30 p-3"
             onSubmit={(event) => {
                 event.preventDefault();
-                void onSubmit();
+                void handleSubmit();
             }}
         >
             <p className="text-xs text-muted-foreground">{copy.description}</p>

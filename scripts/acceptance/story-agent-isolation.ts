@@ -36,6 +36,8 @@ const workingSchemaPrefix = "apps/backend/prisma";
 const overlayMigrationNames = [
     "20261111080000_task_42_cache_tiered_pricing",
     "20261112090000_task_42_story_agent_timeout",
+    "20261119150000_story_deep_read_artifact",
+    "20261201180000_collection_plan_knowledge_policy",
 ] as const;
 
 export async function prepareStoryIsolation() {

@@ -5,6 +5,7 @@ import type {
 } from "@cosmos/api-views";
 import type { PrismaClient } from "@prisma/client";
 import {
+    ArtifactNotFoundError,
     BoardBlockNotFoundError,
     BoardNotFoundError,
     BoardSectionNotFoundError,
@@ -317,7 +318,14 @@ export class PrismaBoardContentAdapter implements SpotlightPlacementWriterPort {
         const topicIds = rows
             .filter((row) => row.targetType === "topic")
             .map((row) => row.targetId);
-        const [stories, topics] = await Promise.all([
+        const artifactIds = [
+            ...new Set(
+                rows
+                    .filter((row) => row.targetType === "artifact")
+                    .map((row) => row.targetId),
+            ),
+        ];
+        const [stories, topics, artifactMetadata] = await Promise.all([
             this.prisma.story.findMany({
                 where: { id: { in: storyIds } },
                 include: { currentRevision: { select: { title: true } } },
@@ -326,6 +334,9 @@ export class PrismaBoardContentAdapter implements SpotlightPlacementWriterPort {
                 where: { id: { in: topicIds } },
                 include: { currentRevision: { select: { title: true } } },
             }),
+            artifactIds.length === 0
+                ? Promise.resolve(new Map<string, { title: string | null; storyId: string }>())
+                : this.targetReader.loadArtifactSpotlightMetadata(artifactIds),
         ]);
         const storyTitles = new Map(
             stories.map((story) => [story.id, story.currentRevision?.title ?? null]),
@@ -334,11 +345,19 @@ export class PrismaBoardContentAdapter implements SpotlightPlacementWriterPort {
             topics.map((topic) => [topic.id, topic.currentRevision?.title ?? null]),
         );
         return {
-            items: rows.map((row) => toSpotlightPlacement(row, row.targetType === "story"
-                ? storyTitles.get(row.targetId) ?? null
-                : row.targetType === "topic"
-                    ? topicTitles.get(row.targetId) ?? null
-                    : null)),
+            items: rows.map((row) => {
+                if (row.targetType === "story") {
+                    return toSpotlightPlacement(row, storyTitles.get(row.targetId) ?? null, null);
+                }
+                if (row.targetType === "topic") {
+                    return toSpotlightPlacement(row, topicTitles.get(row.targetId) ?? null, null);
+                }
+                if (row.targetType === "artifact") {
+                    const meta = artifactMetadata.get(row.targetId);
+                    return toSpotlightPlacement(row, meta?.title ?? null, meta?.storyId ?? null);
+                }
+                return toSpotlightPlacement(row, null, null);
+            }),
         };
     }
 
@@ -349,13 +368,26 @@ export class PrismaBoardContentAdapter implements SpotlightPlacementWriterPort {
         reason?: string | null;
         actor?: string | null;
     }): Promise<SpotlightPlacement> {
-        const canonicalTargetId = input.targetType === "story"
-            ? await this.targetReader.resolveCanonicalStoryId(input.targetId)
-            : await this.targetReader.resolveCanonicalTopicId(input.targetId);
-        if (!canonicalTargetId) {
-            throw input.targetType === "story"
-                ? new StoryNotFoundError(input.targetId)
-                : new TopicNotFoundError(input.targetId);
+        let canonicalTargetId: string | null = null;
+        let resolvedArtifact: { artifactId: string; storyId: string; title: string | null } | null = null;
+        if (input.targetType === "story") {
+            canonicalTargetId = await this.targetReader.resolveCanonicalStoryId(input.targetId);
+            if (!canonicalTargetId) {
+                throw new StoryNotFoundError(input.targetId);
+            }
+        } else if (input.targetType === "topic") {
+            canonicalTargetId = await this.targetReader.resolveCanonicalTopicId(input.targetId);
+            if (!canonicalTargetId) {
+                throw new TopicNotFoundError(input.targetId);
+            }
+        } else if (input.targetType === "artifact") {
+            resolvedArtifact = await this.targetReader.resolveArtifactTarget(input.targetId);
+            if (!resolvedArtifact) {
+                throw new ArtifactNotFoundError(input.targetId);
+            }
+            canonicalTargetId = resolvedArtifact.artifactId;
+        } else {
+            throw new Error(`Unsupported spotlight target type: ${String(input.targetType)}`);
         }
         const row = await this.prisma.$transaction(async (tx) => {
             const board = await tx.board.findUnique({
@@ -401,11 +433,14 @@ export class PrismaBoardContentAdapter implements SpotlightPlacementWriterPort {
             });
             return created;
         });
+        if (resolvedArtifact) {
+            return toSpotlightPlacement(row, resolvedArtifact.title, resolvedArtifact.storyId);
+        }
         const targetTitle = await this.targetReader.loadSpotlightTargetTitle(
             row.targetType,
             row.targetId,
         );
-        return toSpotlightPlacement(row, targetTitle);
+        return toSpotlightPlacement(row, targetTitle, null);
     }
 
     async deleteSpotlightPlacement(placementId: string): Promise<void> {

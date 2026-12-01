@@ -1,7 +1,15 @@
 import "reflect-metadata";
+import { Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { StoryDeepReadSnapshotReader, StoryDeepReadWorkflowControl } from "@cosmos/backend";
-import { storyDetailSchema, type StoryDetail } from "@cosmos/api-views";
-import { describe, expect, it, vi } from "vitest";
+import { deepReadArtifactListSchema, deepReadGenerationSchema, storyDetailSchema, type StoryDetail } from "@cosmos/api-views";
+import type { Logger } from "@cosmos/logging";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { StoryDeepReadController, type StoryDeepReadControl } from "../../../src/modules/story/controller/story-deep-read.controller.js";
+import { StoryDeepReadError } from "../../../src/modules/story/application/story-deep-read-preparation.js";
+import { RequestExceptionFilter, storyDeepReadBodyParserError } from "../../../src/shared/http/request-logging.js";
+import { configureModelConfigurationBodyParsers } from "../../../src/shared/http/model-configuration-body-parser.js";
 
 const captured = vi.hoisted(() => {
     const readers: StoryDeepReadSnapshotReader[] = [];
@@ -122,5 +130,116 @@ describe("AppModule deep-read snapshot reader", () => {
     it("returns null for a missing Story", async () => {
         captured.story.mockResolvedValue(null);
         expect(await reader().readStory("missing")).toBeNull();
+    });
+});
+
+describe("StoryDeepReadController cancel and global list endpoints", () => {
+    const generation = deepReadGenerationSchema.parse({
+        runId: "run/1",
+        storyId: "story/1",
+        status: "cancelled",
+        modelId: "model-1",
+        provider: null,
+        model: null,
+        createdAt: "2026-11-19T00:00:00.000Z",
+        publishedRevision: null,
+        errorCode: null,
+    });
+    const emptyList = deepReadArtifactListSchema.parse({ items: [] });
+    const control = {
+        enqueueStoryDeepRead: vi.fn<StoryDeepReadControl["enqueueStoryDeepRead"]>(),
+        getDeepReadGeneration: vi.fn<StoryDeepReadControl["getDeepReadGeneration"]>(),
+        getDeepReadArtifact: vi.fn<StoryDeepReadControl["getDeepReadArtifact"]>(),
+        getDeepReadRevision: vi.fn<StoryDeepReadControl["getDeepReadRevision"]>(),
+        cancelDeepReadGeneration: vi.fn<StoryDeepReadControl["cancelDeepReadGeneration"]>(),
+        listDeepReadArtifacts: vi.fn<StoryDeepReadControl["listDeepReadArtifacts"]>(),
+    };
+    const testLogger: Logger = {
+        child: () => testLogger,
+        withContext: (_context, use) => use(),
+        debug() {}, info() {}, warn() {}, error() {},
+        async close() {},
+    };
+    let app: NestExpressApplication;
+    let origin: string;
+
+    beforeAll(async () => {
+        @Module({
+            controllers: [StoryDeepReadController],
+            providers: [{ provide: "COSMOS_STORY_DEEP_READ_CONTROL", useValue: control }],
+        })
+        class TestControllerModule {}
+        app = await NestFactory.create<NestExpressApplication>(TestControllerModule, { logger: false, bodyParser: false });
+        configureModelConfigurationBodyParsers(app);
+        app.use(storyDeepReadBodyParserError);
+        app.setGlobalPrefix("api/v1");
+        app.useGlobalFilters(new RequestExceptionFilter(testLogger));
+        await app.listen(0, "127.0.0.1");
+        origin = await app.getUrl();
+    });
+
+    afterAll(async () => {
+        await app?.close();
+    });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        control.cancelDeepReadGeneration.mockResolvedValue(generation);
+        control.listDeepReadArtifacts.mockResolvedValue(emptyList);
+    });
+
+    it("POST cancellations returns 200 and maps validation/not_found/conflict", async () => {
+        const ok = await fetch(`${origin}/api/v1/stories/story%2F1/deep-reads/generations/run%2F1/cancellations`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+        });
+        expect(ok.status).toBe(200);
+        expect(await ok.json()).toEqual(generation);
+        expect(control.cancelDeepReadGeneration).toHaveBeenCalledWith("story/1", "run/1");
+
+        const bad = await fetch(`${origin}/api/v1/stories/%20/deep-reads/generations/run-1/cancellations`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+        });
+        expect(bad.status).toBe(400);
+        expect(control.cancelDeepReadGeneration).toHaveBeenCalledTimes(1);
+
+        control.cancelDeepReadGeneration.mockRejectedValueOnce(new StoryDeepReadError("not_found"));
+        const notFound = await fetch(`${origin}/api/v1/stories/story-1/deep-reads/generations/missing/cancellations`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+        });
+        expect(notFound.status).toBe(404);
+        expect(await notFound.json()).toMatchObject({ code: "not_found" });
+
+        control.cancelDeepReadGeneration.mockRejectedValueOnce(new StoryDeepReadError("conflict"));
+        const conflict = await fetch(`${origin}/api/v1/stories/story-1/deep-reads/generations/done/cancellations`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+        });
+        expect(conflict.status).toBe(409);
+        expect(await conflict.json()).toMatchObject({ code: "conflict" });
+    });
+
+    it("GET /api/v1/deep-reads defaults limit to 20, accepts 1..100, and rejects invalid limits", async () => {
+        const defaultRes = await fetch(`${origin}/api/v1/deep-reads`);
+        expect(defaultRes.status).toBe(200);
+        expect(await defaultRes.json()).toEqual(emptyList);
+        expect(control.listDeepReadArtifacts).toHaveBeenLastCalledWith(20);
+
+        const explicitRes = await fetch(`${origin}/api/v1/deep-reads?limit=50`);
+        expect(explicitRes.status).toBe(200);
+        expect(control.listDeepReadArtifacts).toHaveBeenLastCalledWith(50);
+
+        for (const raw of ["", "0", "01", "101", "-5", "abc"]) {
+            const invalid = await fetch(`${origin}/api/v1/deep-reads?limit=${encodeURIComponent(raw)}`);
+            expect(invalid.status).toBe(400);
+            expect(await invalid.json()).toMatchObject({ code: "validation_failed" });
+        }
+        expect(control.listDeepReadArtifacts).toHaveBeenCalledTimes(2);
     });
 });

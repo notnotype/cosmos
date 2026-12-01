@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { WorkflowHostConflictError, WorkflowHostError, type CancelWorkflowRunInput, type MarkResumeRequiredInput, type RecoveryRunsInput, type RecoverWorkflowRunInput, type ListWorkflowRunsInput, type WorkflowEnvelope, type FailWorkflowRunInput } from "../../application/index.js";
 import { isWorkflowEnvelopeMarker } from "../workflow-envelope-marker.js";
 import { PrismaWorkflowHostCompletionDeliveryStore } from "./completion-delivery-store.js";
@@ -5,6 +6,49 @@ import { RECOVERABLE_RUN_STATUSES, type WorkflowRunRow, assertValidDate, invalid
 import { normalizeRunLease, toEnvelope } from "./internals-activity.js";
 import { terminalRunProjection } from "./terminal-projection.js";
 import { appendWorkflowRunCancelledEvent, appendWorkflowRunFailedEvent, hasCurrentRunLease } from "./internals-events-lease.js";
+
+export async function cancelWorkflowRunInTransaction(
+    tx: Prisma.TransactionClient,
+    input: CancelWorkflowRunInput,
+): Promise<WorkflowEnvelope> {
+    const now = input.now ?? new Date();
+    assertValidDate(now, "now");
+    const runId = requireNonEmptyString(input.runId, "runId");
+    const reason = input.reason ?? "用户取消";
+    const run = await tx.workflowRun.findUnique({ where: { id: runId } });
+    if (!run) {
+        throw new WorkflowHostError(
+            "not_found",
+            `Workflow run ${runId} was not found.`,
+        );
+    }
+    if (isTerminalRunStatus(run.status)) {
+        throw new WorkflowHostConflictError(
+            `Cannot cancel terminal Workflow run ${runId} (${run.status}).`,
+        );
+    }
+    // User override: the CAS on `status` fences out a concurrent Worker
+    // terminalization, and clearing the lease stops in-flight writes.
+    const updated = await tx.workflowRun.updateMany({
+        where: {
+            id: runId,
+            status: run.status,
+            kernelRevision: run.kernelRevision,
+        },
+        data: terminalRunProjection(run as WorkflowRunRow, "cancelled", reason, now),
+    });
+    if (updated.count !== 1) {
+        throw new WorkflowHostConflictError(
+            `Workflow run ${runId} changed state and was not cancelled.`,
+        );
+    }
+    await appendWorkflowRunCancelledEvent(tx, {
+        workflowRunId: runId,
+        reason,
+    });
+    const row = await tx.workflowRun.findUnique({ where: { id: runId } });
+    return toEnvelope(row as WorkflowRunRow);
+}
 
 export class PrismaWorkflowHostRunLifecycleStore extends PrismaWorkflowHostCompletionDeliveryStore {
     async failWorkflowRun(input: FailWorkflowRunInput): Promise<boolean> {
@@ -42,45 +86,7 @@ export class PrismaWorkflowHostRunLifecycleStore extends PrismaWorkflowHostCompl
 
 
     async cancelWorkflowRun(input: CancelWorkflowRunInput): Promise<WorkflowEnvelope> {
-        const now = input.now ?? new Date();
-        assertValidDate(now, "now");
-        const runId = requireNonEmptyString(input.runId, "runId");
-        const reason = input.reason ?? "用户取消";
-        return this.prisma.$transaction(async (tx) => {
-            const run = await tx.workflowRun.findUnique({ where: { id: runId } });
-            if (!run) {
-                throw new WorkflowHostError(
-                    "not_found",
-                    `Workflow run ${runId} was not found.`,
-                );
-            }
-            if (isTerminalRunStatus(run.status)) {
-                throw new WorkflowHostConflictError(
-                    `Cannot cancel terminal Workflow run ${runId} (${run.status}).`,
-                );
-            }
-            // User override: the CAS on `status` fences out a concurrent Worker
-            // terminalization, and clearing the lease stops in-flight writes.
-            const updated = await tx.workflowRun.updateMany({
-                where: {
-                    id: runId,
-                    status: run.status,
-                    kernelRevision: run.kernelRevision,
-                },
-                data: terminalRunProjection(run as WorkflowRunRow, "cancelled", reason, now),
-            });
-            if (updated.count !== 1) {
-                throw new WorkflowHostConflictError(
-                    `Workflow run ${runId} changed state and was not cancelled.`,
-                );
-            }
-            await appendWorkflowRunCancelledEvent(tx, {
-                workflowRunId: runId,
-                reason,
-            });
-            const row = await tx.workflowRun.findUnique({ where: { id: runId } });
-            return toEnvelope(row as WorkflowRunRow);
-        });
+        return this.prisma.$transaction((tx) => cancelWorkflowRunInTransaction(tx, input));
     }
 
     async recoverWorkflowRun(input: RecoverWorkflowRunInput): Promise<WorkflowEnvelope> {

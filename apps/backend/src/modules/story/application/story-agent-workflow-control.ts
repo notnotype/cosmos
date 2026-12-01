@@ -18,7 +18,7 @@ export const storyAgentWorkflowInputSchema = z.object({
 /** Only approved public projections enter this snapshot; credentials resolve in the Worker. */
 export class StoryAgentWorkflowControl {
     constructor(private readonly options: {
-        store: Pick<WorkflowHostStore, "loadWorkflowEnvelope" | "createWorkflowEnvelope" | "findWorkflowEnvelopeByIdempotencyKey">;
+        store: Pick<WorkflowHostStore, "loadWorkflowEnvelope" | "createWorkflowEnvelope" | "findWorkflowEnvelopeByIdempotencyKey" | "cancelWorkflowRun">;
         stories: StoryAgentSnapshotReader; content: ContentQuery;
         systemConfig: Pick<SystemConfigRepository, "getDefaultModelId" | "getModelSelection" | "getStoryAgentTimeoutSeconds">;
         failureCodes?: { getStoryAgentFailureCode(runId: string): Promise<string | null> };
@@ -70,6 +70,26 @@ export class StoryAgentWorkflowControl {
             throw new WorkflowHostError("not_found", "Story generation not found.");
         }
         return this.project(envelope);
+    }
+
+    async cancel(storyId: string, runId: string): Promise<StoryAgentGeneration> {
+        if (!storyId.trim() || !runId.trim()) {
+            throw new WorkflowHostError("invalid_state", "storyId and runId are required.");
+        }
+        const envelope = await this.options.store.loadWorkflowEnvelope(runId);
+        const parsed = envelope ? storyAgentWorkflowInputSchema.safeParse(envelope.inputSnapshot) : null;
+        if (!envelope || envelope.definition.key !== "cosmos.story-agent" || !parsed?.success
+            || parsed.data.prepared.story.storyId !== storyId) {
+            throw new WorkflowHostError("not_found", "Story generation not found.");
+        }
+        if (envelope.status === "cancelled") {
+            return this.project(envelope);
+        }
+        if (envelope.status === "completed" || envelope.status === "failed") {
+            throw new WorkflowHostConflictError("Story generation has already finished.");
+        }
+        const cancelled = await this.options.store.cancelWorkflowRun({ runId, reason: "用户取消" });
+        return this.project(cancelled);
     }
 
     private assertMatches(envelope: WorkflowEnvelope, storyId: string, request: StoryAgentGenerationRequest): void {

@@ -6,7 +6,13 @@ import {
     type StoryAgentCandidateRepository,
     type StoryAgentCandidateStatus,
 } from "../application/story-agent-candidates-deps.js";
-import { type StoryAgentCandidate, storyAgentCandidateSchema, storySuccessorSchema, storyTimeRangeSchema } from "@cosmos/api-views";
+import {
+    type StoryAgentCandidate,
+    type StoryAgentCandidateListItem,
+    storyAgentCandidateSchema,
+    storySuccessorSchema,
+    storyTimeRangeSchema,
+} from "@cosmos/api-views";
 import { candidateSourceStatus } from "./story-agent-source-status.js";
 import { writeEntryRelation } from "../../content/index.js";
 import { writeStoryRevision } from "./story-revision-command.js";
@@ -80,6 +86,41 @@ export class PrismaStoryAgentCandidateRepository implements StoryAgentCandidateR
                 if (row.status !== "pending" && row.status !== "accepted" && row.status !== "rejected") throw new Error("Invalid Story candidate status");
                 const candidate = parseCandidate(row.candidateJson);
                 return { ...record(candidate, row.status), sourceStatus: await candidateSourceStatus(tx, candidate) };
+            }));
+        });
+    }
+
+    async listGlobal(options: {
+        status?: StoryAgentCandidateStatus;
+        limit?: number;
+    } = {}): Promise<readonly StoryAgentCandidateListItem[]> {
+        const limit = options.limit ?? 50;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+            throw new Error("Invalid Story candidate limit");
+        }
+        return this.prisma.$transaction(async (tx) => {
+            const rows = await tx.storyAgentCandidate.findMany({
+                where: options.status ? { status: options.status } : undefined,
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                take: limit,
+            });
+            if (rows.length === 0) return [];
+            const storyIds = [...new Set(rows.map((row) => row.storyId))];
+            const stories = await tx.story.findMany({
+                where: { id: { in: storyIds } },
+                select: { id: true, currentRevision: { select: { title: true } } },
+            });
+            const storyTitles = new Map(stories.map((story) => [story.id, story.currentRevision?.title ?? null]));
+            return Promise.all(rows.map(async (row) => {
+                if (row.status !== "pending" && row.status !== "accepted" && row.status !== "rejected") {
+                    throw new Error("Invalid Story candidate status");
+                }
+                const candidate = parseCandidate(row.candidateJson);
+                return {
+                    ...record(candidate, row.status),
+                    sourceStatus: await candidateSourceStatus(tx, candidate),
+                    storyTitle: storyTitles.get(row.storyId) ?? null,
+                };
             }));
         });
     }

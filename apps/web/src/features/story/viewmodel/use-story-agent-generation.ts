@@ -11,7 +11,7 @@ const pendingSchema = z.object({
     runId: z.string().min(1).optional(),
 }).strict();
 type Pending = z.infer<typeof pendingSchema>;
-export type GenerationClient = Pick<typeof client, "proposeStoryAgentCandidate" | "storyAgentGeneration">;
+export type GenerationClient = Pick<typeof client, "proposeStoryAgentCandidate" | "storyAgentGeneration" | "cancelStoryAgentGeneration">;
 const terminal = (generation: StoryAgentGeneration | null) => generation !== null
     && ["completed", "failed", "cancelled"].includes(generation.status);
 const copy = messages.reading.candidates;
@@ -58,6 +58,40 @@ function getServerStorageSnapshot(): typeof serverStorageSnapshot {
     return serverStorageSnapshot;
 }
 
+export async function executeStoryAgentCancel(options: {
+    storyId: string;
+    runId: string;
+    api: Pick<GenerationClient, "cancelStoryAgentGeneration" | "storyAgentGeneration">;
+    clearStorage: () => boolean;
+    onResult: (value: StoryAgentGeneration) => void;
+    onSettled: () => void;
+    onError: (message: string | null) => void;
+}): Promise<void> {
+    try {
+        const result = await options.api.cancelStoryAgentGeneration(options.storyId, options.runId);
+        options.clearStorage();
+        options.onResult(result);
+        options.onError(null);
+        options.onSettled();
+    } catch (caught) {
+        if (caught instanceof CosmosTransportError && caught.status === 409) {
+            try {
+                const latest = await options.api.storyAgentGeneration(options.storyId, options.runId);
+                options.onResult(latest);
+                options.onError(null);
+                if (terminal(latest)) {
+                    options.clearStorage();
+                    options.onSettled();
+                }
+            } catch {
+                options.onError(copy.cancelFailed);
+            }
+        } else {
+            options.onError(copy.cancelFailed);
+        }
+    }
+}
+
 export function useStoryAgentGeneration(storyId: string, api: GenerationClient, onSettled: () => void) {
     const storageKey = `cosmos.story-generation.v1:${encodeURIComponent(storyId)}`;
     const subscribe = useCallback((listener: () => void) => subscribeToStorage(storageKey, listener), [storageKey]);
@@ -71,6 +105,7 @@ export function useStoryAgentGeneration(storyId: string, api: GenerationClient, 
     }
     const [generation, setGeneration] = useState<StoryAgentGeneration | null>(null);
     const [sending, setSending] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [storageUnavailable, setStorageUnavailable] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -146,8 +181,44 @@ export function useStoryAgentGeneration(storyId: string, api: GenerationClient, 
         if (pending.runId) { setError(null); setAttempt((value) => value + 1); }
         else void send(pending);
     };
-    return { start, retry, generation, error: visibleError, ready, sending,
-        active: sending || (pending !== null && !terminal(generation)),
+    const active = sending || (pending !== null && !terminal(generation));
+    const canCancel = active && generation !== null && !sending;
+    const cancel = useCallback(async () => {
+        if (!active || generation === null || sending || cancelling) return;
+        setCancelling(true);
+        setError(null);
+        try {
+            await executeStoryAgentCancel({
+                storyId,
+                runId: generation.runId,
+                api,
+                clearStorage: () => {
+                    try {
+                        removeStorage(storageKey);
+                        locked.current = false;
+                        return true;
+                    } catch {
+                        if (mounted.current) setStorageUnavailable(true);
+                        return false;
+                    }
+                },
+                onResult: (value) => {
+                    if (mounted.current) setGeneration(value);
+                },
+                onSettled: () => {
+                    if (mounted.current) onSettled();
+                },
+                onError: (message) => {
+                    if (mounted.current) setError(message);
+                },
+            });
+        } finally {
+            if (mounted.current) setCancelling(false);
+        }
+    }, [active, api, cancelling, generation, onSettled, sending, storageKey, storyId]);
+    return { start, retry, cancel, generation, error: visibleError, ready, sending, cancelling,
+        active,
+        canCancel,
         recoverable: ready && pending !== null && (visibleError !== null || generation?.status === "failed"),
     };
 }

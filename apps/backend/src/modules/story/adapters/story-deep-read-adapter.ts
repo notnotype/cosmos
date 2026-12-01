@@ -6,6 +6,7 @@ import {
     WorkflowHostConflictError,
     appendDomainEventRaw,
     assertWorkflowActionFence,
+    cancelWorkflowRunInTransaction,
     createWorkflowEnvelopeInTransaction,
     toEnvelope,
     type CreateWorkflowEnvelopeInput,
@@ -13,9 +14,9 @@ import {
     type WorkflowEnvelope,
 } from "../../workflow/index.js";
 import {
-    artifactSnapshotSchema, deepReadGenerationSchema, inputProjectionSchema, agentInvocationV2InputSchema,
+    artifactSnapshotSchema, deepReadArtifactListSchema, deepReadGenerationSchema, inputProjectionSchema, agentInvocationV2InputSchema,
     storyDeepReadRevisionDetailSchema, revisionSummarySchema,
-    type ArtifactSnapshot, type InputProjection, type StoryDeepReadRevisionDetail,
+    type ArtifactSnapshot, type DeepReadArtifactList, type InputProjection, type RevisionSummary, type StoryDeepReadRevisionDetail,
 } from "@cosmos/api-views";
 import { deepReadSourceStatus } from "./story-deep-read-source-status.js";
 
@@ -337,5 +338,100 @@ export class PrismaStoryDeepReadAdapter {
             if (!row || row.artifact.kind !== kind) return null;
             return this.deepReadDetail(this.prisma, row, row.artifact.storyId);
         });
+    }
+
+    async cancelStoryDeepReadGeneration(storyId: string, runId: string): Promise<WorkflowEnvelope> {
+        return safeStorage(() => this.prisma.$transaction(async (tx) => {
+            const run = await tx.workflowRun.findUnique({ where: { id: runId } });
+            if (!run || run.definitionKey !== "cosmos.story-deep-read" || run.definitionVersion !== "1") {
+                fail("not_found");
+            }
+            if (snapshot(run).storyId !== storyId) {
+                fail("not_found");
+            }
+            const published = await tx.artifactRevision.findUnique({
+                where: { workflowRunId: runId },
+                select: { id: true },
+            });
+            if (published) {
+                fail("conflict");
+            }
+            if (run.status === "cancelled") {
+                await tx.artifact.updateMany({
+                    where: { storyId, kind, activeRunId: runId },
+                    data: { activeRunId: null, activeStartedAt: null },
+                });
+                return envelope(run);
+            }
+            if (run.status === "completed" || run.status === "failed") {
+                fail("conflict");
+            }
+            let cancelled: WorkflowEnvelope;
+            try {
+                cancelled = await cancelWorkflowRunInTransaction(tx, { runId, reason: "用户取消" });
+            } catch (error) {
+                if (error instanceof WorkflowHostConflictError) fail("conflict");
+                throw error;
+            }
+            await tx.artifact.updateMany({
+                where: { storyId, kind, activeRunId: runId },
+                data: { activeRunId: null, activeStartedAt: null },
+            });
+            return cancelled;
+        }));
+    }
+
+    async listStoryDeepReadArtifacts(limit: number): Promise<DeepReadArtifactList> {
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+            fail("invalid_configuration");
+        }
+        return safeStorage(() => this.prisma.$transaction(async (tx) => {
+            const artifacts = await tx.artifact.findMany({
+                where: { kind },
+                orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+                take: limit,
+                include: {
+                    story: { include: { currentRevision: { select: { title: true } } } },
+                    revisions: { orderBy: { revision: "desc" }, take: 1 },
+                    _count: { select: { revisions: true } },
+                },
+            });
+            const activeRunIds = [...new Set(
+                artifacts.map((artifact) => artifact.activeRunId).filter((runId): runId is string => runId !== null),
+            )];
+            const activeRuns = activeRunIds.length === 0 ? [] : await tx.workflowRun.findMany({
+                where: { id: { in: activeRunIds } },
+                select: { id: true, status: true },
+            });
+            const activeStatusByRunId = new Map<string, "queued" | "running">();
+            for (const run of activeRuns) {
+                if (run.status === "queued") {
+                    activeStatusByRunId.set(run.id, "queued");
+                } else if (run.status === "running" || run.status === "waiting") {
+                    activeStatusByRunId.set(run.id, "running");
+                }
+            }
+            const items = await Promise.all(artifacts.map(async (artifact) => {
+                const latestRow = artifact.revisions[0];
+                let latest: RevisionSummary | null = null;
+                if (latestRow) {
+                    const { sections: _sections, input: _input, ...summary } = await this.deepReadDetail(tx, latestRow, artifact.storyId);
+                    latest = revisionSummarySchema.parse(summary);
+                }
+                const activeStatus = artifact.activeRunId ? (activeStatusByRunId.get(artifact.activeRunId) ?? null) : null;
+                return {
+                    artifactId: artifact.id,
+                    storyId: artifact.storyId,
+                    storyTitle: artifact.story.currentRevision?.title ?? null,
+                    kind: "story-deep-read" as const,
+                    activeRunId: activeStatus ? artifact.activeRunId : null,
+                    activeStatus,
+                    revisionCount: artifact._count.revisions,
+                    latest,
+                    updatedAt: artifact.updatedAt.toISOString(),
+                };
+            }));
+            return checked(() => deepReadArtifactListSchema.parse({ items }));
+        }));
     }
 }

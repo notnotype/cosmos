@@ -248,6 +248,22 @@ export const artifactSnapshotSchema = z.object({
 export const artifactReadSchema = z.union([
     z.object({ artifact: z.null() }).strict(), z.object({ artifact: artifactSnapshotSchema }).strict(),
 ]);
+export const deepReadArtifactListItemSchema = z.object({
+    artifactId: id,
+    storyId: id,
+    storyTitle: z.string().nullable(),
+    kind: z.literal("story-deep-read"),
+    activeRunId: id.nullable(),
+    activeStatus: z.enum(["queued", "running"]).nullable(),
+    revisionCount: count,
+    latest: revisionSummarySchema.nullable(),
+    updatedAt: z.string().datetime(),
+}).strict();
+
+export const deepReadArtifactListSchema = z.object({
+    items: deepReadArtifactListItemSchema.array(),
+}).strict();
+
 export type InputProjection = z.infer<typeof inputProjectionSchema>;
 export type SourceStatus = z.infer<typeof sourceStatusSchema>;
 export type DeepReadErrorCode = z.infer<typeof deepReadErrorCodeSchema>;
@@ -257,3 +273,5 @@ export type RevisionSummary = z.infer<typeof revisionSummarySchema>;
 export type RevisionDetail = z.infer<typeof revisionDetailSchema>;
 export type ArtifactSnapshot = z.infer<typeof artifactSnapshotSchema>;
 export type ArtifactRead = z.infer<typeof artifactReadSchema>;
+export type DeepReadArtifactListItem = z.infer<typeof deepReadArtifactListItemSchema>;
+export type DeepReadArtifactList = z.infer<typeof deepReadArtifactListSchema>;

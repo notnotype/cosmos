@@ -160,6 +160,20 @@ export function StoryReading({ storyId }: { storyId: string }) {
         }
     };
 
+    const pinArtifactToBoard = async (artifactId: string): Promise<void> => {
+        try {
+            const board = await client.ensureDefaultBoard();
+            await client.pinSpotlight({
+                boardId: board.id,
+                targetType: "artifact",
+                targetId: artifactId,
+            });
+            showNotice(messages.reading.deepRead.pinnedNotice);
+        } catch (caught) {
+            setError(readError(caught));
+        }
+    };
+
     /**
      * 归并目标候选（判据 R3：不要求用户粘贴内部 Story ID）。
      *
@@ -295,7 +309,7 @@ export function StoryReading({ storyId }: { storyId: string }) {
                         </div>
                     </article>
 
-                    <DeepReadPanel storyId={story.story.id} api={client} />
+                    <DeepReadPanel storyId={story.story.id} api={client} onPinArtifact={pinArtifactToBoard} />
 
                     <StoryAgentCandidatesPanel
                         key={story.story.id}

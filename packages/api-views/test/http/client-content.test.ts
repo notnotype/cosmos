@@ -66,6 +66,37 @@ describe("HttpCosmosClient structured reading", () => {
         await expect(client.proposeStoryAgentCandidate("story/1", request, " ")).rejects.toThrow();
         expect(requests).toHaveLength(2);
     });
+    it("cancels story agent generation and lists global candidates with validated query params", async () => {
+        const candidate = {
+            id: "candidate/1", storyId: "story/1", storyRevisionId: "story-revision-1",
+            producer: "agent", producerVersion: "story-agent@1", provider: "fake", model: "fixture",
+            inputSources: [], confidence: null, createdAt: "2026-10-08T12:00:00.000Z",
+            proposal: { task: "story.summarize", title: "Title", summary: "Summary", keyFacts: [] },
+        };
+        const cancelled = {
+            runId: "run/1", storyId: "story/1", task: "story.summarize",
+            status: "cancelled", candidateId: null, errorCode: null,
+        };
+        const globalList = {
+            items: [{ candidate, status: "pending", sourceStatus: "current", storyTitle: "Story 1" }],
+        };
+        const requests: { url: string; method: string | undefined; body: unknown }[] = [];
+        const client = new HttpCosmosClient({ baseUrl: "http://localhost:4310", fetch: async (input, init) => {
+            requests.push({ url: String(input), method: init?.method, body: init?.body ? JSON.parse(String(init.body)) : null });
+            return Response.json(init?.method === "POST" ? cancelled : globalList);
+        } });
+        expect(await client.cancelStoryAgentGeneration("story/1", "run/1")).toEqual(cancelled);
+        expect(await client.listStoryAgentCandidatesGlobal({ status: "pending", limit: 25 })).toEqual(globalList);
+        expect(await client.listStoryAgentCandidatesGlobal()).toEqual(globalList);
+        for (const limit of [0, -1, 101, 1.5]) {
+            await expect(client.listStoryAgentCandidatesGlobal({ limit })).rejects.toBeInstanceOf(RangeError);
+        }
+        expect(requests).toEqual([
+            { url: "http://localhost:4310/api/v1/stories/story%2F1/agent-generations/run%2F1/cancellations", method: "POST", body: {} },
+            { url: "http://localhost:4310/api/v1/story-agent-candidates?status=pending&limit=25", method: "GET", body: null },
+            { url: "http://localhost:4310/api/v1/story-agent-candidates", method: "GET", body: null },
+        ]);
+    });
     it("sends a validated selection command to the encoded revision endpoint", async () => {
         const requests: { url: string; body: unknown; method: string | undefined }[] = [];
         const client = new HttpCosmosClient({ baseUrl: "http://localhost:4310", fetch: async (input, init) => {
@@ -169,6 +200,33 @@ describe("HttpCosmosClient deep reads", () => {
             const client = new HttpCosmosClient({ baseUrl: "http://localhost:4310", fetch: async () => Response.json(body, { status: Number(status) }) });
             await expect(client.createStoryDeepRead("s1", {}, "k1")).rejects.toMatchObject({ status, code, body });
         });
+    it("cancels deep-read generation and lists global deep-read artifacts with validated limits", async () => {
+        const { sections: _sections, input: _input, ...summary } = revision;
+        const cancelled = { ...generation, status: "cancelled" };
+        const listPayload = {
+            items: [{
+                artifactId: "a1", storyId: "story/1", storyTitle: "Story 1", kind: "story-deep-read",
+                activeRunId: null, activeStatus: null, revisionCount: 1, latest: summary,
+                updatedAt: generation.createdAt,
+            }],
+        };
+        const requests: { url: string; method: string | undefined; body: unknown }[] = [];
+        const client = new HttpCosmosClient({ baseUrl: "http://localhost:4310", fetch: async (input, init) => {
+            requests.push({ url: String(input), method: init?.method, body: init?.body ? JSON.parse(String(init.body)) : null });
+            return Response.json(init?.method === "POST" ? cancelled : listPayload);
+        } });
+        expect(await client.cancelStoryDeepReadGeneration("story/1", "run/1")).toEqual(cancelled);
+        expect(await client.listDeepReadArtifacts({ limit: 15 })).toEqual(listPayload);
+        expect(await client.listDeepReadArtifacts()).toEqual(listPayload);
+        for (const limit of [0, -1, 101, 2.5]) {
+            await expect(client.listDeepReadArtifacts({ limit })).rejects.toBeInstanceOf(RangeError);
+        }
+        expect(requests).toEqual([
+            { url: "http://localhost:4310/api/v1/stories/story%2F1/deep-reads/generations/run%2F1/cancellations", method: "POST", body: {} },
+            { url: "http://localhost:4310/api/v1/deep-reads?limit=15", method: "GET", body: null },
+            { url: "http://localhost:4310/api/v1/deep-reads", method: "GET", body: null },
+        ]);
+    });
 });
 
 describe("HttpCosmosClient search filters", () => {

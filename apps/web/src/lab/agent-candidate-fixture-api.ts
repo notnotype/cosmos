@@ -88,6 +88,17 @@ export function createAgentCandidateFixtureApi(story: StoryDetail,
             onCount(data.jobs.length);
             return job.generation;
         },
+        async cancelStoryAgentGeneration(_storyId: string, runId: string) {
+            const data = readStore();
+            const job = data.jobs.find((item) => item.generation.runId === runId);
+            if (!job) throw new Error("Synthetic missing job");
+            if (job.generation.status !== "completed" && job.generation.status !== "failed") {
+                job.generation.status = "cancelled";
+                job.generation.errorCode = null;
+                writeStore(data);
+            }
+            return job.generation;
+        },
         async decideStoryAgentCandidate(id: string, decision: "accept" | "reject") {
             const data = readStore();
             const record = data.records.find((item) => item.candidate.id === id);

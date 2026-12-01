@@ -1,13 +1,14 @@
 import "reflect-metadata";
-import { Bind, Body, Catch, Controller, Get, Headers, HttpCode, HttpException, Inject, Param, Post, UseFilters,
+import { Bind, Body, Catch, Controller, Get, Headers, HttpCode, HttpException, Inject, Param, Post, Query, UseFilters,
     type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import { StoryDeepReadWorkflowControl } from "../application/story-deep-read-workflow-control.js";
 import { StoryDeepReadError } from "../application/story-deep-read-preparation.js";
-import { artifactReadSchema, deepReadGenerationRequestSchema, deepReadGenerationSchema, storyDeepReadRevisionDetailSchema } from "@cosmos/api-views";
+import { artifactReadSchema, deepReadArtifactListSchema, deepReadGenerationRequestSchema, deepReadGenerationSchema, storyDeepReadRevisionDetailSchema } from "@cosmos/api-views";
 import { z } from "zod";
 
 export type StoryDeepReadControl = Pick<StoryDeepReadWorkflowControl,
-    "enqueueStoryDeepRead" | "getDeepReadGeneration" | "getDeepReadArtifact" | "getDeepReadRevision">;
+    "enqueueStoryDeepRead" | "getDeepReadGeneration" | "getDeepReadArtifact" | "getDeepReadRevision"
+    | "cancelDeepReadGeneration" | "listDeepReadArtifacts">;
 const id = z.string().trim().min(1).max(200);
 
 @Catch()
@@ -63,5 +64,26 @@ export class StoryDeepReadController {
     async storyDeepReadRevision(storyId: unknown, revision: unknown) {
         const value = input(z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().positive().safe()), revision);
         return storyDeepReadRevisionDetailSchema.parse(await this.control.getDeepReadRevision(input(id, storyId), value));
+    }
+
+    @Post("stories/:storyId/deep-reads/generations/:runId/cancellations")
+    @HttpCode(200)
+    @Bind(Param("storyId"), Param("runId"))
+    async cancelStoryDeepReadGeneration(storyId: unknown, runId: unknown) {
+        return deepReadGenerationSchema.parse(
+            await this.control.cancelDeepReadGeneration(input(id, storyId), input(id, runId)),
+        );
+    }
+
+    @Get("deep-reads")
+    @Bind(Query("limit"))
+    async listDeepReadArtifacts(rawLimit: unknown) {
+        const limit = rawLimit === undefined
+            ? 20
+            : input(
+                z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().min(1).max(100).safe()),
+                rawLimit,
+            );
+        return deepReadArtifactListSchema.parse(await this.control.listDeepReadArtifacts(limit));
     }
 }

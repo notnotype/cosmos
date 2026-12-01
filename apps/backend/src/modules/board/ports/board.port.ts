@@ -5,6 +5,8 @@ export interface BoardTargetReaderPort {
     resolveCanonicalStoryId(storyId: string): Promise<string | null>;
     resolveCanonicalTopicId(topicId: string): Promise<string | null>;
     loadSpotlightTargetTitle(targetType: string, targetId: string): Promise<string | null>;
+    resolveArtifactTarget(artifactId: string): Promise<{ artifactId: string; storyId: string; title: string | null } | null>;
+    loadArtifactSpotlightMetadata(artifactIds: readonly string[]): Promise<Map<string, { title: string | null; storyId: string }>>;
 }
 
 export interface SpotlightPlacementWriterPort {

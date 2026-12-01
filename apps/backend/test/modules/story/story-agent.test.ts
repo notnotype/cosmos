@@ -113,7 +113,7 @@ describe("StoryAgent candidate boundary", () => {
         f.invoke.mockResolvedValueOnce({ content: JSON.stringify({ ...summary, keyFacts: [{ text: "PRIVATE-FACT", evidence: ["PRIVATE-REFERENCE"] }] }),
             toolCalls: [], usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 }, provider: "fake", model: "fixture", finishReason: "stop", metadata: {} });
         const save = vi.fn<StoryAgentCandidateRepository["save"]>();
-        const service = new StoryAgentService(f.agent, new StoryAgentCandidates({ save, decide: vi.fn(), list: async () => [] }), host);
+        const service = new StoryAgentService(f.agent, new StoryAgentCandidates({ save, decide: vi.fn(), list: async () => [], listGlobal: async () => [] }), host);
         await expect(service.propose({ storyId: "story-1", task: "story.summarize", sources: [binding] }, context)).rejects.toThrow();
         expect(save).not.toHaveBeenCalled();
     });
@@ -150,7 +150,7 @@ describe("StoryAgent candidate boundary", () => {
         const f = fixture({ ...summary, keyFacts: [] });
         const save = vi.fn<StoryAgentCandidateRepository["save"]>(async (candidate) => ({ candidate, status: "pending" }));
         const decide = vi.fn<StoryAgentCandidateRepository["decide"]>();
-        const candidates = new StoryAgentCandidates({ save, decide, list: async () => [] });
+        const candidates = new StoryAgentCandidates({ save, decide, list: async () => [], listGlobal: async () => [] });
         const service = new StoryAgentService(f.agent, candidates, host);
         const result = await service.propose({ storyId: "story-1", task: "story.summarize" }, context);
         expect(result.status).toBe("pending");
@@ -165,7 +165,7 @@ describe("StoryAgent candidate boundary", () => {
     it("does not persist a proposal when invocation finishes after cancellation", async () => {
         const f = fixture({ ...summary, keyFacts: [] });
         const save = vi.fn<StoryAgentCandidateRepository["save"]>();
-        const candidates = new StoryAgentCandidates({ save, decide: vi.fn(), list: async () => [] });
+        const candidates = new StoryAgentCandidates({ save, decide: vi.fn(), list: async () => [], listGlobal: async () => [] });
         const service = new StoryAgentService(f.agent, candidates, host);
         const controller = new AbortController();
         f.invoke.mockImplementationOnce(async () => {

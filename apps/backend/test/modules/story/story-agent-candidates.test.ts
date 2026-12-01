@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import type { StoryAgentCandidate } from "@cosmos/api-views";
 import { createFixtureSource, withRepository } from "../../fixtures/storage-index.fixtures.js";
 import { PrismaStoryAgentCandidateRepository } from "../../../src/modules/story/adapters/story-agent-candidates-adapter.js";
-
+import { StoryAgentCandidates } from "../../../src/modules/story/application/story-agent-candidates.js";
 it("saves without formal writes, accepts atomically, rejects repeats and stale inputs", async () => {
     await withRepository("story-agent-candidates", async (_repository, prisma) => {
         await prisma.story.create({ data: { id: "story", kind: "document" } });
@@ -72,5 +72,96 @@ it("rolls back all relations and audit when a later relation fails", async () =>
         expect(await prisma.entryRelation.count()).toBe(0);
         expect(await prisma.domainEvent.count()).toBe(eventCount);
         expect(await prisma.storyAgentCandidate.findUniqueOrThrow({ where: { id: candidate.id } })).toMatchObject({ status: "pending" });
+    });
+});
+
+it("lists global candidates with status filter, storyTitle projection, sourceStatus and empty state", async () => {
+    await withRepository("story-agent-candidates-global", async (repository, prisma) => {
+        const port = new PrismaStoryAgentCandidateRepository(prisma);
+        const service = new StoryAgentCandidates(port);
+        const summaryAuthority = { allowedProfiles: ["summary-only"] as const };
+
+        expect(await service.listGlobal({}, summaryAuthority)).toEqual([]);
+
+        const source = await createFixtureSource(repository, { name: "Global candidate source", config: {} });
+        await prisma.story.create({ data: { id: "story-1", kind: "document" } });
+        await prisma.storyRevision.create({ data: { id: "rev-1", storyId: "story-1", title: "Story One" } });
+        await prisma.story.update({ where: { id: "story-1" }, data: { currentRevisionId: "rev-1" } });
+
+        await prisma.story.create({ data: { id: "story-2", kind: "document" } });
+        await prisma.storyRevision.create({ data: { id: "rev-2", storyId: "story-2", title: "Story Two" } });
+        await prisma.story.update({ where: { id: "story-2" }, data: { currentRevisionId: "rev-2" } });
+
+        await prisma.entry.create({ data: { id: "entry-1", sourceInstanceId: source.id, canonicalExternalId: "e1", storyId: "story-1" } });
+        await prisma.observation.create({ data: { id: "obs-1", sourceInstanceId: source.id, entryId: "entry-1", externalKey: "e1", sourceLocatorJson: "{}" } });
+        await prisma.entryRevision.create({ data: { id: "er-1", entryId: "entry-1", revision: 1, title: "Entry 1", contentText: "Body 1", contentFingerprint: "fp-1", evidenceObservationId: "obs-1" } });
+        await prisma.contentRepresentation.create({
+            data: { id: "rep-1", entryRevisionId: "er-1", representationVersion: 1, parserVersion: "p@1", status: "complete", blocksJson: "[]", contentText: "Body 1", qualitySignalsJson: "{}" },
+        });
+        await prisma.entryRevision.update({ where: { id: "er-1" }, data: { currentRepresentationId: "rep-1" } });
+        await prisma.entry.update({ where: { id: "entry-1" }, data: { currentRevisionId: "er-1" } });
+
+        await prisma.entry.create({ data: { id: "entry-2", sourceInstanceId: source.id, canonicalExternalId: "e2", storyId: "story-2" } });
+        await prisma.observation.create({ data: { id: "obs-2", sourceInstanceId: source.id, entryId: "entry-2", externalKey: "e2", sourceLocatorJson: "{}" } });
+        await prisma.entryRevision.create({ data: { id: "er-2", entryId: "entry-2", revision: 1, title: "Entry 2", contentText: "Body 2", contentFingerprint: "fp-2", evidenceObservationId: "obs-2" } });
+        await prisma.contentRepresentation.create({
+            data: { id: "rep-2", entryRevisionId: "er-2", representationVersion: 1, parserVersion: "p@1", status: "complete", blocksJson: "[]", contentText: "Body 2", qualitySignalsJson: "{}" },
+        });
+        await prisma.entryRevision.update({ where: { id: "er-2" }, data: { currentRepresentationId: "rep-2" } });
+        await prisma.entry.update({ where: { id: "entry-2" }, data: { currentRevisionId: "er-2" } });
+
+        const cand1: StoryAgentCandidate = {
+            id: "cand-1", storyId: "story-1", storyRevisionId: "rev-1", producer: "agent",
+            producerVersion: "story-agent@1", provider: "fake", model: "fixture",
+            inputSources: [{ entryRevisionId: "er-1", representationVersion: 1 }],
+            confidence: null, createdAt: "2026-10-08T10:00:00.000Z",
+            proposal: { task: "story.summarize", title: "Suggested One", summary: "Summary 1", keyFacts: [] },
+        };
+        const cand2: StoryAgentCandidate = {
+            id: "cand-2", storyId: "story-2", storyRevisionId: "rev-2", producer: "agent",
+            producerVersion: "story-agent@1", provider: "fake", model: "fixture",
+            inputSources: [{ entryRevisionId: "er-2", representationVersion: 1 }],
+            confidence: null, createdAt: "2026-10-08T11:00:00.000Z",
+            proposal: { task: "story.review-content-quality", findings: [] },
+        };
+        const cand3: StoryAgentCandidate = {
+            id: "cand-3", storyId: "story-1", storyRevisionId: "rev-1", producer: "agent",
+            producerVersion: "story-agent@1", provider: "fake", model: "fixture",
+            inputSources: [],
+            confidence: null, createdAt: "2026-10-08T12:00:00.000Z",
+            proposal: { task: "story.summarize", title: "Accepted One", summary: "Summary 3", keyFacts: [] },
+        };
+
+        await port.save(cand1);
+        await port.save(cand2);
+        await port.save(cand3);
+        await port.decide({ candidateId: cand2.id, decision: "reject", actorId: "human" });
+        await port.decide({ candidateId: cand3.id, decision: "accept", actorId: "human" });
+
+        // Supersede entry-1's representation so cand1 shows sourceStatus: "superseded"
+        await prisma.contentRepresentation.create({
+            data: { id: "rep-1-v2", entryRevisionId: "er-1", representationVersion: 2, parserVersion: "p@2", status: "complete", blocksJson: "[]", contentText: "Body 1 v2", qualitySignalsJson: "{}" },
+        });
+        await prisma.entryRevision.update({ where: { id: "er-1" }, data: { currentRepresentationId: "rep-1-v2" } });
+
+        const all = await service.listGlobal({}, summaryAuthority);
+        expect(all).toHaveLength(3);
+        expect(all.map((item) => [item.candidate.id, item.status, item.storyTitle, item.sourceStatus])).toEqual([
+            ["cand-3", "accepted", "Accepted One", "current"],
+            ["cand-2", "rejected", "Story Two", "current"],
+            ["cand-1", "pending", "Accepted One", "superseded"],
+        ]);
+
+        const pendingOnly = await service.listGlobal({ status: "pending" }, summaryAuthority);
+        expect(pendingOnly.map((item) => item.candidate.id)).toEqual(["cand-1"]);
+
+        const rejectedOnly = await service.listGlobal({ status: "rejected" }, summaryAuthority);
+        expect(rejectedOnly.map((item) => item.candidate.id)).toEqual(["cand-2"]);
+
+        const limited = await service.listGlobal({ limit: 2 }, summaryAuthority);
+        expect(limited.map((item) => item.candidate.id)).toEqual(["cand-3", "cand-2"]);
+
+        await expect(service.listGlobal({ limit: 0 }, summaryAuthority)).rejects.toThrow("Invalid Story candidate limit");
+        await expect(service.listGlobal({ limit: 101 }, summaryAuthority)).rejects.toThrow("Invalid Story candidate limit");
     });
 });

@@ -9,7 +9,7 @@ Task 35 的前端重做；含 Phase 1 采集链路与 Phase 2 组织/看板浏�
 
 ## 最后更新
 
-2026-11-12（Task 42：Story Agent 超时表单与安全失败提示）。
+2026-12-01（Phase 3 产物与 Agent 生成控制闭环：生成取消、看板深入报告区块与热点固定、整理页聚合分区与 SSE 映射）。
 
 ## 组件定位
 
@@ -21,7 +21,7 @@ Web Client 是 `apps/web/src/app/` 下的一个 client-side Next App Router 应�
 1.5 先试用后由维护者收敛到 1.25（2026-10-03）；
 **悬浮侧栏跟随滚动**（`sticky top-[calc(4rem+2.5em)]`，2026-10-03），其高度仍由内容撑开
 （导航项超过视口高度时底部会被裁，见 ADR-0029 的 Revisit Gate 第 1 条）；十一个路由是 `/`（看板）、`/library`（信息库与检索）、
-`/topics`、`/entities`、`/organize`（标签/收藏夹/收藏/批注/已保存视图）、`/automation`
+`/topics`、`/entities`、`/organize`（标签/收藏夹/收藏/批注/已保存视图/深入报告/待审建议）、`/automation`
 （来源/采集计划/连接/运行记录）、`/models`（模型：服务商凭证与模型目录）、`/settings`、`/system`、
 `/stories/:id`（读一条内容）与 `/dev/components`
 （组件实验室）。各页只挂载自己那几个域 hook，使用 `HttpCosmosClient` 读取 Feed/Source/Health 与来源定义
@@ -114,6 +114,18 @@ Story 失败使用稳定错误码映射固定中文指导：超时、凭证、�
 编辑从模型快照回填；只改名称等 metadata 时保留原价格未知状态，不强迫旧模型补缓存价格。主动改价格配置须补齐普通四价并提交完整价格组。保存成功按服务端快照更新，失败保留草稿；409 version_conflict 明示冲突且不自动重试，显式重新加载需确认放弃当前草稿，再读取最新快照供核对。保存动作不调用真实模型。
 
 重建验收覆盖创建/编辑保存与回填、启用/关闭阶梯、零价/未知、旧模型 metadata-only、409 保稿及重新加载确认、设置摘要高档四价、预估端点跨阈值和实际费用历史缺项。实现锚点：[模型列表](../../../apps/web/src/features/models/view/provider-models-section.tsx)、[编辑行](../../../apps/web/src/features/models/view/provider-model/configured-model-row.tsx)、[价格表单](../../../apps/web/src/features/models/view/provider-model/model-pricing-fields.tsx)、[草稿命令](../../../apps/web/src/features/models/model/provider-model-draft.ts)、[模型详情](../../../apps/web/src/features/models/view/model-details.tsx)。功能已实现，整体验证进行中，浏览器实际运行证据与全仓结果由 [Task 42 本轮过程](../../../.agents/tasks/42-default-model-ui-api/walkthrough.md)记录，不能把测试用例已收集视为浏览器通过。
+
+## Phase 3 产物与 Agent 生成控制闭环 Web 行为补充
+
+- **Story 阅读页（`/stories/:id`）**：
+  - 深入阅读面板根 `<section>` 挂载 `id="story-deep-read"`；生成中（`queued`/`running`）展示「取消生成」按钮并调用 `cancelStoryDeepReadGeneration`（清理 `sessionStorage` pending 记录并刷新产物状态，遇 409 静默同步终态）；存在 `artifact.current` 时展示「固定报告到看板」按钮，调用默认看板 `pinSpotlight({ targetType: "artifact" })`。
+  - Story Agent 建议面板在 `queued`/`running` 态展示「取消生成」按钮并调用 `cancelStoryAgentGeneration`（成功后清 `sessionStorage` 并触发结算刷新，遇 409 重读终态）。
+- **首页看板（`/`）与实时订阅（`LiveProvider`）**：
+  - 看板编辑态区块类型新增「深入阅读报告」（`artifact-list`），默认条数上限 10，自取 `listDeepReadArtifacts` 展示标题、版本号（`vN`）、所属 Story 与生成中状态，点击直达 `/stories/:storyId#story-deep-read`。
+  - 热点区块（`spotlight`）识别 `targetType === "artifact"` 并渲染「报告」徽标，存在 `targetStoryId` 时点击直达 `/stories/:targetStoryId#story-deep-read`（缺失则降级为不可点击文本）。
+  - `LiveProvider` 新增 `"artifacts"` 主题，映射 `artifact.revision_published.v1 -> artifacts`、`run.started.v1 -> automation`、`run.cancelled.v1 -> automation`；首页与整理页深入报告分区订阅 `"artifacts"` 自动刷新。
+- **整理页（`/organize`）**：在保留既有 9 项侧栏导航前提下，新增 `?tab=artifacts`（深入报告：跨 Story 汇总、直达 `#story-deep-read`、支持固定到看板）与 `?tab=candidates`（待审建议：按 `pending`/`accepted`/`rejected`/`all` 筛选、直接接受/拒绝，并对质量检查任务及非 `current` 来源保持禁用「接受」保护）。
+- **验证锚点**：组件单测见 `apps/web/test/features/{story/view/deep-read-panel,story/view/story-panel/agent-candidates,board/view/artifact-list-block,organize/view/artifacts-and-candidates-sections}.test.ts`，端到端浏览器闭环见 `apps/web/test/browser/artifact-agent-loop.spec.ts`。
 
 ## 非目标/边界
 

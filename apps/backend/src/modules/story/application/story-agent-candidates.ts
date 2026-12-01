@@ -1,4 +1,9 @@
-import { storyAgentCandidateSchema, type StoryAgentCandidate, type StoryAgentCandidateRecordContract } from "@cosmos/api-views";
+import {
+    storyAgentCandidateSchema,
+    type StoryAgentCandidate,
+    type StoryAgentCandidateListItem,
+    type StoryAgentCandidateRecordContract,
+} from "@cosmos/api-views";
 import { requireContentProfile, type ContentReadAuthority } from "../../content/index.js";
 
 export type StoryAgentCandidateStatus = "pending" | "accepted" | "rejected";
@@ -13,6 +18,10 @@ export interface StoryAgentCandidateRecord {
 export interface StoryAgentCandidateRepository {
     save(candidate: StoryAgentCandidate): Promise<StoryAgentCandidateRecord>;
     list(storyId: string): Promise<readonly StoryAgentCandidateRecord[]>;
+    listGlobal(options: {
+        status?: StoryAgentCandidateStatus;
+        limit?: number;
+    }): Promise<readonly StoryAgentCandidateListItem[]>;
     decide(input: {
         candidateId: string;
         decision: "accept" | "reject";
@@ -43,6 +52,21 @@ export class StoryAgentCandidates {
         requireContentProfile(authority, "summary-only");
         if (!storyId.trim()) throw new Error("Invalid Story candidate story ID");
         return this.repository.list(storyId);
+    }
+
+    async listGlobal(
+        options: { status?: StoryAgentCandidateStatus; limit?: number },
+        authority: ContentReadAuthority,
+    ): Promise<readonly StoryAgentCandidateListItem[]> {
+        requireContentProfile(authority, "summary-only");
+        const limit = options.limit ?? 50;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+            throw new Error("Invalid Story candidate limit");
+        }
+        if (options.status !== undefined && options.status !== "pending" && options.status !== "accepted" && options.status !== "rejected") {
+            throw new Error("Invalid Story candidate status");
+        }
+        return this.repository.listGlobal({ status: options.status, limit });
     }
 
     async decide(

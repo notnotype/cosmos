@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-11-12（Task 42：Story Agent 超时设置与持久失败码投影；封口分册按本页补充更正）。
+2026-12-01（Phase 3 产物与 Agent 生成控制闭环：新增 4 条生成取消与全局列表路由、Deep Read 失败码透出、Spotlight `artifact` 目标与看板 `artifact-list` 区块）。
 
 ## 组件定位
 
@@ -95,6 +95,20 @@ Story 失败查询从相同 Story Workflow Run 下终态失败的 Activity Job �
 ### Story Job 与 Attempt 安全读补充
 
 本节优先于封口分册中的通用错误原文规则。`GET /runs/:runId/jobs`、`GET /jobs/:jobId`、`GET /jobs/:jobId/attempts` 与 `GET /attempts/:attemptId` 对 `cosmos.story-agent` 只输出失败码白名单与固定安全消息，未知/缺失码为 `generation_failed`，取消无错误；Story Job `result` 始终为空，内部持久诊断不经这些路径公开。无法证明所属 Workflow 的孤立 Activity 不返回原始错误/结果，无父 Job 的 Attempt 列表为空、单项为 404。其它已识别的 Workflow 和 legacy Job 保持原诊断合同。
+
+## Phase 3 产物与 Agent 生成控制闭环路由补充
+
+在 Task 44 冻结的 160 条基线路由之外，以下 4 条增量路由由 `apps/backend/test/composition/api-route-table.test.ts` 中的 `POST_TASK44_ADDED_ROUTES` 显式看守（历史快照 JSON 保持只读）：
+
+| 方法与路径（均在 `/api/v1` 下） | 输入与响应 |
+| --- | --- |
+| `POST /stories/:storyId/deep-reads/generations/:runId/cancellations` | 200 `DeepReadGeneration`（`status: "cancelled"`）；同事务校验 Run 归属、未发布 Revision，调用 `cancelWorkflowRunInTransaction` 并清理 `Artifact.activeRunId`/`activeStartedAt`；已发布或 `completed`/`failed` 报 409，重复取消幂等返回 `cancelled`，不存在或不归属报 404。 |
+| `GET /deep-reads` | 可选 query `limit`（缺省 20，严格整数 1..100，非法 400）；200 `DeepReadArtifactList`（按 `updatedAt desc, id desc` 排序，不含 `sections` 与来源正文）。 |
+| `POST /stories/:storyId/agent-generations/:runId/cancellations` | 200 `StoryAgentGeneration`（`status: "cancelled"`）；校验 `cosmos.story-agent` Run 与 `storyId` 归属（否则 404），`completed`/`failed` 报 409，重复取消幂等返回 `cancelled`。 |
+| `GET /story-agent-candidates` | 可选 query `status`（`pending`/`accepted`/`rejected`）与 `limit`（缺省 50，严格整数 1..100，非法 400）；200 `StoryAgentCandidateList`（按 `createdAt desc, id desc` 排序，批量投影 `storyTitle` 与实时 `sourceStatus`）。 |
+
+- **Deep Read 失败码透出**：`GET /stories/:storyId/deep-reads/generations/:runId` 保留先查 `failed_terminal` Activity Job 的逻辑；无命中且 `WorkflowRun` 状态为 `failed` 时，按白名单精确匹配 `WorkflowRun.errorMessage` 透出 `budget_exhausted` 与 `malformed_payload`，其余文本仍降级为 `generation_failed`。
+- **看板与 Spotlight 扩展**：`POST /board-blocks` 接受 `type: "artifact-list"`（config 白名单 `{ limit? }`）；`POST /spotlight-placements` 接受 `targetType: "artifact"`（缺失返回 404 `ArtifactNotFoundError`，同 `(boardId, targetType, targetId)` 幂等），`GET /spotlight-placements` 与 `GET /exports/user-data` 经 `BoardTargetReaderPort` 批量解析最新 `ArtifactRevision.headline`（无版本回退 Story 标题）与 `targetStoryId`（不引入 `board -> story` 模块耦合）。
 
 ## 非目标/边界
 

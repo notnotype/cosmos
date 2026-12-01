@@ -6,7 +6,7 @@
 
 ## 最后更新
 
-2026-11-12（Task 42：Story Agent 超时设置与公开失败码补充）。
+2026-12-01（Phase 3 产物与 Agent 生成控制闭环：全局报告/候选列表 DTO、看板 `artifact-list` 区块与 Spotlight `artifact` 目标）。
 
 ## 组件定位
 
@@ -66,6 +66,14 @@
 - cost 四项按各自互斥用量乘同一档单价/1000000，total 为四项之和，币种来自模型，旧模型 USD，不换汇。普通输入/输出价格任一未知或非法始终省略整个 cost；缓存价格未知且对应非零用量也省略，缓存为 0 时该项费用可为 0。阶梯启用却阈值非法/高档缺失，以及金额运算溢出时省略 cost，不生成部分总额。可计价的新运行即使缓存为 0 也输出缓存分项；历史缺项仍缺项，已持久化实际 cost 不重算。
 
 重建验收须覆盖创建缺四价拒绝、合法零价、关闭清空、启用缺项拒绝、完整组 PATCH/metadata-only 保留、旧快照解析、缓存未知 0/非0、272000/272001 整次选档、总量安全整数与金额溢出、历史费用不变。实现/测试锚点：[配置 schema](../../../packages/api-views/src/provider-model.ts)、[配置测试](../../../packages/api-views/test/provider-model.test.ts)、[调用 schema](../../../packages/api-views/src/agent.ts)、[调用适配器](../../../apps/backend/src/modules/agent/adapters/pi-ai/invocation-v2.ts)、[调用行为测试](../../../apps/backend/test/modules/agent/pi-ai-invocation-v2.test.ts)。
+
+## Phase 3 产物与 Agent 生成控制闭环当前合同补充
+
+本节补充封口分册与 Task 42/43 之后新增的共享 DTO 与看板枚举（源码位于 `packages/api-views/src/{story-deep-read,story-agent,board}.ts`，公共导出面由 `packages/api-views/entry-surface.txt` 冻结）：
+
+- **全局深入阅读报告列表（`DeepReadArtifactList` / `DeepReadArtifactListItem`）**：`deepReadArtifactListItemSchema` 为 strict 对象 `{ artifactId, storyId, storyTitle, kind: "story-deep-read", activeRunId, activeStatus: "queued" | "running" | null, revisionCount, latest: RevisionSummary | null, updatedAt }`；`deepReadArtifactListSchema` 为 strict `{ items }`。严格排除 `sections` 与来源正文。
+- **全局 Story Agent 候选列表（`StoryAgentCandidateList` / `StoryAgentCandidateListItem`）**：`storyAgentCandidateListItemSchema` 扩展 `storyAgentCandidateRecordSchema` 并增加 `storyTitle: string | null`（strict）；`storyAgentCandidateListSchema` 为 strict `{ items }`。
+- **看板 `artifact-list` 区块与 Spotlight `artifact` 目标**：`blockTypeSchema` 扩展为 `feed | spotlight | source-health | topic-list | collection | artifact-list`，`blockConfigSchemas["artifact-list"]` 为 strict `{ limit? }`（1–100，类型 `ArtifactListBlockConfig`）；`spotlightTargetTypeSchema` 扩展为 `story | topic | artifact`（仍拒绝 `workspace`）；`spotlightPlacementSchema` 增加向后兼容的可选字段 `targetStoryId: string | null | undefined`（后端对 `artifact` 填充所属 `storyId`，对 `story`/`topic` 填充 `null`）。
 
 ## 非目标/边界
 

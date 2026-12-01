@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-11-11（Task 42：新增系统配置读写方法及新旧响应边界）。
+2026-12-01（Phase 3 产物与 Agent 生成控制闭环：新增 4 个生成取消与全局列表方法）。
 
 ## 组件定位
 
@@ -49,6 +49,19 @@ Web 页面读取 Feed/Source/Health、触发 Source 操作或订阅 SSE，或 No
 `createConfiguredModel(providerId,input,idempotencyKey)` 在发送前解析创建 schema，补齐创建默认币种/阶梯字段，但不补普通四价；`updateConfiguredModel(providerId,modelId,input,idempotencyKey)` 解析更新 schema，拒绝部分价格组，metadata-only 维持原请求不拼入价格默认值。两者分别 POST 模型集合、PATCH Provider 下模型单项，携带 Idempotency-Key；返回及 list/get/defaultModel 均通过同一模型快照 schema，保留零价/未知缓存和历史默认解析。精确字段与计价语义见 [公共合同](../contracts/0001-public-contracts.md#模型定价与调用费用当前合同)。
 
 客户端不选价格档、不换汇、不重算持久费用，也不在 409 时自动重传。重建须观察真实发送 body：创建含四价、PATCH metadata-only 无价格键、完整价格组原样携带、缺项发送前拒绝，以及响应保留币种/缓存/高档。实现与测试见[模型客户端](../../../packages/api-views/src/http/client-configured-models.ts)、[模型客户端测试](../../../packages/api-views/test/http/client-configured-models.test.ts)和[系统配置客户端测试](../../../packages/api-views/test/http/client-system-config.test.ts)。功能已实现，整体验证状态由本轮 Task 记录。
+
+## Phase 3 产物与 Agent 生成控制方法
+
+以下方法由 `ContentClient` 提供（源码见 `packages/api-views/src/http/client-content.ts`，测试见 `packages/api-views/test/http/client-content.test.ts`）：
+
+| Client method | HTTP method/path | 输入校验与输出 schema |
+| --- | --- | --- |
+| `cancelStoryDeepReadGeneration(storyId, runId)` | `POST /api/v1/stories/:encodedStoryId/deep-reads/generations/:encodedRunId/cancellations` | body `{}`；返回 `DeepReadGeneration` |
+| `listDeepReadArtifacts({ limit? })` | `GET /api/v1/deep-reads` | `limit` 若传入须为 `1..100` 安全正整数（否则抛 `RangeError`）；返回 `DeepReadArtifactList` |
+| `cancelStoryAgentGeneration(storyId, runId)` | `POST /api/v1/stories/:encodedStoryId/agent-generations/:encodedRunId/cancellations` | body `{}`；返回 `StoryAgentGeneration` |
+| `listStoryAgentCandidatesGlobal({ status?, limit? })` | `GET /api/v1/story-agent-candidates` | `status` 可选 `pending`/`accepted`/`rejected`，`limit` 若传入须为 `1..100` 安全正整数（否则抛 `RangeError`）；返回 `StoryAgentCandidateList` |
+
+同时 `createBoardBlock` 支持 `type: "artifact-list"`、`pinSpotlight` 支持 `targetType: "artifact"`，`listSpotlightPlacements` / `pinSpotlight` 解析可选字段 `targetStoryId`。
 
 ## 概念与定义
 

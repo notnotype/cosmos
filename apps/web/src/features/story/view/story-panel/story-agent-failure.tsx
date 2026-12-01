@@ -11,14 +11,27 @@ export function StoryAgentGenerationNotice({
     canRecover,
     recovering,
     onRecover,
+    canCancel = false,
+    cancelling = false,
+    onCancel,
 }: {
     generation: StoryAgentGeneration;
     canRecover: boolean;
     recovering: boolean;
     onRecover: () => void;
+    canCancel?: boolean;
+    cancelling?: boolean;
+    onCancel?: () => void;
 }) {
     if (generation.status !== "failed") {
-        return <p role="status" className="text-sm [overflow-wrap:anywhere]">{copy.generationStatuses[generation.status]}</p>;
+        const showCancel = (generation.status === "queued" || generation.status === "running")
+            && canCancel && onCancel !== undefined;
+        return <div className="flex flex-wrap items-center gap-2 text-sm">
+            <p role="status" className="[overflow-wrap:anywhere]">{copy.generationStatuses[generation.status]}</p>
+            {showCancel && <Button type="button" variant="outline" size="sm" disabled={cancelling} onClick={onCancel}>
+                {cancelling ? copy.cancelling : copy.cancel}
+            </Button>}
+        </div>;
     }
     return <StoryAgentFailure
         errorCode={generation.errorCode}

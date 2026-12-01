@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type {
     BoardBlock,
     CollectionDetail,
+    DeepReadArtifactListItem,
     FeedItem,
     SavedView,
     SpotlightPlacement,
@@ -13,6 +14,7 @@ import type { HttpCosmosClient } from "@cosmos/api-views";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
+import { messages } from "@/shared/copy/messages";
 import { BlockPlaceholder, blockLimit, configString } from "./shared";
 
 
@@ -26,6 +28,7 @@ type BoardBlockContentProps = {
     openingTopicId: string | null;
     onOpenTopic: (topicId: string) => void;
     onOpenStory: (storyId: string) => void;
+    onOpenArtifact?: (storyId: string) => void;
     refreshToken: number;
 };
 
@@ -39,6 +42,7 @@ export function BoardBlockContent({
     openingTopicId,
     onOpenTopic,
     onOpenStory,
+    onOpenArtifact,
     refreshToken,
 }: BoardBlockContentProps) {
     switch (block.type) {
@@ -66,6 +70,7 @@ export function BoardBlockContent({
                     client={client}
                     boardId={boardId}
                     onOpenStory={onOpenStory}
+                    onOpenArtifact={onOpenArtifact}
                     onOpenTopic={onOpenTopic}
                     refreshToken={refreshToken}
                 />
@@ -95,6 +100,16 @@ export function BoardBlockContent({
                 />
             );
         }
+        case "artifact-list":
+            return (
+                <BoardArtifactListBlock
+                    client={client}
+                    limit={blockLimit(block, 10)}
+                    refreshToken={refreshToken}
+                    onOpenStory={onOpenStory}
+                    onOpenArtifact={onOpenArtifact}
+                />
+            );
         default:
             return <BlockPlaceholder text={`未知区块类型：${block.type}，可在编辑模式中移除。`} />;
     }
@@ -280,23 +295,225 @@ function BoardCollectionBlock({ client, collectionId, limit, onOpenStory }: Boar
     );
 }
 
+type BoardArtifactListBlockProps = {
+    client: Pick<HttpCosmosClient, "listDeepReadArtifacts">;
+    limit: number;
+    refreshToken: number;
+    onOpenStory: (storyId: string) => void;
+    onOpenArtifact?: (storyId: string) => void;
+};
+
+export type BoardArtifactListViewProps = {
+    state: "loading" | "loaded" | "error";
+    items: readonly DeepReadArtifactListItem[];
+    onOpenStory: (storyId: string) => void;
+    onOpenArtifact?: (storyId: string) => void;
+};
+
+export function BoardArtifactListView({ state, items, onOpenStory, onOpenArtifact }: BoardArtifactListViewProps) {
+    if (state === "loading") {
+        return <BlockPlaceholder text={messages.home.blocks.artifactListLoading} />;
+    }
+    if (state === "error") {
+        return <BlockPlaceholder text={messages.home.blocks.artifactListError} />;
+    }
+    if (items.length === 0) {
+        return <BlockPlaceholder text={messages.home.blocks.artifactListEmpty} />;
+    }
+    return (
+        <ul className="grid gap-1">
+            {items.map((item) => {
+                const headline = item.latest?.headline ?? item.storyTitle ?? item.storyId;
+                const storySubtitle = item.storyTitle && item.storyTitle !== headline
+                    ? item.storyTitle
+                    : null;
+                return (
+                    <li key={item.artifactId} data-artifact-id={item.artifactId}>
+                        <button
+                            type="button"
+                            onClick={() => (onOpenArtifact ?? onOpenStory)(item.storyId)}
+                            className="flex w-full items-center justify-between gap-2 rounded-sm border bg-card px-3 py-2 text-left hover:bg-muted/40 focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+                        >
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm">{headline}</p>
+                                {storySubtitle ? (
+                                    <p className="truncate text-xs text-muted-foreground">{storySubtitle}</p>
+                                ) : null}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                                {item.latest ? (
+                                    <Badge variant="secondary">
+                                        {messages.home.blocks.artifactListVersion(item.latest.revision)}
+                                    </Badge>
+                                ) : null}
+                                {item.activeStatus ? (
+                                    <Badge variant="outline">
+                                        {messages.home.blocks.artifactListGenerating}
+                                    </Badge>
+                                ) : null}
+                            </div>
+                        </button>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+export function BoardArtifactListBlock({
+    client,
+    limit,
+    refreshToken,
+    onOpenStory,
+    onOpenArtifact,
+}: BoardArtifactListBlockProps) {
+    const [items, setItems] = useState<readonly DeepReadArtifactListItem[]>([]);
+    const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
+
+    useEffect(() => {
+        let cancelled = false;
+        client.listDeepReadArtifacts({ limit })
+            .then((result) => {
+                if (!cancelled) {
+                    setItems(result.items);
+                    setState("loaded");
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setState("error");
+                }
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [client, limit, refreshToken]);
+
+    return (
+        <BoardArtifactListView
+            state={state}
+            items={items}
+            onOpenStory={onOpenStory}
+            onOpenArtifact={onOpenArtifact}
+        />
+    );
+}
+
 type BoardSpotlightBlockProps = {
-    client: HttpCosmosClient;
+    client: Pick<HttpCosmosClient, "listSpotlightPlacements" | "unpinSpotlight">;
     boardId: string;
     onOpenStory: (storyId: string) => void;
     onOpenTopic: (topicId: string) => void;
+    onOpenArtifact?: (storyId: string) => void;
     refreshToken: number;
 };
+
+export type BoardSpotlightViewProps = {
+    state: "loading" | "loaded" | "error";
+    placements: readonly SpotlightPlacement[] | null;
+    onOpenStory: (storyId: string) => void;
+    onOpenTopic: (topicId: string) => void;
+    onOpenArtifact?: (storyId: string) => void;
+    onUnpin: (placementId: string) => void;
+};
+
+function spotlightBadgeLabel(targetType: string): string {
+    if (targetType === "story") {
+        return "Story";
+    }
+    if (targetType === "artifact") {
+        return messages.home.spotlight.artifactBadge;
+    }
+    return "Topic";
+}
+
+export function BoardSpotlightView({
+    state,
+    placements,
+    onOpenStory,
+    onOpenTopic,
+    onOpenArtifact,
+    onUnpin,
+}: BoardSpotlightViewProps) {
+    if (state === "loading") {
+        return <BlockPlaceholder text="正在读取固定内容…" />;
+    }
+    if (state === "error") {
+        return <BlockPlaceholder text="固定内容读取失败。" />;
+    }
+    if (!placements || placements.length === 0) {
+        return <BlockPlaceholder text="暂无固定内容；在 Story/Topic 详情中固定后会在热点区展示。" />;
+    }
+    return (
+        <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+            {placements.map((placement) => {
+                const badgeLabel = spotlightBadgeLabel(placement.targetType);
+                const targetStoryId = placement.targetType === "artifact"
+                    ? placement.targetStoryId?.trim() || null
+                    : null;
+                const clickable = placement.targetType === "story"
+                    || placement.targetType === "topic"
+                    || (placement.targetType === "artifact" && targetStoryId !== null);
+                const label = (
+                    <>
+                        <Badge variant="secondary" className="mr-2">
+                            {badgeLabel}
+                        </Badge>
+                        {placement.targetTitle ?? "（目标已不可读）"}
+                    </>
+                );
+                return (
+                    <li
+                        key={placement.id}
+                        data-placement-id={placement.id}
+                        className="flex items-center justify-between gap-2 rounded-sm border bg-card px-3 py-2 text-sm"
+                    >
+                        {clickable ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (placement.targetType === "story") {
+                                        onOpenStory(placement.targetId);
+                                    } else if (placement.targetType === "topic") {
+                                        onOpenTopic(placement.targetId);
+                                    } else if (placement.targetType === "artifact" && targetStoryId) {
+                                        (onOpenArtifact ?? onOpenStory)(targetStoryId);
+                                    }
+                                }}
+                                className="min-w-0 flex-1 truncate text-left hover:text-primary focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+                            >
+                                {label}
+                            </button>
+                        ) : (
+                            <span className="min-w-0 flex-1 truncate text-left">
+                                {label}
+                            </span>
+                        )}
+                        <Button
+                            size="xs"
+                            variant="ghost"
+                            aria-label={`解除固定 ${placement.targetTitle ?? "这条内容"}`}
+                            onClick={() => onUnpin(placement.id)}
+                        >
+                            解除
+                        </Button>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
 
 /**
  * 人工固定 Spotlight 区块：自取本 Board 的 active placements（附带目标标题），
  * 点击打开目标、可逐项解除。自动 policy 推荐后置 Phase 4（REC-014）。
  */
-function BoardSpotlightBlock({
+export function BoardSpotlightBlock({
     client,
     boardId,
     onOpenStory,
     onOpenTopic,
+    onOpenArtifact,
     refreshToken,
 }: BoardSpotlightBlockProps) {
     const [placements, setPlacements] = useState<readonly SpotlightPlacement[] | null>(null);
@@ -332,53 +549,18 @@ function BoardSpotlightBlock({
         };
     }, [client, boardId, refreshToken]);
 
-    if (state === "loading") {
-        return <BlockPlaceholder text="正在读取固定内容…" />;
-    }
-    if (state === "error") {
-        return <BlockPlaceholder text="固定内容读取失败。" />;
-    }
-    if (!placements || placements.length === 0) {
-        return <BlockPlaceholder text="暂无固定内容；在 Story/Topic 详情中固定后会在热点区展示。" />;
-    }
     return (
-        <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-            {placements.map((placement) => (
-                <li
-                    key={placement.id}
-                    data-placement-id={placement.id}
-                    className="flex items-center justify-between gap-2 rounded-sm border bg-card px-3 py-2 text-sm"
-                >
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (placement.targetType === "story") {
-                                onOpenStory(placement.targetId);
-                            } else if (placement.targetType === "topic") {
-                                onOpenTopic(placement.targetId);
-                            }
-                        }}
-                        className="min-w-0 flex-1 truncate text-left hover:text-primary focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
-                    >
-                        <Badge variant="secondary" className="mr-2">
-                            {placement.targetType === "story" ? "Story" : "Topic"}
-                        </Badge>
-                        {placement.targetTitle ?? "（目标已不可读）"}
-                    </button>
-                    <Button
-                        size="xs"
-                        variant="ghost"
-                        aria-label={`解除固定 ${placement.targetTitle ?? "这条内容"}`}
-                        onClick={() => {
-                            void client.unpinSpotlight(placement.id).then(() => {
-                                load();
-                            });
-                        }}
-                    >
-                        解除
-                    </Button>
-                </li>
-            ))}
-        </ul>
+        <BoardSpotlightView
+            state={state}
+            placements={placements}
+            onOpenStory={onOpenStory}
+            onOpenTopic={onOpenTopic}
+            onOpenArtifact={onOpenArtifact}
+            onUnpin={(placementId) => {
+                void client.unpinSpotlight(placementId).then(() => {
+                    load();
+                });
+            }}
+        />
     );
 }

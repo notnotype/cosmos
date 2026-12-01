@@ -12,4 +12,15 @@ export const home = {
     finishEditing: "完成编辑",
     newBoardName: "新看板名称",
     createBoard: "新建看板",
+    blocks: {
+        artifactListLabel: "深入阅读报告",
+        artifactListLoading: "正在读取深入阅读报告…",
+        artifactListError: "深入阅读报告读取失败。",
+        artifactListEmpty: "还没有深入阅读报告；在任意 Story 阅读页点击「生成深入阅读」后会出现在这里。",
+        artifactListGenerating: "生成中",
+        artifactListVersion: (revision: number) => `v${revision}`,
+    },
+    spotlight: {
+        artifactBadge: "报告",
+    },
 } as const;

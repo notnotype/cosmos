@@ -6,6 +6,7 @@ const requestSchema = z.object({
     messages: z.array(z.object({ role: z.string(), content: z.string().nullable().optional() }).passthrough()),
 }).passthrough();
 let calls = 0;
+const storyCalls = new Map();
 
 // Only the isolated browser Worker's preload owns this reserved origin; production configuration and URL policy stay unchanged.
 globalThis.fetch = async (input, init) => {
@@ -53,9 +54,15 @@ globalThis.fetch = async (input, init) => {
         if (!strictReport.sections[0]?.evidence[0] || strictReport.sections[0].evidence[0].blockId !== block.id) throw new Error("Deep-read fixture evidence was not allowlisted");
         responseText = JSON.stringify(report);
     } else {
-        const prompt = z.object({ task: z.literal("story.summarize") }).passthrough().parse(parsed);
-        responseText = JSON.stringify({ task: prompt.task, title: `Synthetic generated title ${calls}`,
-            summary: `Isolated model summary ${calls}`, keyFacts: [] });
+        const prompt = z.object({
+            task: z.literal("story.summarize"),
+            story: z.object({ storyId: z.string().min(1) }).passthrough().optional(),
+        }).passthrough().parse(parsed);
+        const storyKey = prompt.story?.storyId ?? "global";
+        const storyCall = (storyCalls.get(storyKey) ?? 0) + 1;
+        storyCalls.set(storyKey, storyCall);
+        responseText = JSON.stringify({ task: prompt.task, title: `Synthetic generated title ${storyCall}`,
+            summary: `Isolated model summary ${storyCall}`, keyFacts: [] });
     }
     const chunk = (delta, finishReason, usage) => ({ id: `chatcmpl-synthetic-${calls}`, object: "chat.completion.chunk",
         created: 1_793_000_000, model: body.model, choices: [{ index: 0, delta, finish_reason: finishReason }],

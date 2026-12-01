@@ -69,6 +69,20 @@ export function createDeepReadFixtureApi(scene: string, storyId: string, behavio
             save(store);
             return value;
         },
+        async cancelStoryDeepReadGeneration(_id, runId) {
+            const store = load();
+            const value: DeepReadGeneration = {
+                ...(store.generation ?? generation(runId)),
+                runId,
+                status: "cancelled",
+                publishedRevision: null,
+                errorCode: null,
+            };
+            store.generation = value;
+            for (const key of Object.keys(store.keys)) if (store.keys[key]?.runId === runId) store.keys[key] = value;
+            save(store);
+            return value;
+        },
         async storyDeepReadArtifact(): Promise<ArtifactRead> {
             const store = load();
             onCount(store.count);

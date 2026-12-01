@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    artifactReadSchema, artifactSnapshotSchema, deepReadErrorCodeSchema, deepReadGenerationRequestSchema,
+    artifactReadSchema, artifactSnapshotSchema, deepReadArtifactListItemSchema, deepReadArtifactListSchema,
+    deepReadErrorCodeSchema, deepReadGenerationRequestSchema,
     deepReadGenerationSchema, deepReadLimits, deepReadRequestHashInputSchema, inputProjectionSchema,
     normalizeReportInput, reportBlockInputSchema, reportBlockSchema, reportInlineInputSchema,
     reportInputSchema, reportSectionInputSchema, reportSectionSchema, revisionSummarySchema,
@@ -30,6 +31,11 @@ function sections() {
 const detail = () => ({ ...summary(), sections: sections(), input: input() });
 const artifact = () => ({ id: "artifact", storyId: "story", kind: "story-deep-read", generation: null,
     revisions: [summary()], current: detail() });
+const artifactListItem = () => ({
+    artifactId: "artifact", storyId: "story", storyTitle: "Story title", kind: "story-deep-read",
+    activeRunId: null, activeStatus: null, revisionCount: 1, latest: summary(),
+    updatedAt: "2026-11-19T00:00:00.000Z",
+});
 
 // Every public boundary rejects unknown data rather than silently stripping it.
 describe("deep-read strict public contracts", () => {
@@ -39,6 +45,8 @@ describe("deep-read strict public contracts", () => {
         ["read", artifactReadSchema, { artifact: artifact() }],
         ["snapshot", artifactSnapshotSchema, artifact()],
         ["summary", revisionSummarySchema, summary()],
+        ["artifact list item", deepReadArtifactListItemSchema, artifactListItem()],
+        ["artifact list", deepReadArtifactListSchema, { items: [artifactListItem()] }],
         ["detail", storyDeepReadRevisionDetailSchema, detail()],
         ["section", reportSectionSchema, sections()[0]],
         ["block", reportBlockSchema, sections()[0]?.blocks[0]],
@@ -115,6 +123,11 @@ describe("deep-read strict public contracts", () => {
         expect(artifactSnapshotSchema.safeParse({ ...snapshot, revisions: [...revisions].reverse() }).success).toBe(false);
         expect(artifactSnapshotSchema.safeParse({ ...artifact(), generation: { ...generation(), status: "cancelled" } }).success).toBe(false);
         expect(artifactSnapshotSchema.safeParse({ ...artifact(), current: { ...detail(), storyId: "other" } }).success).toBe(false);
+    });
+    it("rejects sections or unknown fields in global deep-read artifact summaries", () => {
+        expect(deepReadArtifactListItemSchema.safeParse({ ...artifactListItem(), latest: detail() }).success).toBe(false);
+        expect(deepReadArtifactListItemSchema.safeParse({ ...artifactListItem(), sections: [] }).success).toBe(false);
+        expect(deepReadArtifactListSchema.safeParse({ items: [{ ...artifactListItem(), latest: null, revisionCount: 0, activeRunId: "run", activeStatus: "running" }] }).success).toBe(true);
     });
 });
 

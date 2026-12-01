@@ -50,7 +50,16 @@ function fixture() {
             return { id: "artifact", storyId: "story", kind: "story-deep-read", current: revision, revisions: revision ? [summary] : [],
                 generation: { runId: run.runId, storyId: "story", status: "queued", modelId: "selected", provider: null, model: null,
                     createdAt: time, publishedRevision: null, errorCode: null } };
-        }) };
+        }),
+        cancelStoryDeepReadGeneration: vi.fn(async (storyId, runId) => {
+            if (!run || run.runId !== runId || storyId !== "story") throw new StoryDeepReadError("not_found");
+            if (revision) throw new StoryDeepReadError("conflict");
+            if (run.status === "completed" || run.status === "failed") throw new StoryDeepReadError("conflict");
+            run = { ...run, status: "cancelled" };
+            return run;
+        }),
+        listStoryDeepReadArtifacts: vi.fn(async () => ({ items: [] })),
+    };
     const workflows = { loadWorkflowEnvelope: vi.fn(async () => run), findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => run) };
     const failureCodes = { getStoryAgentFailureCode: vi.fn(async (): Promise<string | null> => "PRIVATE_PROVIDER_ERROR") };
     const control = new StoryDeepReadWorkflowControl({ store, workflows, stories, content, systemConfig, failureCodes });
@@ -165,5 +174,25 @@ describe("deep read workflow control", () => {
         vi.mocked(f.store.getStoryDeepReadArtifact).mockRejectedValue(new Error("PRIVATE_DATABASE_PATH"));
         await expect(f.control.getDeepReadArtifact("story")).rejects.toMatchObject({ code: "dependency_unavailable", message: "Story deep read storage temporarily unavailable" });
         await expect(f.control.enqueueStoryDeepRead({ ...request, idempotencyKey: " " })).rejects.toMatchObject({ code: "validation_failed" });
+    });
+    it("cancels an active deep-read generation and validates global list limits", async () => {
+        const f = fixture();
+        const queued = await f.control.enqueueStoryDeepRead(request);
+        const cancelled = await f.control.cancelDeepReadGeneration("story", queued.runId);
+        expect(cancelled).toMatchObject({ runId: queued.runId, storyId: "story", status: "cancelled", publishedRevision: null, errorCode: null });
+        await expect(f.control.cancelDeepReadGeneration(" ", queued.runId)).rejects.toMatchObject({ code: "validation_failed" });
+        await expect(f.control.cancelDeepReadGeneration("story", " ")).rejects.toMatchObject({ code: "validation_failed" });
+        await expect(f.control.cancelDeepReadGeneration("other", queued.runId)).rejects.toMatchObject({ code: "not_found" });
+
+        f.publish();
+        await expect(f.control.cancelDeepReadGeneration("story", queued.runId)).rejects.toMatchObject({ code: "conflict" });
+
+        expect(await f.control.listDeepReadArtifacts()).toEqual({ items: [] });
+        expect(f.store.listStoryDeepReadArtifacts).toHaveBeenLastCalledWith(20);
+        await f.control.listDeepReadArtifacts(50);
+        expect(f.store.listStoryDeepReadArtifacts).toHaveBeenLastCalledWith(50);
+        for (const invalidLimit of [0, -1, 101, 1.5]) {
+            await expect(f.control.listDeepReadArtifacts(invalidLimit)).rejects.toMatchObject({ code: "validation_failed" });
+        }
     });
 });

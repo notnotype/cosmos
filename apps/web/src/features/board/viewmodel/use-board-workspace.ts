@@ -118,9 +118,9 @@ export function useBoardWorkspace(ctx: WorkspaceContext, storyApi: StoryApi, top
         }
     };
 
-    /** 把当前 Story/Topic 固定到当前看板热点区（Spotlight 人工固定，ADR-0010）。 */
+    /** 把当前 Story/Topic/Artifact 固定到当前看板热点区（Spotlight 人工固定，ADR-0010）。 */
     const pinToBoard = async (
-        targetType: "story" | "topic",
+        targetType: "story" | "topic" | "artifact",
         targetId: string,
     ): Promise<void> => {
         if (!board) {
@@ -137,12 +137,17 @@ export function useBoardWorkspace(ctx: WorkspaceContext, storyApi: StoryApi, top
         }
     };
 
+    const bumpBoardRefreshToken = (): void => {
+        setBoardRefreshToken((token) => token + 1);
+    };
+
 
     return {
         board,
         boardCommands,
         boardEditing,
         boardRefreshToken,
+        bumpBoardRefreshToken,
         boards,
         createBoard,
         newBoardName,

@@ -76,6 +76,7 @@ export function HomeBoardPage() {
         boardCommands,
         boardEditing,
         boardRefreshToken,
+        bumpBoardRefreshToken,
         boards,
         createBoard,
         newBoardName,
@@ -123,6 +124,12 @@ export function HomeBoardPage() {
     const openStoryPage = useCallback(
         async (storyId: string): Promise<void> => {
             router.push(`/stories/${encodeURIComponent(storyId)}`);
+        },
+        [router],
+    );
+    const openArtifactPage = useCallback(
+        (storyId: string): void => {
+            router.push(`/stories/${encodeURIComponent(storyId)}#story-deep-read`);
         },
         [router],
     );
@@ -176,6 +183,9 @@ export function HomeBoardPage() {
     useLiveTopic("automation", () => {
         void refreshRef.current();
         void loadPlansRef.current();
+    });
+    useLiveTopic("artifacts", () => {
+        bumpBoardRefreshToken();
     });
 
     /**
@@ -267,6 +277,7 @@ export function HomeBoardPage() {
                     openingTopicId={openingTopicId}
                     onOpenTopic={(topicId) => void openTopic(topicId)}
                     onOpenStory={openStoryPage}
+                    onOpenArtifact={openArtifactPage}
                     editable={boardEditing}
                     commands={boardCommands}
                     savedViews={savedViews}

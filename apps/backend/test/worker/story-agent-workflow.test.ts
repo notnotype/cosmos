@@ -327,3 +327,109 @@ it("pins omitted default model across enqueue-to-retry and succeeds on second at
         });
     });
 });
+
+it("cancels an active run via control.cancel and blocks late worker candidate persistence via lease fence", async () => {
+    await withRepository("story-agent-control-cancel", async (repository) => {
+        await repository.prisma.story.create({ data: { id: "story", kind: "document" } });
+        await repository.prisma.storyRevision.create({ data: { id: "base", storyId: "story", title: "Original" } });
+        await repository.prisma.story.update({ where: { id: "story" }, data: { currentRevisionId: "base" } });
+
+        const candidates = new PrismaStoryAgentCandidateRepository(repository.prisma);
+        const modelId = "configured-model-id";
+        const model = {
+            modelId: "synthetic-model", modelName: "Synthetic", providerId: "synthetic-provider", api: "openai-completions" as const,
+            baseUrl: "https://synthetic.invalid/v1", contextWindow: 4096, maxOutputTokens: 256, secretRef: "opaque-ref",
+            inputPricePerMillion: 1, outputPricePerMillion: 1,
+        };
+        const complete = vi.fn(async () => ({
+            role: "assistant" as const,
+            content: [{ type: "text" as const, text: JSON.stringify({
+                task: "story.summarize", title: "Late Suggested", summary: "Late summary", keyFacts: [],
+            }) }],
+            api: "openai-completions" as const, provider: "synthetic-provider", model: "synthetic-model",
+            usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2,
+                cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+            stopReason: "stop" as const, timestamp: 0,
+        }));
+
+        let control!: application.StoryAgentWorkflowControl;
+        let lateSaveError: unknown = null;
+        let saveAttempted = false;
+        const host = createWorkflowHost({
+            prisma: repository.prisma,
+            blobs: repository.blobs,
+            owner: "worker-cancel",
+            leaseMs: 60_000,
+            definitions: [application.createStoryAgentWorkflowDefinition()],
+            actions: [
+                createWorkerAgentInvocationV2Action({
+                    models: { resolve: async (id: string | null) => id === modelId ? model : null },
+                    secrets: {
+                        read: async () => "synthetic-key",
+                        put: async () => { throw new Error("Unexpected write"); },
+                        delete: async () => false,
+                    },
+                    client: { complete },
+                }),
+                application.createStoryAgentSaveAction({
+                    saveGenerated: async (candidate, fence) => {
+                        saveAttempted = true;
+                        const cancelled = await control.cancel("story", queued.runId);
+                        expect(cancelled).toMatchObject({
+                            runId: queued.runId,
+                            storyId: "story",
+                            task: "story.summarize",
+                            status: "cancelled",
+                            candidateId: null,
+                            errorCode: null,
+                        });
+                        try {
+                            return await candidates.saveGenerated(candidate, fence);
+                        } catch (error) {
+                            lateSaveError = error;
+                            throw error;
+                        }
+                    },
+                }),
+            ],
+        });
+
+        control = new application.StoryAgentWorkflowControl({
+            store: host.store,
+            candidates,
+            systemConfig: activeModelConfig(modelId),
+            failureCodes: new PrismaStoryAgentFailureCodeReader(repository.prisma),
+            stories: { readStory: async () => ({ storyId: "story", storyRevisionId: "base", title: "Original", summary: "", entryRevisionIds: [] }) },
+            content: new application.ContentQuery({ readContentSource: async () => { throw new Error("Unexpected body read"); } }),
+        });
+
+        // Queued run cancelled directly before any worker polls
+        const queuedOnly = await control.enqueue({ storyId: "story", task: "story.summarize", modelId, idempotencyKey: "cancel-queued" });
+        expect(queuedOnly.status).toBe("queued");
+        const cancelledQueued = await control.cancel("story", queuedOnly.runId);
+        expect(cancelledQueued).toMatchObject({
+            runId: queuedOnly.runId, storyId: "story", task: "story.summarize", status: "cancelled", candidateId: null, errorCode: null,
+        });
+        expect(await control.cancel("story", queuedOnly.runId)).toEqual(cancelledQueued);
+
+        // Active running workflow cancelled mid-flight right before late worker save
+        const queued = await control.enqueue({ storyId: "story", task: "story.summarize", modelId, idempotencyKey: "cancel-running" });
+        for (let step = 0; step < 30; step += 1) {
+            await host.runLane.pollOnce();
+            await host.activityWorker.pollOnce();
+            await host.completionDispatcher.pollOnce();
+            if (saveAttempted) break;
+        }
+        await drainWorkflow(host, queued.runId);
+
+        expect(saveAttempted).toBe(true);
+        expect(lateSaveError).toBeInstanceOf(Error);
+        expect((lateSaveError as Error).message).toContain("Workflow Run fence lost");
+        expect(await control.read("story", queued.runId)).toMatchObject({
+            runId: queued.runId, storyId: "story", task: "story.summarize", status: "cancelled", candidateId: null, errorCode: null,
+        });
+        await expect(control.cancel("other-story", queued.runId)).rejects.toMatchObject({ code: "not_found" });
+        expect(await repository.prisma.storyAgentCandidate.count()).toBe(0);
+        expect(await repository.prisma.storyRevision.count()).toBe(1);
+    });
+});

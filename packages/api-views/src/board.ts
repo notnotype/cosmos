@@ -6,6 +6,7 @@ export const blockTypeSchema = z.enum([
     "source-health",
     "topic-list",
     "collection",
+    "artifact-list",
 ]);
 
 export type BlockType = z.infer<typeof blockTypeSchema>;
@@ -36,6 +37,7 @@ export const blockConfigSchemas = {
         collectionId: z.string().trim().min(1).max(300).optional(),
         limit: blockLimitSchema,
     }).strict(),
+    "artifact-list": z.object({ limit: blockLimitSchema }).strict(),
 } as const;
 
 
@@ -48,6 +50,8 @@ export type SourceHealthBlockConfig = z.infer<typeof blockConfigSchemas["source-
 export type TopicListBlockConfig = z.infer<typeof blockConfigSchemas["topic-list"]>;
 
 export type CollectionBlockConfig = z.infer<typeof blockConfigSchemas.collection>;
+
+export type ArtifactListBlockConfig = z.infer<typeof blockConfigSchemas["artifact-list"]>;
 
 /**
  * Config whitelist schema for one block type, or null for an unknown type.
@@ -209,12 +213,12 @@ export type BoardCommandAck = z.infer<typeof boardCommandAckSchema>;
 
 /**
  * Manual spotlight placement (ADR-0010 decision 3): write-side target enum
- * story/topic, read-side targetType stays permissive for future kinds. It
- * shares the placement contract with the future automatic policy — v1 only
+ * story/topic/artifact, read-side targetType stays permissive for future kinds.
+ * It shares the placement contract with the future automatic policy — v1 only
  * writes `source: "manual"` with a null `expiresAt`.
  */
 
-export const spotlightTargetTypeSchema = z.enum(["story", "topic"]);
+export const spotlightTargetTypeSchema = z.enum(["story", "topic", "artifact"]);
 
 
 export const spotlightPlacementSchema = z.object({
@@ -229,6 +233,7 @@ export const spotlightPlacementSchema = z.object({
     expiresAt: z.string().nullable(),
     // Resolved display title so a spotlight block renders without N+1 lookups.
     targetTitle: z.string().nullable(),
+    targetStoryId: z.string().nullable().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
 });

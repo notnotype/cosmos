@@ -284,3 +284,95 @@ it("rejects a colliding Run id as a business conflict and rolls back its new Art
         expect(await prisma.artifact.count()).toBe(1);
     });
 });
+
+it("atomically cancels an active generation, releases activeRunId for immediate re-enqueue, and keeps cancel idempotent", async () => {
+    await database(async (repo, prisma) => {
+        const first = await repo.enqueueStoryDeepRead(enqueue());
+        const cancelled = await repo.cancelStoryDeepReadGeneration("story", first.run.runId);
+        expect(cancelled).toMatchObject({ runId: first.run.runId, status: "cancelled" });
+        expect(await prisma.artifact.findUnique({ where: { id: first.artifactId } })).toMatchObject({
+            activeRunId: null, activeStartedAt: null,
+        });
+        expect(await prisma.domainEvent.count({ where: { workflowRunId: first.run.runId, type: "run.cancelled.v1" } })).toBe(1);
+
+        const second = await repo.enqueueStoryDeepRead(enqueue());
+        expect(second.reused).toBe(false);
+        expect(await prisma.artifact.findUnique({ where: { id: first.artifactId } })).toMatchObject({
+            activeRunId: second.run.runId,
+        });
+
+        // Repeated cancel on the first run is idempotent and does not disturb the new active slot.
+        expect(await repo.cancelStoryDeepReadGeneration("story", first.run.runId)).toMatchObject({
+            runId: first.run.runId, status: "cancelled",
+        });
+        expect(await prisma.artifact.findUnique({ where: { id: first.artifactId } })).toMatchObject({
+            activeRunId: second.run.runId,
+        });
+
+        await expect(repo.cancelStoryDeepReadGeneration("other", first.run.runId)).rejects.toMatchObject({ code: "not_found" });
+        await expect(repo.cancelStoryDeepReadGeneration("story", "missing-run")).rejects.toMatchObject({ code: "not_found" });
+
+        // Cancelling a published run is rejected as conflict even if status was not completed yet.
+        await repo.publishStoryDeepReadRevision(publish(await fence(prisma, second.run.runId)));
+        await expect(repo.cancelStoryDeepReadGeneration("story", second.run.runId)).rejects.toMatchObject({ code: "conflict" });
+
+        // Cancelling a failed run is rejected as conflict.
+        const third = await repo.enqueueStoryDeepRead(enqueue());
+        await prisma.workflowRun.update({ where: { id: third.run.runId }, data: { status: "failed" } });
+        await expect(repo.cancelStoryDeepReadGeneration("story", third.run.runId)).rejects.toMatchObject({ code: "conflict" });
+    });
+});
+
+it("lists deep-read artifacts ordered descending by updatedAt without sections or input", async () => {
+    await database(async (repo, prisma) => {
+        expect(await repo.listStoryDeepReadArtifacts(20)).toEqual({ items: [] });
+        await prisma.storyRevision.createMany({
+            data: [
+                { id: "rev-story", storyId: "story", title: "First Story Title" },
+                { id: "rev-other", storyId: "other", title: "Second Story Title" },
+            ],
+        });
+        await prisma.story.update({ where: { id: "story" }, data: { currentRevisionId: "rev-story" } });
+        await prisma.story.update({ where: { id: "other" }, data: { currentRevisionId: "rev-other" } });
+
+        const first = await repo.enqueueStoryDeepRead(enqueue());
+        await repo.publishStoryDeepReadRevision(publish(await fence(prisma, first.run.runId), "Published Report"));
+        await prisma.artifact.update({ where: { id: first.artifactId }, data: { updatedAt: new Date("2026-11-01T00:00:00.000Z") } });
+
+        const second = await repo.enqueueStoryDeepRead(enqueue(undefined, "other"));
+        await prisma.artifact.update({ where: { id: second.artifactId }, data: { updatedAt: new Date("2026-11-02T00:00:00.000Z") } });
+
+        const list = await repo.listStoryDeepReadArtifacts(10);
+        expect(list.items).toHaveLength(2);
+        expect(list.items[0]).toMatchObject({
+            artifactId: second.artifactId,
+            storyId: "other",
+            storyTitle: "Second Story Title",
+            kind: "story-deep-read",
+            activeRunId: second.run.runId,
+            activeStatus: "queued",
+            revisionCount: 0,
+            latest: null,
+        });
+        expect(list.items[1]).toMatchObject({
+            artifactId: first.artifactId,
+            storyId: "story",
+            storyTitle: "First Story Title",
+            kind: "story-deep-read",
+            activeRunId: null,
+            activeStatus: null,
+            revisionCount: 1,
+            latest: {
+                artifactId: first.artifactId,
+                storyId: "story",
+                workflowRunId: first.run.runId,
+                revision: 1,
+                headline: "Published Report",
+                sourceStatus: "unavailable",
+            },
+        });
+        expect(list.items[1]?.latest).not.toHaveProperty("sections");
+        expect(list.items[1]?.latest).not.toHaveProperty("input");
+        expect(JSON.stringify(list)).not.toContain("private-source-body-once");
+    });
+});

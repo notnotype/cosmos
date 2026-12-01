@@ -27,11 +27,12 @@ Story 深入阅读让用户在 Story 阅读页手动触发一次 Agent 读取，
    - 同 Story 存在活动 Run（`queued/running/waiting`）而键不同：409“该 Story 已有进行中的深入阅读”，不准备模型/来源、不新建 Run。
    - 没有活动 Run：解析模型与来源，冻结快照，原子创建 Run/Artifact/账本；202 返回 Generation。
 2. **生成读取**：`GET /stories/:storyId/deep-reads/generations/:runId` 返回 200 Generation；Run 必须属于该 Story 与 deep-read 定义。Run 失败仍返回 200 `failed` + 安全 `errorCode`，不伪装 HTTP 失败；已发布 Revision 优先于 Workflow 完成标记。
-3. **产物读取**：`GET /stories/:storyId/deep-reads` 返回 `{artifact:null}`（Story 存在但从未生成）或 ArtifactSnapshot：元数据、活动 generation（如有）、最近 50 条 revision 摘要、current 完整版。Story 不存在是 404。
-4. **单版本读取**：`GET /stories/:storyId/deep-reads/revisions/:revision` 返回该 Story 的完整已发布版本；不存在/不匹配 404。
-5. **生成过程**：Workflow `cosmos.story-deep-read@1` 先调用 `agent.invoke@2`（工具为空、输出上限 6000、超时来自 `storyAgentTimeoutSeconds`），只接受 `finishReason=stop`、无 toolCalls、严格 JSON 且 `normalizeReportInput` 成功的输出；随后调用 `artifact.publish@1` 持久发布。任何解析/结构/长度/发布失败都不产生半成品。
-6. **Web**：Story 阅读页左栏关键事实后显示入口；生成中每 1 秒轮询、sessionStorage 同键恢复；409 读活动 generation；成功显示报告/证据/费用/模型/版本；失败保留旧版并用新键重试；证据抽屉精确读取指定 revision/representation 并定位 block。
-
+3. **生成取消**：`POST /stories/:storyId/deep-reads/generations/:runId/cancellations` 返回 200 Generation（`status: "cancelled"`）。在单一事务内校验 Run 归属与未发布 Revision，调用 `cancelWorkflowRunInTransaction` 并同步清理 `Artifact.activeRunId` / `activeStartedAt`，取消后可立即以新键重新入队而不再触发 409；对已发布或 `completed`/`failed` Run 返回 409；重复取消幂等清槽并返回 `cancelled`。
+4. **产物读取**：`GET /stories/:storyId/deep-reads` 返回 `{artifact:null}`（Story 存在但从未生成）或 ArtifactSnapshot：元数据、活动 generation（如有）、最近 50 条 revision 摘要、current 完整版。Story 不存在是 404。
+5. **全局报告列表**：`GET /api/v1/deep-reads?limit=`（`limit` 缺省 20、范围 1..100）按 `updatedAt desc, id desc` 返回 `DeepReadArtifactList`（仅含摘要、版本号、所属 Story 标题与活动生成状态，绝不含 `sections` 或来源正文）。
+6. **单版本读取**：`GET /stories/:storyId/deep-reads/revisions/:revision` 返回该 Story 的完整已发布版本；不存在/不匹配 404。
+7. **生成过程**：Workflow `cosmos.story-deep-read@1` 先调用 `agent.invoke@2`（工具为空、输出上限 6000、超时来自 `storyAgentTimeoutSeconds`），只接受 `finishReason=stop`、无 toolCalls、严格 JSON 且 `normalizeReportInput` 成功的输出；随后调用 `artifact.publish@1` 持久发布。任何解析/结构/长度/发布失败都不产生半成品。
+8. **Web**：Story 阅读页左栏关键事实后显示入口（根容器 `id="story-deep-read"`）；生成中每 1 秒轮询、sessionStorage 同键恢复并提供「取消生成」按钮；409 读活动 generation；成功显示报告/证据/费用/模型/版本并提供「固定报告到看板」按钮；失败保留旧版并用新键重试；证据抽屉精确读取指定 revision/representation 并定位 block；`/organize?tab=artifacts` 与首页看板 `artifact-list` 区块、Spotlight `artifact` 固定项可跨篇回看并直达 `#story-deep-read`。
 ## 4. 输入
 
 - `Idempotency-Key`：trim 后非空、≤200；缺失/超限 400。
@@ -85,7 +86,7 @@ Story 深入阅读让用户在 Story 阅读页手动触发一次 Agent 读取，
 - 409：同键异 hash、跨 kind 同键、活动期不同键、不可归并冲突。
 - 503：仅可重试的锁/事务/连接竞争耗尽（`dependency_unavailable`, retryable=true）。
 - 500：非重试/未知存储故障的安全兜底。
-- Run 失败码：`timeout/authentication_required/rate_limited/budget_exhausted/invalid_configuration/dependency_unavailable/malformed_payload`，未知 `generation_failed`；Workflow 自抛 JSON/长度错误无 failed Job 时回 `generation_failed`（安全回退）。
+- Run 失败码：`timeout/authentication_required/rate_limited/budget_exhausted/invalid_configuration/dependency_unavailable/malformed_payload`，未知 `generation_failed`；先查终态失败的 `workflow-activity` Job，若无命中且为失败的 `cosmos.story-deep-read` Run，则按严格全等白名单（`STORY_DEEP_READ_WORKFLOW_ERROR_MESSAGES`）匹配 `WorkflowRun.errorMessage` 透出 `budget_exhausted`（`finishReason=length`）或 `malformed_payload`（JSON/结构/证据非法），其它原始错误文案一律 fail-closed 至 `generation_failed`。
 - body-parser 错误仅对 deep-read POST 归一为固定 400/413 `validation_failed`；其它路径保持原行为。
 - sourceStatus：`unavailable` 优先，其次 `superseded`，否则 `current`；不阻塞旧正文阅读。
 
@@ -119,11 +120,11 @@ Story 深入阅读让用户在 Story 阅读页手动触发一次 Agent 读取，
 
 ## 13. 实现与测试锚点
 
-- 合同：`packages/contracts/src/story-deep-read.ts` 与 `.test.ts`、`entry-surface.txt`。
-- 持久化：`packages/storage-prisma/prisma/schema.prisma`、`prisma/migrations/20261119150000_story_deep_read_artifact/`、`src/repository/story-deep-read.ts`、`src/story-deep-read-repository.test.ts`、`src/story-deep-read-migration.test.ts`、`src/workflow-host-store/envelope-store.ts`。
-- 应用/Worker：`packages/application/src/story-deep-read-{preparation,workflow-control,workflow,publish,store}.ts` 与测试；`apps/worker/src/main.ts` 注册与 `story-deep-read-registration.test.ts`。
-- API/Transport：`apps/api/src/story-deep-read.controller.ts`、`app.module.ts`、`request-logging.ts`、`model-provider-storage-integration` 等测试；`packages/transport-http/src/client-content.ts` 与测试。
-- Web：`apps/web/src/components/cosmos/deep-read-panel.tsx`、`story-panel/deep-read-evidence.tsx`、`use-deep-read.ts`、`deep-read-panel.test.ts`、`e2e/browser/story-deep-read.spec.ts`、组件实验室。
+- 合同：`packages/api-views/src/story-deep-read.ts` 与 `packages/api-views/test/story-deep-read.test.ts`、`packages/api-views/entry-surface.txt`。
+- 持久化：`apps/backend/prisma/schema.prisma`、`apps/backend/prisma/migrations/20261119150000_story_deep_read_artifact/`、`apps/backend/src/modules/story/adapters/story-deep-read-adapter.ts`、`apps/backend/src/modules/story/adapters/story-agent-failure-code.ts`、`apps/backend/src/modules/workflow/adapters/workflow-host-store/{envelope-store,run-lifecycle-store}.ts`。
+- 应用/Worker：`apps/backend/src/modules/story/application/story-deep-read-{preparation,workflow-control,workflow,publish}.ts`、`apps/backend/src/modules/story/ports/story-deep-read-store.port.ts`、`apps/backend/test/modules/story/story-deep-read-*.test.ts`、`apps/backend/test/worker/story-deep-read-e2e-errors.test.ts`。
+- API/Transport：`apps/backend/src/modules/story/controller/story-deep-read.controller.ts`、`packages/api-views/src/http/client-content.ts` 与 `packages/api-views/test/http/client-content.test.ts`。
+- Web：`apps/web/src/features/story/view/deep-read-panel.tsx`、`apps/web/src/features/story/viewmodel/use-deep-read.ts`、`apps/web/src/features/organize/view/sections/artifacts-section.tsx`、`apps/web/src/features/board/view/board-view/blocks.tsx`、`apps/web/test/browser/{story-deep-read,artifact-agent-loop}.spec.ts`、组件实验室。
 
 ## 未验证边界
 
@@ -131,4 +132,4 @@ Story 深入阅读让用户在 Story 阅读页手动触发一次 Agent 读取，
 - 完整 acceptance/e2e/全量 browser 门禁与远端 CI（以 Task 43 walkthrough 为准）。
 - Kernel 值阈值与 60k 快照在真实运行时的存储/传输上限；只在测试中实测字符预算。
 - 失败调用的费用不可见；文件包/HTML/Workspace/Knowledge/Research/编辑/批注/导出/定时刷新后置。
-- 旧 Story Agent 的默认模型传参疑点与 runtime retry fence 未在本功能修复。
+- 旧 Story Agent 的默认模型快照冻结与 Workflow `retry_wait` 栅栏问题已在 `e5a70dc` 修复；本规格仍不涵盖真实外部 Provider 长时运维。

@@ -119,6 +119,8 @@ export class PrismaCosmosRepository implements CosmosRepository, StoryDeepReadSt
     getStoryDeepReadArtifact: StoryDeepReadStore["getStoryDeepReadArtifact"] = (...a) => this.core.adapters.storyDeepRead.getStoryDeepReadArtifact(...a);
     getStoryDeepReadRevision: StoryDeepReadStore["getStoryDeepReadRevision"] = (...a) => this.core.adapters.storyDeepRead.getStoryDeepReadRevision(...a);
     findStoryDeepReadRevisionByRun: StoryDeepReadStore["findStoryDeepReadRevisionByRun"] = (...a) => this.core.adapters.storyDeepRead.findStoryDeepReadRevisionByRun(...a);
+    cancelStoryDeepReadGeneration: StoryDeepReadStore["cancelStoryDeepReadGeneration"] = (...a) => this.core.adapters.storyDeepRead.cancelStoryDeepReadGeneration(...a);
+    listStoryDeepReadArtifacts: StoryDeepReadStore["listStoryDeepReadArtifacts"] = (...a) => this.core.adapters.storyDeepRead.listStoryDeepReadArtifacts(...a);
 
     // topics
     topic: CosmosRepository["topic"] = (...a) => this.core.adapters.topics.topic(...a);

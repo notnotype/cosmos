@@ -359,6 +359,15 @@ export class SpotlightPlacementNotFoundError extends Error {
     }
 }
 
+export class ArtifactNotFoundError extends Error {
+    readonly code = "not_found" as const;
+
+    constructor(artifactId: string) {
+        super(`Artifact not found: ${artifactId}`);
+        this.name = "ArtifactNotFoundError";
+    }
+}
+
 export class RunFinalizationError extends Error {
     constructor(cause: unknown) {
         super("Run finalization failed.", { cause });

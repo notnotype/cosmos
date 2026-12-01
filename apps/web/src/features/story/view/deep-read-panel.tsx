@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ArtifactSnapshot, EvidenceRefContract, StoryDeepReadRevisionDetail } from "@cosmos/api-views";
 import { ContentBlockReader } from "./content-block-reader";
 import { DeepReadEvidence } from "@/features/story/view/story-panel/deep-read-evidence";
-import { useDeepRead, type DeepReadClient } from "@/features/story/viewmodel/use-deep-read";
+import { useDeepRead, type DeepReadClient, type DeepReadViewState } from "@/features/story/viewmodel/use-deep-read";
 import { StoryAgentFailure } from "@/features/story/view/story-panel/story-agent-failure";
 import { StoryGenerationActualCost } from "@/features/story/view/story-panel/story-generation-cost";
 import { Badge } from "@/shared/ui/badge";
@@ -71,19 +71,47 @@ function DeepReadVersions({ artifact, api, storyId }: { artifact: ArtifactSnapsh
     </Dialog>;
 }
 
-export function DeepReadPanel({ storyId, api }: { storyId: string; api: DeepReadClient }) {
-    return <DeepReadForStory key={storyId} storyId={storyId} api={api} />;
+
+
+export function DeepReadPanel({ storyId, api, onPinArtifact }: {
+    storyId: string;
+    api: DeepReadClient;
+    onPinArtifact?: (artifactId: string) => void | Promise<void>;
+}) {
+    return <DeepReadForStory key={storyId} storyId={storyId} api={api} onPinArtifact={onPinArtifact} />;
 }
 
-function DeepReadForStory({ storyId, api }: { storyId: string; api: DeepReadClient }) {
+function DeepReadForStory({ storyId, api, onPinArtifact }: {
+    storyId: string;
+    api: DeepReadClient;
+    onPinArtifact?: (artifactId: string) => void | Promise<void>;
+}) {
     const state = useDeepRead(storyId, api);
+    return <DeepReadSection storyId={storyId} api={api} state={state} onPinArtifact={onPinArtifact} />;
+}
+
+export function DeepReadSection({ storyId, api, state, onPinArtifact }: {
+    storyId: string;
+    api: DeepReadClient;
+    state: DeepReadViewState;
+    onPinArtifact?: (artifactId: string) => void | Promise<void>;
+}) {
     const generation = state.generation;
-    return <section aria-label={copy.title} className="min-w-0 rounded-[var(--radius-card)] border border-border bg-paper p-5 space-y-5 [overflow-wrap:anywhere]">
+    const artifact = state.artifact;
+    return <section id="story-deep-read" aria-label={copy.title} className="min-w-0 rounded-[var(--radius-card)] border border-border bg-paper p-5 space-y-5 [overflow-wrap:anywhere]">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-lg font-semibold">{copy.title}</h2>
-            <Button size="sm" disabled={!state.ready || state.active || state.storageError || state.unknownRequest} onClick={() => void state.start()}>
-                {generation?.status === "failed" ? copy.retry : state.artifact?.current ? copy.regenerate : copy.generate}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+                {state.canCancel && <Button type="button" variant="outline" size="sm" disabled={state.cancelling} onClick={() => void state.cancel()}>
+                    {state.cancelling ? copy.cancelling : copy.cancel}
+                </Button>}
+                {artifact?.current && onPinArtifact && <Button type="button" variant="outline" size="sm" onClick={() => void onPinArtifact(artifact.id)}>
+                    {copy.pinToBoard}
+                </Button>}
+                <Button size="sm" disabled={!state.ready || state.active || state.storageError || state.unknownRequest} onClick={() => void state.start()}>
+                    {generation?.status === "failed" ? copy.retry : artifact?.current ? copy.regenerate : copy.generate}
+                </Button>
+            </div>
         </header>
         {!state.artifact?.current && <p className="text-sm text-muted-foreground">{copy.intro}</p>}
         <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm">

@@ -1,6 +1,6 @@
 import {
-    artifactReadSchema, deepReadGenerationSchema, deepReadGenerationRequestSchema, storyDeepReadRevisionDetailSchema,
-    type ArtifactRead, type DeepReadGeneration, type DeepReadGenerationRequest, type StoryDeepReadRevisionDetail,
+    artifactReadSchema, deepReadArtifactListSchema, deepReadGenerationSchema, deepReadGenerationRequestSchema, storyDeepReadRevisionDetailSchema,
+    type ArtifactRead, type DeepReadArtifactList, type DeepReadGeneration, type DeepReadGenerationRequest, type StoryDeepReadRevisionDetail,
     feedPageSchema,
     mergeStoriesCommandSchema,
     migrateStoryUserStateCommandSchema,
@@ -28,10 +28,12 @@ import {
     contentSelectionResultSchema,
     contentRebuildCommandSchema,
     contentRebuildResultSchema,
+    storyAgentCandidateListSchema,
     storyAgentCandidateRecordSchema,
     storyAgentCandidateDecisionSchema,
     storyAgentGenerationRequestSchema,
     storyAgentGenerationSchema,
+    type StoryAgentCandidateList,
     type StoryAgentGeneration,
     type StoryAgentGenerationRequest,
     type StoryAgentCandidateRecordContract,
@@ -123,6 +125,28 @@ export class ContentClient extends SourcesClient {
         });
     }
 
+    async cancelStoryDeepReadGeneration(storyId: string, runId: string): Promise<DeepReadGeneration> {
+        return this.request(`/api/v1/stories/${encodeURIComponent(storyId)}/deep-reads/generations/${encodeURIComponent(runId)}/cancellations`, {
+            method: "POST",
+            body: {},
+            schema: deepReadGenerationSchema,
+        });
+    }
+
+    async listDeepReadArtifacts(options: { limit?: number } = {}): Promise<DeepReadArtifactList> {
+        if (options.limit !== undefined && (!Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > 100)) {
+            throw new RangeError("limit must be a safe integer between 1 and 100.");
+        }
+        const params = new URLSearchParams();
+        if (options.limit !== undefined) {
+            params.set("limit", String(options.limit));
+        }
+        const suffix = params.size ? `?${params.toString()}` : "";
+        return this.request(`/api/v1/deep-reads${suffix}`, {
+            schema: deepReadArtifactListSchema,
+        });
+    }
+
     async revisionContent(revisionId: string, representationVersion?: number): Promise<StructuredContentViewContract> {
         if (representationVersion !== undefined && (!Number.isSafeInteger(representationVersion) || representationVersion < 1)) {
             throw new RangeError("representationVersion must be a positive safe integer.");
@@ -206,6 +230,14 @@ export class ContentClient extends SourcesClient {
         });
     }
 
+    async cancelStoryAgentGeneration(storyId: string, runId: string): Promise<StoryAgentGeneration> {
+        return this.request(`/api/v1/stories/${encodeURIComponent(storyId)}/agent-generations/${encodeURIComponent(runId)}/cancellations`, {
+            method: "POST",
+            body: {},
+            schema: storyAgentGenerationSchema,
+        });
+    }
+
     async rebuildRevisionContent(revisionId: string) {
         return this.request(`/api/v1/revisions/${encodeURIComponent(revisionId)}/content/rebuild`, {
             method: "POST", body: contentRebuildCommandSchema.parse({}), schema: contentRebuildResultSchema,
@@ -215,6 +247,26 @@ export class ContentClient extends SourcesClient {
     async storyAgentCandidates(storyId: string): Promise<StoryAgentCandidateRecordContract[]> {
         return this.request(`/api/v1/stories/${encodeURIComponent(storyId)}/agent-candidates`, {
             schema: storyAgentCandidateRecordSchema.array(),
+        });
+    }
+
+    async listStoryAgentCandidatesGlobal(options: {
+        status?: "pending" | "accepted" | "rejected";
+        limit?: number;
+    } = {}): Promise<StoryAgentCandidateList> {
+        if (options.limit !== undefined && (!Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > 100)) {
+            throw new RangeError("limit must be a safe integer between 1 and 100.");
+        }
+        const params = new URLSearchParams();
+        if (options.status !== undefined) {
+            params.set("status", options.status);
+        }
+        if (options.limit !== undefined) {
+            params.set("limit", String(options.limit));
+        }
+        const suffix = params.size ? `?${params.toString()}` : "";
+        return this.request(`/api/v1/story-agent-candidates${suffix}`, {
+            schema: storyAgentCandidateListSchema,
         });
     }
 

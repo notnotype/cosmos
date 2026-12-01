@@ -5,13 +5,15 @@
 
 export {
     deepReadLimits, deepReadGenerationRequestSchema, deepReadGenerationSchema, deepReadErrorCodeSchema,
-    artifactReadSchema, artifactSnapshotSchema, revisionSummarySchema,
+    artifactReadSchema, artifactSnapshotSchema, deepReadArtifactListItemSchema, deepReadArtifactListSchema,
+    revisionSummarySchema,
     revisionDetailSchema as storyDeepReadRevisionDetailSchema,
     reportSectionSchema, reportBlockSchema, reportInlineInputSchema, reportBlockInputSchema,
     reportSectionInputSchema, reportInputSchema, normalizeReportInput,
     inputProjectionSchema, sourceStatusSchema, deepReadRequestHashInputSchema,
     type DeepReadGenerationRequest, type DeepReadGeneration, type DeepReadErrorCode,
-    type ArtifactRead, type ArtifactSnapshot, type RevisionSummary,
+    type ArtifactRead, type ArtifactSnapshot, type DeepReadArtifactListItem, type DeepReadArtifactList,
+    type RevisionSummary,
     type RevisionDetail as StoryDeepReadRevisionDetail,
     type ReportSection, type ReportBlock, type ReportInlineInput, type ReportBlockInput,
     type ReportSectionInput, type ReportInput, type NormalizeReportResult,
@@ -206,7 +208,7 @@ export {
     createSectionCommandSchema, moveBlockCommandSchema, pinSpotlightCommandSchema,
     setBlockVisibilityCommandSchema, spotlightPlacementListSchema, spotlightPlacementSchema,
     spotlightTargetTypeSchema, updateBlockConfigCommandSchema, updateBoardCommandSchema,
-    updateSectionCommandSchema, type BlockType, type BoardBlock, type BoardCommandAck,
+    updateSectionCommandSchema, type ArtifactListBlockConfig, type BlockType, type BoardBlock, type BoardCommandAck,
     type BoardDetail, type BoardList, type BoardSection, type BoardSummary,
     type CollectionBlockConfig, type CreateBlockCommand, type CreateBoardCommand,
     type CreateSectionCommand, type FeedBlockConfig, type MoveBlockCommand,
@@ -241,8 +243,10 @@ export {
 export {
     storyAgentTaskSchema, storyAgentSourceBindingSchema, storyAgentRequestSchema, storyAgentProposalSchema,
     storyAgentGenerationRequestSchema, storyAgentGenerationSchema, type StoryAgentGenerationRequest, type StoryAgentGeneration,
-    storyAgentCandidateSchema, storyAgentCandidateRecordSchema, storyAgentCandidateDecisionSchema,
-    type StoryAgentCandidateRecordContract, type StoryAgentTask, type StoryAgentSourceBinding,
+    storyAgentCandidateSchema, storyAgentCandidateRecordSchema, storyAgentCandidateListItemSchema,
+    storyAgentCandidateListSchema, storyAgentCandidateDecisionSchema,
+    type StoryAgentCandidateRecordContract, type StoryAgentCandidateListItem, type StoryAgentCandidateList,
+    type StoryAgentTask, type StoryAgentSourceBinding,
     type StoryAgentProposal, type StoryAgentCandidate,
 } from "./story-agent.js";
 

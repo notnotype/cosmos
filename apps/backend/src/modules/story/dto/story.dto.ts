@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import { z } from "zod";
 import {
     linkEntryStoryCommandSchema,
     mergeStoriesCommandSchema,
@@ -43,6 +43,23 @@ export const storyAgentCandidateDecisionPipe = new SchemaPipe<StoryAgentCandidat
     storyAgentCandidateDecisionSchema,
     {
         message: "Invalid Story candidate decision.",
+        includeDetails: false,
+    },
+);
+
+const storyAgentCandidateListQuerySchema = z.object({
+    status: z.enum(["pending", "accepted", "rejected"]).optional(),
+    limit: z.union([
+        z.number().int().min(1).max(100),
+        z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().min(1).max(100)),
+    ]).optional(),
+});
+export type StoryAgentCandidateListQuery = z.output<typeof storyAgentCandidateListQuerySchema>;
+export const storyAgentCandidateListQueryPipe = new SchemaPipe<StoryAgentCandidateListQuery>(
+    storyAgentCandidateListQuerySchema,
+    {
+        defaultValue: {},
+        message: "Invalid Story candidate query.",
         includeDetails: false,
     },
 );

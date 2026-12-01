@@ -1,4 +1,4 @@
-import type { ArtifactSnapshot, StoryDeepReadRevisionDetail } from "@cosmos/api-views";
+import type { ArtifactSnapshot, DeepReadArtifactList, StoryDeepReadRevisionDetail } from "@cosmos/api-views";
 import type { HostActionExecutionFence } from "../../workflow/index.js";
 import type { CreateWorkflowEnvelopeInput, WorkflowEnvelope } from "../../workflow/index.js";
 
@@ -24,4 +24,6 @@ export interface StoryDeepReadStore {
     getStoryDeepReadArtifact(storyId: string): Promise<ArtifactSnapshot | null>;
     getStoryDeepReadRevision(storyId: string, revision: number): Promise<StoryDeepReadRevisionDetail>;
     findStoryDeepReadRevisionByRun(runId: string): Promise<StoryDeepReadRevisionDetail | null>;
+    cancelStoryDeepReadGeneration(storyId: string, runId: string): Promise<WorkflowEnvelope>;
+    listStoryDeepReadArtifacts(limit: number): Promise<DeepReadArtifactList>;
 }

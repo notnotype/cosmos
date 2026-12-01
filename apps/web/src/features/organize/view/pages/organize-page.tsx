@@ -12,6 +12,8 @@ import { CollectionsSection } from "@/features/organize/view/sections/collection
 import { FavoritesSection } from "@/features/organize/view/sections/favorites-section";
 import { LabelsSection } from "@/features/organize/view/sections/labels-section";
 import { ViewsSection } from "@/features/organize/view/sections/views-section";
+import { ArtifactsSection } from "@/features/organize/view/sections/artifacts-section";
+import { CandidatesSection } from "@/features/organize/view/sections/candidates-section";
 
 /*
  * 整理：用户组织五个分区一页内并列（D6）。
@@ -28,6 +30,8 @@ const TABS = [
     { id: "favorites", label: messages.organize.tabs.favorites },
     { id: "annotations", label: messages.organize.tabs.annotations },
     { id: "views", label: messages.organize.tabs.views },
+    { id: "artifacts", label: messages.organize.tabs.artifacts },
+    { id: "candidates", label: messages.organize.tabs.candidates },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -61,7 +65,7 @@ function OrganizeSections() {
             </div>
 
                 <Tabs onValueChange={select} value={active}>
-                    <TabsList>
+                    <TabsList className="flex-wrap">
                         {TABS.map((tab) => (
                             <TabsTrigger key={tab.id} value={tab.id}>
                                 {tab.label}
@@ -82,6 +86,12 @@ function OrganizeSections() {
                     </TabsContent>
                     <TabsContent value="views">
                         <ViewsSection client={client} />
+                    </TabsContent>
+                    <TabsContent value="artifacts">
+                        <ArtifactsSection client={client} />
+                    </TabsContent>
+                    <TabsContent value="candidates">
+                        <CandidatesSection client={client} />
                     </TabsContent>
                 </Tabs>
         </div>

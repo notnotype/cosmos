@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { canonicalJson, UuidIdGenerator, type JsonValue } from "@notnotype/nb-workflow";
 import { z } from "zod";
-import { artifactReadSchema, deepReadGenerationSchema, deepReadGenerationRequestSchema, deepReadRequestHashInputSchema,
-    deepReadErrorCodeSchema, storyDeepReadRevisionDetailSchema, type DeepReadGeneration, type DeepReadGenerationRequest } from "@cosmos/api-views";
+import { artifactReadSchema, deepReadArtifactListSchema, deepReadGenerationSchema, deepReadGenerationRequestSchema, deepReadRequestHashInputSchema,
+    deepReadErrorCodeSchema, storyDeepReadRevisionDetailSchema, type DeepReadArtifactList, type DeepReadGeneration, type DeepReadGenerationRequest } from "@cosmos/api-views";
 import type { ContentQuery } from "../../content/index.js";
 import type { SystemConfigRepository } from "../../agent/index.js";
 import type { WorkflowEnvelope, WorkflowHostStore } from "../../workflow/index.js";
@@ -73,6 +73,20 @@ export class StoryDeepReadWorkflowControl {
             const detail = storyDeepReadRevisionDetailSchema.parse(await this.options.store.getStoryDeepReadRevision(storyId, z.number().int().positive().safe().parse(revision)));
             if (detail.storyId !== storyId || detail.revision !== revision) throw new StoryDeepReadError("not_found");
             return detail;
+        });
+    }
+    async cancelDeepReadGeneration(storyId: string, runId: string): Promise<DeepReadGeneration> {
+        return this.safe(async () => {
+            const validStoryId = z.string().trim().min(1).max(200).parse(storyId);
+            const validRunId = z.string().trim().min(1).max(200).parse(runId);
+            const run = await this.options.store.cancelStoryDeepReadGeneration(validStoryId, validRunId);
+            return this.project(run, validStoryId);
+        });
+    }
+    async listDeepReadArtifacts(limit = 20): Promise<DeepReadArtifactList> {
+        return this.safe(async () => {
+            const validLimit = z.number().int().min(1).max(100).safe().parse(limit);
+            return deepReadArtifactListSchema.parse(await this.options.store.listStoryDeepReadArtifacts(validLimit));
         });
     }
     private async project(run: WorkflowEnvelope, storyId: string): Promise<DeepReadGeneration> {

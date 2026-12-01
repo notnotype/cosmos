@@ -123,6 +123,9 @@ function CandidatesForStory({ story, unsavedEdit, onAccepted, api }: PanelProps)
             canRecover={generation.recoverable}
             recovering={generation.sending}
             onRecover={generation.retry}
+            canCancel={generation.canCancel}
+            cancelling={generation.cancelling}
+            onCancel={() => void generation.cancel()}
         />}
         {generation.error && <StoryAgentFailure
             errorCode={null}

@@ -16,6 +16,7 @@ import {
 } from "@nestjs/common";
 import { ZodError } from "zod";
 import {
+    storyAgentCandidateListSchema,
     storyAgentCandidateRecordSchema,
     storyAgentGenerationSchema,
     type StoryDetail,
@@ -33,6 +34,7 @@ import {
     moveEntryToStoryPipe,
     splitStoryPipe,
     storyAgentCandidateDecisionPipe,
+    storyAgentCandidateListQueryPipe,
     storyAgentGenerationRequestPipe,
     storySubtypeQueryPipe,
     unlinkEntryStoryPipe,
@@ -43,6 +45,7 @@ import {
     type MoveEntryToStoryCommand,
     type SplitStoryCommand,
     type StoryAgentCandidateDecision,
+    type StoryAgentCandidateListQuery,
     type StoryAgentGenerationRequest,
     type StorySubtypeQuery,
     type UnlinkEntryStoryCommand,
@@ -300,6 +303,36 @@ export class StoryController {
         } catch (error) {
             storyGenerationError(error);
         }
+    }
+
+    @Post("stories/:storyId/agent-generations/:runId/cancellations")
+    @HttpCode(200)
+    async cancelStoryAgentGeneration(@Param("storyId") storyId: string, @Param("runId") runId: string) {
+        if (!this.storyAgentControl) {
+            throw new ConflictException({
+                code: "conflict",
+                message: "Story Agent generation is not configured.",
+                retryable: false,
+            });
+        }
+        try {
+            return storyAgentGenerationSchema.parse(await this.storyAgentControl.cancel(storyId, runId));
+        } catch (error) {
+            storyGenerationError(error);
+        }
+    }
+
+    @Get("story-agent-candidates")
+    async listGlobalStoryAgentCandidates(@Query(storyAgentCandidateListQueryPipe) query: StoryAgentCandidateListQuery) {
+        if (!this.storyAgentCandidates) {
+            throw new ConflictException({
+                code: "conflict",
+                message: "Story candidates are not enabled.",
+                retryable: false,
+            });
+        }
+        const items = await this.storyAgentCandidates.listGlobal(query, { allowedProfiles: ["summary-only"] });
+        return storyAgentCandidateListSchema.parse({ items });
     }
 
     @Get("stories/:storyId/agent-candidates")

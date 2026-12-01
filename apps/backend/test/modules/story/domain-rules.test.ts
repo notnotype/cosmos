@@ -20,6 +20,7 @@ import {
     normalizePublisher,
     normalizeStoryRepresentation,
     projectEntryToStory,
+    spotlightTargetTypes,
     storyKeyFactMaxCount,
     storyKeyFactMaxTextLength,
     storyKinds,
@@ -97,13 +98,19 @@ describe("user organization domain semantics", () => {
 });
 
 describe("board domain semantics", () => {
-    it("keeps the managed block type enum stable and readonly", () => {
+    it("keeps the managed block type and spotlight target enums stable and readonly", () => {
         expect(blockTypes).toEqual([
             "feed",
             "spotlight",
             "source-health",
             "topic-list",
             "collection",
+            "artifact-list",
+        ]);
+        expect(spotlightTargetTypes).toEqual([
+            "story",
+            "topic",
+            "artifact",
         ]);
     });
 });

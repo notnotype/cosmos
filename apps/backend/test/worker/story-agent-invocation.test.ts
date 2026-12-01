@@ -53,7 +53,7 @@ function fixture() {
     }) }, new ContentQuery({ readContentSource }), invocation);
     const save = vi.fn<StoryAgentCandidateRepository["save"]>(async (candidate) => ({ candidate, status: "pending" }));
     const decide = vi.fn<StoryAgentCandidateRepository["decide"]>();
-    const service = new StoryAgentService(agent, new StoryAgentCandidates({ save, decide, list: async () => [] }), host);
+    const service = new StoryAgentService(agent, new StoryAgentCandidates({ save, decide, list: async () => [], listGlobal: async () => [] }), host);
     const controller = new AbortController();
     const context = { idempotencyKey: "task40-isolated-invocation", signal: controller.signal };
     const request = { storyId: "story-1", task: "story.summarize" as const, sources: [binding] };

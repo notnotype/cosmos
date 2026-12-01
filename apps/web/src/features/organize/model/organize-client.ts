@@ -22,4 +22,9 @@ export type OrganizeClient = Pick<
     | "updateLabel"
     | "listSavedViews"
     | "deleteSavedView"
+    | "listDeepReadArtifacts"
+    | "listStoryAgentCandidatesGlobal"
+    | "decideStoryAgentCandidate"
+    | "ensureDefaultBoard"
+    | "pinSpotlight"
 >;

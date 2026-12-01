@@ -13,12 +13,13 @@ import {
     StorySplitConflictError,
     StorySubtypeInvalidError,
     StoryUserStateMigrationConflictError,
+    WorkflowHostConflictError,
     WorkflowHostError,
-    type CreateWorkflowEnvelopeInput,
     type WorkflowEnvelope,
 } from "@cosmos/backend";
 import type { ConfiguredModelSnapshot } from "@cosmos/api-views";
 import { StoryController } from "../../../src/modules/story/index.js";
+import type { CreateWorkflowEnvelopeInput } from "../../../src/modules/workflow/index.js";
 import { withPipes } from "../../fixtures/controller-pipe-invoker.js";
 
 const configuredModel: ConfiguredModelSnapshot = {
@@ -154,7 +155,12 @@ describe("StoryController Story Agent generation & candidates", () => {
     ])("rejects enqueue with $label before creating a workflow", async ({ defaultModelId, selection }) => {
         const createWorkflowEnvelope = vi.fn(async (input: CreateWorkflowEnvelopeInput) => workflowEnvelope(input));
         const control = new StoryAgentWorkflowControl({
-            store: { findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => null), createWorkflowEnvelope, loadWorkflowEnvelope: async () => null },
+            store: {
+                findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => null),
+                createWorkflowEnvelope,
+                loadWorkflowEnvelope: async () => null,
+                cancelWorkflowRun: vi.fn(),
+            },
             stories: { readStory: vi.fn(async () => ({ storyId: "story-1", storyRevisionId: "revision-1", title: "Story", summary: "", entryRevisionIds: [] })) },
             content: new ContentQuery({ readContentSource: async () => null }),
             systemConfig: {
@@ -181,6 +187,7 @@ describe("StoryController Story Agent generation & candidates", () => {
                 findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => saved),
                 createWorkflowEnvelope,
                 loadWorkflowEnvelope: async () => null,
+                cancelWorkflowRun: vi.fn(),
             },
             stories: { readStory: vi.fn(async () => ({ storyId: "story-1", storyRevisionId: "revision-1", title: "Story", summary: "", entryRevisionIds: [] })) },
             content: new ContentQuery({ readContentSource: async () => null }),
@@ -209,6 +216,7 @@ describe("StoryController Story Agent generation & candidates", () => {
                 findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => saved),
                 createWorkflowEnvelope: vi.fn(async (input: CreateWorkflowEnvelopeInput) => { saved = workflowEnvelope(input); return saved; }),
                 loadWorkflowEnvelope: async () => null,
+                cancelWorkflowRun: vi.fn(),
             },
             stories: { readStory: vi.fn(async () => ({ storyId: "story-1", storyRevisionId: "revision-1", title: "Story", summary: "", entryRevisionIds: [] })) },
             content: new ContentQuery({ readContentSource: async () => null }),
@@ -227,12 +235,133 @@ describe("StoryController Story Agent generation & candidates", () => {
         expect(readSpy).toHaveBeenCalledWith("story-1", "missing");
 
         const decide = vi.fn(async () => { throw new StoryAgentCandidateError("conflict", "conflict"); });
-        const candidates = new StoryAgentCandidates({ list: vi.fn(async () => []), decide, save: async () => { throw new Error("unused"); } });
+        const candidates = new StoryAgentCandidates({
+            list: vi.fn(async () => []),
+            listGlobal: vi.fn(async () => []),
+            decide,
+            save: async () => { throw new Error("unused"); },
+        });
         const candCtrl = makeController({}, { candidates });
         await expect(candCtrl.listStoryAgentCandidates("story-1")).resolves.toEqual([]);
         await expect(candCtrl.decideStoryAgentCandidate("c1", { decision: "accept", actorId: "agent" } as never)).rejects.toBeInstanceOf(BadRequestException);
         await expect(candCtrl.decideStoryAgentCandidate("c1", { decision: "reject" } as never)).rejects.toMatchObject({ status: 409 });
         decide.mockRejectedValueOnce(new StoryAgentCandidateError("not_found", "not found"));
         await expect(candCtrl.decideStoryAgentCandidate("missing", { decision: "accept" } as never)).rejects.toBeInstanceOf(NotFoundException);
+    });
+    it("cancels Story Agent generation and handles 200/400/404/409 responses", async () => {
+        expect(Reflect.getMetadata("__httpCode__", StoryController.prototype.cancelStoryAgentGeneration)).toBe(200);
+
+        const snapshot = {
+            request: { task: "story.summarize" },
+            prepared: {
+                story: { storyId: "story-1", storyRevisionId: "rev-1", title: "Story", summary: "", entryRevisionIds: [] },
+                task: "story.summarize",
+                views: [],
+                input: {
+                    modelId: "model-1",
+                    messages: [{ role: "user", content: "p" }],
+                    tools: [],
+                    budget: { maxDurationMs: 1000, maxToolCalls: 0, maxOutputTokens: 256 },
+                    metadata: {},
+                },
+            },
+            candidateId: "story-candidate-run-1",
+            createdAt: "2026-10-08T12:00:00.000Z",
+        };
+        let stored: WorkflowEnvelope | null = workflowEnvelope({
+            runId: "run-1",
+            idempotencyKey: "k1",
+            definition: { key: "cosmos.story-agent", version: "1", manifestHash: "h" },
+            inputSnapshot: snapshot,
+            productRun: { storyId: "story-1", status: "queued" },
+        });
+        const cancelWorkflowRun = vi.fn(async ({ runId }: { runId: string }) => {
+            stored = { ...stored!, runId, status: "cancelled", finishedAt: "2026-10-08T12:01:00.000Z" };
+            return stored;
+        });
+        const control = new StoryAgentWorkflowControl({
+            store: {
+                findWorkflowEnvelopeByIdempotencyKey: vi.fn(async () => null),
+                createWorkflowEnvelope: vi.fn(),
+                loadWorkflowEnvelope: vi.fn(async (runId: string) => (stored?.runId === runId ? stored : null)),
+                cancelWorkflowRun,
+            },
+            stories: { readStory: vi.fn() },
+            content: new ContentQuery({ readContentSource: async () => null }),
+            systemConfig: { getDefaultModelId: vi.fn(), getModelSelection: vi.fn(), getStoryAgentTimeoutSeconds: vi.fn() },
+        });
+        const ctrl = makeController({}, { control });
+
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", "run-1")).resolves.toEqual({
+            runId: "run-1", storyId: "story-1", task: "story.summarize", status: "cancelled", candidateId: null, errorCode: null,
+        });
+        expect(cancelWorkflowRun).toHaveBeenCalledWith({ runId: "run-1", reason: "用户取消" });
+
+        // Idempotent when already cancelled
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", "run-1")).resolves.toMatchObject({ status: "cancelled" });
+        expect(cancelWorkflowRun).toHaveBeenCalledTimes(1);
+
+        // 400 when blank storyId or runId
+        await expect(ctrl.cancelStoryAgentGeneration("   ", "run-1")).rejects.toBeInstanceOf(BadRequestException);
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", " ")).rejects.toBeInstanceOf(BadRequestException);
+
+        // 404 when missing or mismatched storyId
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", "missing-run")).rejects.toBeInstanceOf(NotFoundException);
+        await expect(ctrl.cancelStoryAgentGeneration("other-story", "run-1")).rejects.toBeInstanceOf(NotFoundException);
+
+        // 409 when completed, failed, or conflict thrown by store
+        stored = { ...stored!, status: "completed" };
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", "run-1")).rejects.toBeInstanceOf(ConflictException);
+        stored = { ...stored!, status: "failed" };
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", "run-1")).rejects.toBeInstanceOf(ConflictException);
+        stored = { ...stored!, status: "running" };
+        cancelWorkflowRun.mockRejectedValueOnce(new WorkflowHostConflictError("Already finished."));
+        await expect(ctrl.cancelStoryAgentGeneration("story-1", "run-1")).rejects.toBeInstanceOf(ConflictException);
+
+        // 409 when control not configured
+        await expect(makeController({}).cancelStoryAgentGeneration("story-1", "run-1")).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("lists global Story Agent candidates with filters and validates query parameters", async () => {
+        const item = {
+            candidate: {
+                id: "cand-1",
+                storyId: "story-1",
+                storyRevisionId: "rev-1",
+                producer: "agent" as const,
+                producerVersion: "story-agent@1",
+                provider: "fake",
+                model: "fixture",
+                inputSources: [],
+                confidence: null,
+                proposal: { task: "story.summarize" as const, title: "Title", summary: "Summary", keyFacts: [] },
+                createdAt: "2026-10-08T12:00:00.000Z",
+            },
+            status: "pending" as const,
+            sourceStatus: "current" as const,
+            storyTitle: "Story Title",
+        };
+        const listGlobal = vi.fn(async () => [item]);
+        const candidates = new StoryAgentCandidates({
+            list: vi.fn(async () => []),
+            listGlobal,
+            decide: vi.fn(),
+            save: async () => { throw new Error("unused"); },
+        });
+        const ctrl = makeController({}, { candidates });
+
+        await expect(ctrl.listGlobalStoryAgentCandidates(undefined as never)).resolves.toEqual({ items: [item] });
+        expect(listGlobal).toHaveBeenCalledWith({ status: undefined, limit: 50 });
+
+        await expect(ctrl.listGlobalStoryAgentCandidates({ status: "pending", limit: "25" } as never)).resolves.toEqual({ items: [item] });
+        expect(listGlobal).toHaveBeenCalledWith({ status: "pending", limit: 25 });
+
+        await expect(ctrl.listGlobalStoryAgentCandidates({ status: "unknown" } as never)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(ctrl.listGlobalStoryAgentCandidates({ limit: "0" } as never)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(ctrl.listGlobalStoryAgentCandidates({ limit: "101" } as never)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(ctrl.listGlobalStoryAgentCandidates({ limit: "1.5" } as never)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(ctrl.listGlobalStoryAgentCandidates({ limit: "abc" } as never)).rejects.toBeInstanceOf(BadRequestException);
+
+        await expect(makeController({}).listGlobalStoryAgentCandidates({} as never)).rejects.toBeInstanceOf(ConflictException);
     });
 });

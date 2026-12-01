@@ -49,6 +49,7 @@ export function toSpotlightPlacement(
         updatedAt: Date;
     },
     targetTitle: string | null,
+    targetStoryId: string | null = null,
 ): SpotlightPlacement {
     return {
         id: row.id,
@@ -60,6 +61,7 @@ export function toSpotlightPlacement(
         actor: row.actorJson == null ? null : parseJson<string>(row.actorJson),
         expiresAt: row.expiresAt?.toISOString() ?? null,
         targetTitle,
+        targetStoryId,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
     };

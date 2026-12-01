@@ -1,16 +1,18 @@
 /**
- * 整理页（`/organize`）文案：五个分区（标签 / 收藏夹 / 收藏 / 批注 / 已保存视图）
+ * 整理页（`/organize`）文案：七个分区（标签 / 收藏夹 / 收藏 / 批注 / 已保存视图 / 深入报告 / 待审建议）
  * 的标题、说明、空态与回执。分区切换用 `?tab=`，标题同时是页内导航的文案。
  */
 export const organize = {
     title: "整理",
-    description: "标签、收藏夹、收藏、批注与已保存视图",
+    description: "标签、收藏夹、收藏、批注、已保存视图、深入报告与待审建议",
     tabs: {
         labels: "标签",
         collections: "收藏夹",
         favorites: "收藏",
         annotations: "批注",
         views: "已保存视图",
+        artifacts: "深入报告",
+        candidates: "待审建议",
     },
     /** 分区标题右侧的条目数；五个分区共用一个外壳，所以后缀只有一份。 */
     sectionCount: (count: number) => `${count} 项`,
@@ -91,5 +93,53 @@ export const organize = {
         conditionLabels: (count: number) => `${count} 个标签`,
         conditionTopics: (count: number) => `${count} 个话题`,
         noConditions: "没有条件（等同全部内容）",
+    },
+    artifacts: {
+        summary: "跨内容汇总的深入阅读报告；可直接打开阅读或固定到看板热点区",
+        empty: "还没有深入阅读报告。在任意 Story 阅读页点击「生成深入阅读」后会出现在这里。",
+        readFailed: "读取深入阅读报告失败",
+        openReport: "打开报告",
+        pinToBoard: "固定到看板",
+        pinned: "已固定到看板热点区",
+        pinFailed: "固定到看板失败",
+        generating: "生成中",
+        noRevision: "尚未生成完成",
+        versionLabel: (revision: number) => `v${revision}`,
+        sourceStatuses: {
+            current: "来源为当前版本",
+            superseded: "来源已更新，报告引用旧版本",
+            unavailable: "部分来源证据暂不可用",
+        },
+    },
+    candidates: {
+        summary: "跨内容汇总的 Agent 建议队列；可按状态筛选并直接接受或拒绝",
+        empty: "当前筛选下没有建议。",
+        readFailed: "读取待审建议失败",
+        filterLabels: {
+            pending: "待审",
+            accepted: "已接受",
+            rejected: "已拒绝",
+            all: "全部",
+        },
+        openStory: "查看内容",
+        accept: "接受",
+        reject: "拒绝",
+        accepted: "已接受建议",
+        rejected: "已拒绝建议",
+        decideFailed: "处理建议失败",
+        qualityHint: "质量检查供阅读参考，不可直接接受。",
+        sourceStaleHint: "来源已更新或暂不可用，请打开内容重新验证后再接受。",
+        tasks: {
+            "story.summarize": "建议标题与摘要",
+            "story.extract-relations": "建议来源关系",
+            "story.review-content-quality": "检查内容质量",
+        },
+        statuses: {
+            pending: "待审",
+            accepted: "已接受",
+            rejected: "已拒绝",
+        },
+        relationCount: (count: number) => `建议 ${count} 条来源关系`,
+        findingCount: (count: number) => `发现 ${count} 条质量提示`,
     },
 } as const;

@@ -26,6 +26,71 @@ export function createCompositionTargetReaders(deps: {
 } {
     const { prisma, resolveCanonicalStoryId, resolveCanonicalTopicId } = deps;
 
+    async function resolveArtifactTarget(
+        artifactId: string,
+    ): Promise<{ artifactId: string; storyId: string; title: string | null } | null> {
+        const artifact = await prisma.artifact.findUnique({
+            where: { id: artifactId },
+            select: {
+                id: true,
+                storyId: true,
+                revisions: {
+                    orderBy: { revision: "desc" },
+                    take: 1,
+                    select: { headline: true },
+                },
+                story: {
+                    select: {
+                        currentRevision: { select: { title: true } },
+                    },
+                },
+            },
+        });
+        if (!artifact) {
+            return null;
+        }
+        return {
+            artifactId: artifact.id,
+            storyId: artifact.storyId,
+            title: artifact.revisions[0]?.headline ?? artifact.story?.currentRevision?.title ?? null,
+        };
+    }
+
+    async function loadArtifactSpotlightMetadata(
+        artifactIds: readonly string[],
+    ): Promise<Map<string, { title: string | null; storyId: string }>> {
+        const uniqueIds = [...new Set(artifactIds)];
+        if (uniqueIds.length === 0) {
+            return new Map();
+        }
+        const artifacts = await prisma.artifact.findMany({
+            where: { id: { in: uniqueIds } },
+            select: {
+                id: true,
+                storyId: true,
+                revisions: {
+                    orderBy: { revision: "desc" },
+                    take: 1,
+                    select: { headline: true },
+                },
+                story: {
+                    select: {
+                        currentRevision: { select: { title: true } },
+                    },
+                },
+            },
+        });
+        return new Map(
+            artifacts.map((artifact) => [
+                artifact.id,
+                {
+                    title: artifact.revisions[0]?.headline ?? artifact.story?.currentRevision?.title ?? null,
+                    storyId: artifact.storyId,
+                },
+            ]),
+        );
+    }
+
     async function loadSpotlightTargetTitle(targetType: string, targetId: string): Promise<string | null> {
         if (targetType === "story") {
             const story = await prisma.story.findUnique({
@@ -40,6 +105,10 @@ export function createCompositionTargetReaders(deps: {
                 include: { currentRevision: { select: { title: true } } },
             });
             return topic?.currentRevision?.title ?? null;
+        }
+        if (targetType === "artifact") {
+            const resolved = await resolveArtifactTarget(targetId);
+            return resolved?.title ?? null;
         }
         return null;
     }
@@ -121,7 +190,7 @@ export function createCompositionTargetReaders(deps: {
             .filter((ref) => ref.targetType === targetType)
             .map((ref) => ref.targetId);
 
-        const [stories, entries, topics] = await Promise.all([
+        const [stories, entries, topics, artifactMetadata] = await Promise.all([
             prisma.story.findMany({
                 where: { id: { in: idsOf("story") } },
                 select: { id: true, currentRevision: { select: { title: true } } },
@@ -134,6 +203,7 @@ export function createCompositionTargetReaders(deps: {
                 where: { id: { in: idsOf("topic") } },
                 select: { id: true, currentRevision: { select: { title: true } } },
             }),
+            loadArtifactSpotlightMetadata(idsOf("artifact")),
         ]);
         const storyTitles = new Map(stories.map((row) => [row.id, row.currentRevision?.title ?? null]));
         const entryInfo = new Map(entries.map((row) => [
@@ -151,6 +221,14 @@ export function createCompositionTargetReaders(deps: {
                     const info = entryInfo.get(ref.targetId);
                     return { targetType: "entry", targetId: ref.targetId, title: info?.title ?? null, webUrl: info?.webUrl ?? null };
                 }
+                if (ref.targetType === "artifact") {
+                    return {
+                        targetType: "artifact",
+                        targetId: ref.targetId,
+                        title: artifactMetadata.get(ref.targetId)?.title ?? null,
+                        webUrl: null,
+                    };
+                }
                 return { targetType: "topic", targetId: ref.targetId, title: topicTitles.get(ref.targetId) ?? null, webUrl: null };
             })
             .sort((left, right) => `${left.targetType}:${left.targetId}`.localeCompare(`${right.targetType}:${right.targetId}`));
@@ -161,6 +239,8 @@ export function createCompositionTargetReaders(deps: {
             resolveCanonicalStoryId,
             resolveCanonicalTopicId,
             loadSpotlightTargetTitle,
+            resolveArtifactTarget,
+            loadArtifactSpotlightMetadata,
         },
         organizeTargetReader: {
             resolveCanonicalStoryId,

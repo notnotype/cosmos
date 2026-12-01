@@ -19,6 +19,7 @@ type	AiHotSourceConfig
 type	Annotation
 type	AnnotationList
 type	AnnotationTargetQuery
+type	ArtifactListBlockConfig
 type	ArtifactRead
 type	ArtifactSnapshot
 type	AssetErrorCode
@@ -82,6 +83,8 @@ type	CreateSavedViewCommand
 type	CreateSectionCommand
 type	CreateSourceCommand
 type	CreateTopicCommand
+type	DeepReadArtifactList
+type	DeepReadArtifactListItem
 type	DeepReadErrorCode
 type	DeepReadGeneration
 type	DeepReadGenerationRequest
@@ -240,6 +243,8 @@ type	SseEvent
 type	StepStatus
 type	StorageStats
 type	StoryAgentCandidate
+type	StoryAgentCandidateList
+type	StoryAgentCandidateListItem
 type	StoryAgentCandidateRecordContract
 type	StoryAgentGeneration
 type	StoryAgentGenerationRequest
@@ -396,6 +401,8 @@ value	createSavedViewCommandSchema
 value	createSectionCommandSchema
 value	createSourceCommandSchema
 value	createTopicCommandSchema
+value	deepReadArtifactListItemSchema
+value	deepReadArtifactListSchema
 value	deepReadErrorCodeSchema
 value	deepReadGenerationRequestSchema
 value	deepReadGenerationSchema
@@ -560,6 +567,8 @@ value	sseEventSchema
 value	stepStatusSchema
 value	storageStatsSchema
 value	storyAgentCandidateDecisionSchema
+value	storyAgentCandidateListItemSchema
+value	storyAgentCandidateListSchema
 value	storyAgentCandidateRecordSchema
 value	storyAgentCandidateSchema
 value	storyAgentGenerationRequestSchema

@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { BoardBlockNotFoundError, BoardNameConflictError, BoardNotFoundError, BoardSectionNotFoundError, SpotlightPlacementNotFoundError, StoryNotFoundError } from "@cosmos/backend";
+import { ArtifactNotFoundError, BoardBlockNotFoundError, BoardNameConflictError, BoardNotFoundError, BoardSectionNotFoundError, SpotlightPlacementNotFoundError, StoryNotFoundError } from "@cosmos/backend";
 import { type BoardDetail } from "@cosmos/api-views";
 import { describe, expect, it } from "vitest";
 
@@ -100,7 +100,18 @@ describe("board domain commands", () => {    it("seeds the default board idempot
             });
             expect(unbound.sections[0]!.blocks[1]!.config).toEqual({});
 
-            // Unknown types have no whitelist and are refused outright.
+            const artifactList = await repository.createBlock({
+                sectionId,
+                type: "artifact-list",
+                config: { limit: 8 },
+            });
+            expect(artifactList.sections[0]!.blocks[2]!.type).toBe("artifact-list");
+            expect(artifactList.sections[0]!.blocks[2]!.config).toEqual({ limit: 8 });
+            await expect(repository.createBlock({
+                sectionId,
+                type: "artifact-list",
+                config: { rogue: true },
+            })).rejects.toMatchObject({ name: "ZodError" });
             await expect(repository.createBlock({
                 sectionId,
                 type: "gadget" as never,
@@ -360,8 +371,63 @@ describe("board domain commands", () => {    it("seeds the default board idempot
             expect(placements.items[0]!.targetId).toBe("story-b");
         });
     });
-});
 
+    it("pins artifact spotlights with latest revision headline, storyId, and exports targetType artifact", async () => {
+        await withRepository("board", async (repository, prisma) => {
+            await seedStory(prisma, "story-a", "Story A");
+            await seedArtifact(prisma, { id: "artifact-a", storyId: "story-a", headline: "旧版报告标题", revision: 1 });
+            await seedArtifact(prisma, { id: "artifact-a", storyId: "story-a", headline: "最新深入阅读标题", revision: 2 });
+            const board = await repository.createBoard({ name: "看板" });
+
+            const pinned = await repository.createSpotlightPlacement({
+                boardId: board.id,
+                targetType: "artifact",
+                targetId: "artifact-a",
+            });
+            expect(pinned.targetType).toBe("artifact");
+            expect(pinned.targetId).toBe("artifact-a");
+            expect(pinned.targetTitle).toBe("最新深入阅读标题");
+            expect(pinned.targetStoryId).toBe("story-a");
+
+            // Idempotent re-pinning returns the same row with metadata.
+            const repinned = await repository.createSpotlightPlacement({
+                boardId: board.id,
+                targetType: "artifact",
+                targetId: "artifact-a",
+            });
+            expect(repinned.id).toBe(pinned.id);
+            expect(repinned.targetStoryId).toBe("story-a");
+
+            const listed = await repository.listSpotlightPlacements({ boardId: board.id });
+            expect(listed.items).toHaveLength(1);
+            expect(listed.items[0]!.targetTitle).toBe("最新深入阅读标题");
+            expect(listed.items[0]!.targetStoryId).toBe("story-a");
+
+            await expect(repository.createSpotlightPlacement({
+                boardId: board.id,
+                targetType: "artifact",
+                targetId: "missing-artifact",
+            })).rejects.toBeInstanceOf(ArtifactNotFoundError);
+
+            const exported = await repository.exportUserData();
+            expect(exported.data.spotlightPlacements).toEqual([
+                expect.objectContaining({
+                    id: pinned.id,
+                    targetType: "artifact",
+                    targetId: "artifact-a",
+                    targetTitle: "最新深入阅读标题",
+                    targetStoryId: "story-a",
+                }),
+            ]);
+            expect(exported.data.targets).toContainEqual({
+                targetType: "artifact",
+                targetId: "artifact-a",
+                title: "最新深入阅读标题",
+                webUrl: null,
+            });
+        });
+    });
+});
 async function seedStory(prisma: PrismaClient, id: string, title: string): Promise<void> {
     await prisma.story.create({ data: { id, kind: "document" } });
     await prisma.storyRevision.create({
@@ -437,5 +503,48 @@ async function seedTopic(prisma: PrismaClient, id: string, title: string): Promi
     await prisma.topic.update({
         where: { id },
         data: { currentRevisionId: `rev-${id}-1` },
+    });
+}
+
+async function seedArtifact(
+    prisma: PrismaClient,
+    input: { id: string; storyId: string; headline: string; revision?: number },
+): Promise<void> {
+    const revision = input.revision ?? 1;
+    const runId = `run-${input.id}-${revision}`;
+    const now = new Date("2026-09-09T00:00:00.000Z");
+    await prisma.workflowRun.create({
+        data: {
+            id: runId,
+            stateJson: "{}",
+            status: "completed",
+            definitionKey: "cosmos.story-deep-read",
+            definitionVersion: "1",
+            manifestHash: "seed-hash",
+            idempotencyKey: `key-${runId}`,
+            createdAt: now,
+            updatedAt: now,
+        },
+    });
+    await prisma.artifact.upsert({
+        where: { id: input.id },
+        create: { id: input.id, storyId: input.storyId, kind: "story-deep-read" },
+        update: {},
+    });
+    await prisma.artifactRevision.create({
+        data: {
+            id: `rev-${input.id}-${revision}`,
+            artifactId: input.id,
+            revision,
+            headline: input.headline,
+            sectionsJson: "[]",
+            inputJson: "{}",
+            contentHash: "a".repeat(64),
+            producer: "agent",
+            producerVersion: "1",
+            provider: "synthetic",
+            model: "synthetic",
+            workflowRunId: runId,
+        },
     });
 }

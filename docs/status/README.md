@@ -1,5 +1,7 @@
 # Cosmos Project Status
 
+> Phase 3 产物与 Agent 生成控制闭环（2026-12-01，零 Prisma Schema 迁移）：在 `e5a70dc`（Workflow `retry_wait` 栅栏修复、Story Agent 默认模型快照冻结、SQLite WAL + `busy_timeout=5000` 与备份侧文件清理）之后，补齐了 Deep Read `budget_exhausted`/`malformed_payload` 白名单失败码透出、Deep Read 原子取消清槽与 Story Agent 取消生成、全局深入阅读报告列表（`GET /api/v1/deep-reads`）与全局待审建议队列（`GET /api/v1/story-agent-candidates`）、看板 `artifact-list`（「深入阅读报告」）区块与 Spotlight `artifact` 目标（含用户数据导出与点击直达 `#story-deep-read`）、`/organize?tab=artifacts` & `?tab=candidates` 聚合分区以及 `LiveProvider` 的 `artifacts` / `run.started.v1` / `run.cancelled.v1` SSE 主题映射。离线门禁 `db:validate`/`typecheck`/`lint:web`/3 项后端边界检查/`build`/`test`（240/240 文件，1585/1585 用例）与聚焦浏览器 E2E（`artifact-agent-loop.spec.ts`、`story-deep-read.spec.ts`、`story-agent-generation.spec.ts`、`home-board.spec.ts` 共 6/6）均通过；未跑全量 `test:browser`、`test:docker` 与真实外部 Provider。
+>
 > Task44（2026-11-27，已合并 `9c24cb2` 并正式关闭）：仓库目录重构全部阶段（0→1→2→3a→3b-1→3b-2→3c→4）均已合入 `master` 并清理 7 个历史 `.worktree/task44-*` 目录；落地 [ADR-0035](../adr/0035-repo-layout-and-modular-boundaries.md)、代码约定/测试入口/`AGENTS.md`/文档导航/仓库地图收口，并修复 `docker/Dockerfile` runtime 阶段缺 `openssl` 导致的 Prisma 引擎识别故障。主册 §9.1 全量清单均绿：离线门禁 `frozen-lockfile`/`db:validate`/`db:generate`/`typecheck`/`lint:web`/3 项后端边界检查/`build`/`test`（234/235 + `prisma-cli` 7/7 隔离全过）/`test:property`（3/4）/`test:e2e`（7/13）/`test:acceptance`（7/90）/`test:browser:component-lab`（64/64）/`test:browser`（72 passed, 2 skipped, 0 failed）/`smoke-node.ps1` 与 **`bun run test:docker`**（4 容器健康检查、共享卷、RSS Run 与 Feed ≥3 条）全部通过；详证见 [Task44 walkthrough](../../.agents/tasks/44-repo-layout-restructure/walkthrough.md)。未 push；真实 Provider、长时抓取与公网部署仍未验。
 >
 > Task43（2026-11-19，已合并 `126a501`）：Story 深入阅读 + Artifact v1 已交付并通过全仓单元/浏览器（72 passed, 2 skipped）/组件实验室（64/64）/验收（7/90）/Node E2E（7/13），详见 [Task43](../../.agents/tasks/43-story-deep-read/README.md)。更早 Task 35/36/38/39/40/42 完成补记已归档至 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md) 与 [Task36 完成历史](history/history-2026-10-task36.md)。
@@ -41,13 +43,13 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 当前下一步
 
-**当前状态（2026-11-27）**：Task 35–44 均已完成并合入 `master`（Task 43 合入 `126a501`，**Task 44** 仓库目录重构全量合入 `9c24cb2` 并正式关闭，含 27 项根白名单、7 工作区收口、Web 9 域 MVVM、Backend 12 模块双进程、[ADR-0035](../adr/0035-repo-layout-and-modular-boundaries.md) 与 `test:docker` 首次实跑通过）。各轮已完成任务历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束是：
+**当前状态（2026-12-01）**：Task 35–44、主流程运行底座三修复（`e5a70dc`）及 Phase 3 产物与 Agent 生成控制闭环（P0）均已落地并通过离线全仓门禁与聚焦浏览器 E2E。各轮历史已完成任务补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束是：
 
-- 右栏 240 px 下限与首屏预算约束保留；`/automation` 的交互缺口已由 Task 37 闭合（2026-11-17 复核），组件文案迁移仍剩 43 个文件 700 处（`inline-copy-baseline.json`，只减不增）。
+- 右栏 240 px 下限与首屏预算约束保留；`/automation` 的交互缺口已由 Task 37 闭合（2026-11-17 复核），组件文案迁移仍剩基线登记存量（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级与生产部署未验。
 - Task 40 的独立 Worker 真实 HTTPS 组合、执行中崩溃、长压和部署属范围外补强，未验；未改产品代码或用户库。
 
-下一步：由维护者决定是否 push 当前 `master`（`9c24cb2`）触发远端 CI 验证，以及后续 Phase 3 排期，或授权补做真实 Provider 外呼、生产发布与默认库升级迁移等未验证运行层。
+下一步：推进 Phase 3 后半段（持续专题工作区 `Workspace` v1、采集后自动理解 Knowledge Workflow 等需新增表结构与 Proposal/ADR 冻结的能力），或由维护者按需触发远端 CI / 补做真实 Provider 外呼与生产部署验收。
 
 **2026-09-18 复核与决定（文档口径、公开投影安全项、Phase 1 缺口收口）**：完整记录移入 [`PROJECT-STATUS/history-2026-09-5.md`](history/history-2026-09-5.md)；仍然有效的结论是 PRD §7／§12 表内无未闭合项、两项修复均已推送。
 **Phase 2 收口与尾巴的完成记录（2026-09-15/16/23/24）**：完整记录已移入
@@ -74,8 +76,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - Web 使用 React + Next.js App Router；API 使用 NestJS；UI 初步使用 Tailwind、shadcn/ui、React Hook Form 和 Zod。
 - Bun 用于开发，Node 用于生产；共享包和 Worker 运行路径保持 Node-compatible。
 - Prisma + SQLite 保存核心元数据、关系、任务与用户状态；FTS5/BM25、虚拟表和
-  触发器通过受控 SQL Adapter 使用。WAL/busy timeout 是 Local Durable 目标，
-  当前尚未在代码/migration 中显式验证。
+  触发器通过受控 SQL Adapter 使用。SQLite WAL 与 `busy_timeout=5000` 已在连接初始化与备份恢复侧文件清理中落地（`e5a70dc`）。
 - `nb-workflow@0.2.0` 已提供稳定的规范脚本/Activity replay 语义；Task 07 合入提交
   `5ce628690ab0110b0525e8ebcbacbe673ced9c55` 已接入 Prisma Backend、Blob ValueStore、
   Durable Host、固定 Ingest durable path 和 Worker Admin direct loopback。完整 parity、

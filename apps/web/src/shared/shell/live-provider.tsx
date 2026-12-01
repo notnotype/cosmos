@@ -21,25 +21,27 @@ import { createTopicCoalescer } from "./live-coalesce";
 
 export type StreamState = "connecting" | "connected" | "unavailable";
 
-export type LiveTopic = "library" | "automation" | "stories";
+export type LiveTopic = "library" | "automation" | "stories" | "artifacts";
 
 const COALESCE_MS = 300;
 
 /**
  * 事件类型 → 需要重读的 topic。**只映射本仓库确实发出的类型**：Job 终态有独立事件
- * （`job.succeeded.v1`/`job.failed_terminal.v1`，见 `job-claims.ts`），Run 的
- * `run.started.v1`/`run.cancelled.v1` 与 `media.cleanup.completed.v1` 暂未映射——它们不影响
- * 页面已经显示的内容（取消与清理都有本页重读兜底）。未映射的事件只更新连接状态。
+ * （`job.succeeded.v1`/`job.failed_terminal.v1`，见 `job-claims.ts`），
+ * `media.cleanup.completed.v1` 暂未映射（清理有本页重读兜底）。未映射的事件只更新连接状态。
  */
 const TOPIC_BY_EVENT: Readonly<Record<string, LiveTopic>> = {
     "feed.updated.v1": "library",
     "run.queued.v1": "automation",
+    "run.started.v1": "automation",
     "run.succeeded.v1": "automation",
     "run.failed.v1": "automation",
     "run.retry_wait.v1": "automation",
+    "run.cancelled.v1": "automation",
     "job.failed_terminal.v1": "automation",
     "story.revision_created.v1": "stories",
     "story.representation_projection_skipped.v1": "stories",
+    "artifact.revision_published.v1": "artifacts",
 };
 
 type LiveContextValue = {

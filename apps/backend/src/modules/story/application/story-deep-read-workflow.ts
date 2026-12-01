@@ -4,6 +4,11 @@ import { ActionExecutionError } from "../../workflow/index.js";
 import { storyDeepReadWorkflowInputSchema } from "./story-deep-read-preparation.js";
 import { storyDeepReadWorkflowManifestHash } from "./story-deep-read-workflow-control.js";
 
+export const STORY_DEEP_READ_WORKFLOW_ERROR_MESSAGES = {
+    budget_exhausted: "Story deep read output budget exhausted.",
+    malformed_payload: "Story deep read data invalid",
+} as const;
+
 export function createStoryDeepReadWorkflowDefinition(): WorkflowDefinition<JsonValue, JsonValue> & {
     inputSchema: typeof storyDeepReadWorkflowInputSchema; requiredActionRefs: readonly string[]; kind: "knowledge";
 } {
@@ -21,7 +26,7 @@ export async function runStoryDeepReadWorkflow(raw: unknown,
             const parsed = agentInvocationOutputSchema.safeParse(rawOutput);
             if (!parsed.success) throw malformed();
             const output = parsed.data;
-            if (output.finishReason === "length") throw new ActionExecutionError("budget_exhausted", "Story deep read output budget exhausted.", false);
+            if (output.finishReason === "length") throw new ActionExecutionError("budget_exhausted", STORY_DEEP_READ_WORKFLOW_ERROR_MESSAGES.budget_exhausted, false);
             if (output.finishReason !== "stop" || output.toolCalls.length) throw malformed();
             let report: ReturnType<typeof normalizeReportInput>;
             try { report = normalizeReportInput(JSON.parse(output.content)); } catch { throw malformed(); }
@@ -35,5 +40,5 @@ export async function runStoryDeepReadWorkflow(raw: unknown,
                 provider: output.provider, model: output.model, usage: output.usage,
                 ...(output.cost === undefined ? {} : { cost: output.cost }) }), { key: "story.deep-read.publish" });
 }
-function malformed(): ActionExecutionError { return new ActionExecutionError("malformed_payload", "Story deep read data invalid", false); }
+function malformed(): ActionExecutionError { return new ActionExecutionError("malformed_payload", STORY_DEEP_READ_WORKFLOW_ERROR_MESSAGES.malformed_payload, false); }
 function json(value: unknown): JsonValue { return JSON.parse(JSON.stringify(value)) as JsonValue; }

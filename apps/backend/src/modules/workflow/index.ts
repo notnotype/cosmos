@@ -67,6 +67,7 @@ export { PrismaWorkflowBackend } from "./adapters/workflow-backend.js";
 export { PrismaWorkflowHostStore } from "./adapters/workflow-host-store.js";
 export { PrismaWorkflowEventSink } from "./adapters/workflow-event-sink.js";
 export { createWorkflowEnvelopeInTransaction } from "./adapters/workflow-host-store/envelope-store.js";
+export { cancelWorkflowRunInTransaction } from "./adapters/workflow-host-store/run-lifecycle-store.js";
 export { toEnvelope } from "./adapters/workflow-host-store/internals-activity.js";
 export type { WorkflowRunsHttpPort } from "./ports/workflow-http.port.js";
 export { WORKFLOW_RUNS_HTTP_PORT, WorkflowController } from "./controller/workflow.controller.js";

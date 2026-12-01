@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { storyAgentGenerationRequestSchema, storyAgentGenerationSchema } from "../src/story-agent.js";
+import {
+    storyAgentCandidateListItemSchema, storyAgentCandidateListSchema,
+    storyAgentGenerationRequestSchema, storyAgentGenerationSchema,
+} from "../src/story-agent.js";
 
 describe("Story Agent generation contracts", () => {
     it("accepts an omitted modelId and an explicitly selected modelId", () => {
@@ -39,5 +42,18 @@ describe("Story Agent generation contracts", () => {
             task: "story.summarize", status: "queued", candidateId: null, errorCode: null });
         expect(() => storyAgentGenerationSchema.parse({ runId: "run-1", storyId: "story-1", task: "story.summarize",
             connectionId: "connection-1", status: "queued", candidateId: null, errorCode: null })).toThrow();
+    });
+
+    it("validates global candidate list items with storyTitle and strict fields", () => {
+        const candidate = {
+            id: "candidate-1", storyId: "story-1", storyRevisionId: "story-revision-1",
+            producer: "agent" as const, producerVersion: "story-agent@1", provider: "fake", model: "fixture",
+            inputSources: [], confidence: null, createdAt: "2026-10-08T12:00:00.000Z",
+            proposal: { task: "story.summarize" as const, title: "Title", summary: "Summary", keyFacts: [] },
+        };
+        const item = { candidate, status: "pending" as const, sourceStatus: "current" as const, storyTitle: "Story 1" };
+        expect(storyAgentCandidateListItemSchema.parse(item)).toEqual(item);
+        expect(storyAgentCandidateListSchema.parse({ items: [{ ...item, storyTitle: null }] }).items).toHaveLength(1);
+        expect(storyAgentCandidateListItemSchema.safeParse({ ...item, extra: true }).success).toBe(false);
     });
 });

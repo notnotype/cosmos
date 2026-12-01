@@ -88,8 +88,18 @@ export const storyAgentCandidateDecisionSchema = z.object({
     decision: z.enum(["accept", "reject"]),
 }).strict();
 
+export const storyAgentCandidateListItemSchema = storyAgentCandidateRecordSchema.extend({
+    storyTitle: z.string().nullable(),
+}).strict();
+
+export const storyAgentCandidateListSchema = z.object({
+    items: storyAgentCandidateListItemSchema.array(),
+}).strict();
+
 export type StoryAgentCandidateRecordContract = z.infer<typeof storyAgentCandidateRecordSchema>;
 export type StoryAgentTask = z.infer<typeof storyAgentTaskSchema>;
 export type StoryAgentSourceBinding = z.infer<typeof storyAgentSourceBindingSchema>;
 export type StoryAgentProposal = z.infer<typeof storyAgentProposalSchema>;
 export type StoryAgentCandidate = z.infer<typeof storyAgentCandidateSchema>;
+export type StoryAgentCandidateListItem = z.infer<typeof storyAgentCandidateListItemSchema>;
+export type StoryAgentCandidateList = z.infer<typeof storyAgentCandidateListSchema>;

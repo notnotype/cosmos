@@ -22,18 +22,24 @@ let temporaryRoot: string | undefined;
 beforeEach(async () => {
     temporaryRoot = join(temporaryParent, randomUUID());
     await mkdir(temporaryRoot, { recursive: true });
+    const dbUrl = `file:${join(temporaryRoot, "test.sqlite").replaceAll("\\", "/")}`;
+    // Run raw DDL on a single-connection client so pooled connections never hold pre-ALTER SQLite schema metadata.
+    const setupPrisma = new PrismaClient({ datasources: { db: { url: `${dbUrl}?connection_limit=1` } } });
+    try {
+        const priorMigration = await readFile(migrationUrl, "utf8");
+        const originalTable = priorMigration.match(/^CREATE TABLE "SystemConfig" \([\s\S]*?^\);/m)?.[0];
+        if (originalTable === undefined) throw new Error("SystemConfig CREATE TABLE statement is missing from the Task 41 migration.");
+        await setupPrisma.$executeRawUnsafe("PRAGMA foreign_keys = ON");
+        await setupPrisma.$executeRawUnsafe(originalTable);
+        const timeoutMigration = await readFile(new URL("../../../prisma/migrations/20261112090000_task_42_story_agent_timeout/migration.sql", import.meta.url), "utf8");
+        await setupPrisma.$executeRawUnsafe(timeoutMigration);
+    } finally {
+        await setupPrisma.$disconnect();
+    }
     prisma = new PrismaClient({
-        datasources: { db: { url: `file:${join(temporaryRoot, "test.sqlite").replaceAll("\\", "/")}` } },
+        datasources: { db: { url: dbUrl } },
     });
-
-    // 直接使用真实迁移中的建表语句，避免复制 DDL 后与迁移漂移。
-    const priorMigration = await readFile(migrationUrl, "utf8");
-    const originalTable = priorMigration.match(/^CREATE TABLE "SystemConfig" \([\s\S]*?^\);/m)?.[0];
-    if (originalTable === undefined) throw new Error("SystemConfig CREATE TABLE statement is missing from the Task 41 migration.");
     await prisma.$executeRawUnsafe("PRAGMA foreign_keys = ON");
-    await prisma.$executeRawUnsafe(originalTable);
-    const timeoutMigration = await readFile(new URL("../../../prisma/migrations/20261112090000_task_42_story_agent_timeout/migration.sql", import.meta.url), "utf8");
-    await prisma.$executeRawUnsafe(timeoutMigration);
     repository = new PrismaSystemConfigRepository(prisma);
 });
 
@@ -56,8 +62,10 @@ describe("PrismaSystemConfigRepository", () => {
     test("migration preserves the existing singleton and adds the default timeout", async () => {
         const root = join(temporaryParent, randomUUID());
         await mkdir(root, { recursive: true });
+        // Pin to one SQLite connection: raw ALTER TABLE on one pooled connection leaves sibling connections
+        // with stale pre-reprepare column metadata (SQLite DQS quotes the new column name as '"storyAgentTimeoutSeconds"').
         const migrationPrisma = new PrismaClient({
-            datasources: { db: { url: `file:${join(root, "migration.sqlite").replaceAll("\\", "/")}` } },
+            datasources: { db: { url: `file:${join(root, "migration.sqlite").replaceAll("\\", "/")}?connection_limit=1` } },
         });
         try {
             const priorMigration = await readFile(migrationUrl, "utf8");

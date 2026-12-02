@@ -90,6 +90,36 @@ export function createCompositionTargetReaders(deps: {
             ]),
         );
     }
+    async function resolveWorkspaceTarget(
+        workspaceId: string,
+    ): Promise<{ workspaceId: string; title: string } | null> {
+        const workspace = await prisma.workspace.findFirst({
+            where: { id: workspaceId, deletedAt: null },
+            select: { id: true, title: true },
+        });
+        if (!workspace) {
+            return null;
+        }
+        return {
+            workspaceId: workspace.id,
+            title: workspace.title,
+        };
+    }
+
+    async function loadWorkspaceSpotlightMetadata(
+        workspaceIds: readonly string[],
+    ): Promise<Map<string, { title: string }>> {
+        const uniqueIds = [...new Set(workspaceIds)];
+        if (uniqueIds.length === 0) {
+            return new Map();
+        }
+        const workspaces = await prisma.workspace.findMany({
+            where: { id: { in: uniqueIds }, deletedAt: null },
+            select: { id: true, title: true },
+        });
+        return new Map(workspaces.map((workspace) => [workspace.id, { title: workspace.title }]));
+    }
+
 
     async function loadSpotlightTargetTitle(targetType: string, targetId: string): Promise<string | null> {
         if (targetType === "story") {
@@ -108,6 +138,10 @@ export function createCompositionTargetReaders(deps: {
         }
         if (targetType === "artifact") {
             const resolved = await resolveArtifactTarget(targetId);
+            return resolved?.title ?? null;
+        }
+        if (targetType === "workspace") {
+            const resolved = await resolveWorkspaceTarget(targetId);
             return resolved?.title ?? null;
         }
         return null;
@@ -190,7 +224,7 @@ export function createCompositionTargetReaders(deps: {
             .filter((ref) => ref.targetType === targetType)
             .map((ref) => ref.targetId);
 
-        const [stories, entries, topics, artifactMetadata] = await Promise.all([
+        const [stories, entries, topics, artifactMetadata, workspaceMetadata] = await Promise.all([
             prisma.story.findMany({
                 where: { id: { in: idsOf("story") } },
                 select: { id: true, currentRevision: { select: { title: true } } },
@@ -204,6 +238,7 @@ export function createCompositionTargetReaders(deps: {
                 select: { id: true, currentRevision: { select: { title: true } } },
             }),
             loadArtifactSpotlightMetadata(idsOf("artifact")),
+            loadWorkspaceSpotlightMetadata(idsOf("workspace")),
         ]);
         const storyTitles = new Map(stories.map((row) => [row.id, row.currentRevision?.title ?? null]));
         const entryInfo = new Map(entries.map((row) => [
@@ -229,6 +264,14 @@ export function createCompositionTargetReaders(deps: {
                         webUrl: null,
                     };
                 }
+                if (ref.targetType === "workspace") {
+                    return {
+                        targetType: "workspace",
+                        targetId: ref.targetId,
+                        title: workspaceMetadata.get(ref.targetId)?.title ?? null,
+                        webUrl: null,
+                    };
+                }
                 return { targetType: "topic", targetId: ref.targetId, title: topicTitles.get(ref.targetId) ?? null, webUrl: null };
             })
             .sort((left, right) => `${left.targetType}:${left.targetId}`.localeCompare(`${right.targetType}:${right.targetId}`));
@@ -241,6 +284,8 @@ export function createCompositionTargetReaders(deps: {
             loadSpotlightTargetTitle,
             resolveArtifactTarget,
             loadArtifactSpotlightMetadata,
+            resolveWorkspaceTarget,
+            loadWorkspaceSpotlightMetadata,
         },
         organizeTargetReader: {
             resolveCanonicalStoryId,

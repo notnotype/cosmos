@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-01（Phase 3 产物与 Agent 生成控制闭环：新增 4 个生成取消与全局列表方法）。
+2026-12-02（Workspace v1：新增 `WorkspacesClient` 11 个工作区方法并接入 `HttpCosmosClient`）。
 
 ## 组件定位
 
@@ -62,6 +62,26 @@ Web 页面读取 Feed/Source/Health、触发 Source 操作或订阅 SSE，或 No
 | `listStoryAgentCandidatesGlobal({ status?, limit? })` | `GET /api/v1/story-agent-candidates` | `status` 可选 `pending`/`accepted`/`rejected`，`limit` 若传入须为 `1..100` 安全正整数（否则抛 `RangeError`）；返回 `StoryAgentCandidateList` |
 
 同时 `createBoardBlock` 支持 `type: "artifact-list"`、`pinSpotlight` 支持 `targetType: "artifact"`，`listSpotlightPlacements` / `pinSpotlight` 解析可选字段 `targetStoryId`。
+
+## Workspace v1 方法
+
+以下方法由 `WorkspacesClient`（继承自 `SystemConfigClient` 并由 `HttpCosmosClient` 继承）提供（源码见 `packages/api-views/src/http/client-workspaces.ts`，测试见 `packages/api-views/test/http/client-workspaces.test.ts`）：
+
+| Client method | HTTP method/path | 输入校验与输出 schema |
+| --- | --- | --- |
+| `listWorkspaces(query?)` | `GET /api/v1/workspaces` | `listWorkspacesQuerySchema`（`limit`/`kind`）；返回 `WorkspaceList` |
+| `createWorkspace(input)` | `POST /api/v1/workspaces` | `createWorkspaceCommandSchema`；返回 `WorkspaceDetail` |
+| `getWorkspace(workspaceId)` | `GET /api/v1/workspaces/:encodedId` | path encoded；返回 `WorkspaceDetail` |
+| `updateWorkspace(workspaceId, input)` | `PATCH /api/v1/workspaces/:encodedId` | `updateWorkspaceCommandSchema`；返回 `WorkspaceDetail` |
+| `deleteWorkspace(workspaceId)` | `POST /api/v1/workspaces/:encodedId/removals` | body `{}`；返回 `WorkspaceCommandAck` |
+| `replaceWorkspaceBindings(workspaceId, input)` | `PUT /api/v1/workspaces/:encodedId/bindings` | `replaceWorkspaceBindingsCommandSchema`；返回 `WorkspaceDetail` |
+| `updateWorkspaceInteractionState(workspaceId, input)` | `PUT /api/v1/workspaces/:encodedId/interaction-state` | `updateWorkspaceInteractionStateCommandSchema`；返回 `WorkspaceInteractionState` |
+| `enqueueWorkspaceGeneration(workspaceId, input, idempotencyKey)` | `POST /api/v1/workspaces/:encodedId/generations` | `workspaceGenerationRequestSchema` + 必需 `Idempotency-Key`；返回 `WorkspaceGeneration` |
+| `getWorkspaceGeneration(workspaceId, runId)` | `GET /api/v1/workspaces/:encodedId/generations/:encodedRunId` | 返回 `WorkspaceGeneration` |
+| `cancelWorkspaceGeneration(workspaceId, runId)` | `POST /api/v1/workspaces/:encodedId/generations/:encodedRunId/cancellations` | body `{}`；返回 `WorkspaceGeneration` |
+| `getWorkspaceRevision(workspaceId, revision)` | `GET /api/v1/workspaces/:encodedId/revisions/:revision` | 返回 `WorkspaceRevisionDetail` |
+
+同时 `createBoardBlock` 支持 `type: "workspace-list"`（`{ limit? }`），`pinSpotlight` 支持 `targetType: "workspace"`。
 
 ## 概念与定义
 

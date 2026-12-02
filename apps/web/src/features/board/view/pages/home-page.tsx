@@ -133,6 +133,12 @@ export function HomeBoardPage() {
         },
         [router],
     );
+    const openWorkspacePage = useCallback(
+        (workspaceId: string): void => {
+            router.push(`/workspaces/${encodeURIComponent(workspaceId)}`);
+        },
+        [router],
+    );
 
     const sourceWorkspace = useSourceWorkspace(workspaceContext,
         sourceForm,
@@ -186,6 +192,9 @@ export function HomeBoardPage() {
         void loadPlansRef.current();
     });
     useLiveTopic("artifacts", () => {
+        bumpBoardRefreshToken();
+    });
+    useLiveTopic("workspaces", () => {
         bumpBoardRefreshToken();
     });
 
@@ -280,6 +289,7 @@ export function HomeBoardPage() {
                     onOpenTopic={(topicId) => void openTopic(topicId)}
                     onOpenStory={openStoryPage}
                     onOpenArtifact={openArtifactPage}
+                    onOpenWorkspace={openWorkspacePage}
                     editable={boardEditing}
                     commands={boardCommands}
                     savedViews={savedViews}

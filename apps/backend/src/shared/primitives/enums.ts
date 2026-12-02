@@ -68,19 +68,20 @@ export const blockTypes = [
     "topic-list",
     "collection",
     "artifact-list",
+    "workspace-list",
 ] as const;
 
 export type BlockType = (typeof blockTypes)[number];
 
 /**
  * Targets a manual spotlight placement can point at (ADR-0010 decision 3).
- * Story and Topic exist from Phase 2; Phase 3 enabled Artifact, while
- * Workspace remains deferred.
+ * Story and Topic exist from Phase 2; Phase 3 enabled Artifact and Workspace.
  */
 export const spotlightTargetTypes = [
     "story",
     "topic",
     "artifact",
+    "workspace",
 ] as const;
 export type SpotlightTargetType = (typeof spotlightTargetTypes)[number];
 

@@ -4,7 +4,7 @@
 
 ## 最后更新
 
-2026-08-16
+2026-12-02
 
 ## 组件定位
 
@@ -108,16 +108,24 @@ API 要展示可用 Source、Workflow、Action 或 Connector，或重建进程�
 
 表里的业务属性是**定义级** `configurationSchema`。Bilibili 是唯一声明两个 operation 的定义（`operationIds` 为 `["fetch", "search"]`）：`fetch` 的 operation 级 `configurationSchema` 是 `null`（沿用定义级的 `mode`/`limit`），`search` 自带一份（`query` 必填、`limit` 可选），其 `discoveryContext` 为 `search`、`media` 为 `metadata_only`、`stateStoreNamespace` 为 `null`（搜索没有游标要存）。其余三个定义的 operation 级 schema 都是 `null`。
 
-内置 Workflow 仅有 `cosmos.ingest@1`，其 catalog `manifestHash` 是对象 `{ algorithm: "builtin", value: "builtin:cosmos.ingest@1:source-snapshot-v1" }`。`requiredActionRefs` 顺序为 `source.fetch@1`、`library.ingest@1`、`collection-plan.checkpoint@1`；`requiredBackendCapabilities.processRestart`、`multiWorker`、`leases`、`externalReceipts`、`valueReferences` 均为 `true`。
+内置 Workflow 清单包含：
+- `cosmos.ingest@1`：catalog `manifestHash` 为 `{ algorithm: "builtin", value: "builtin:cosmos.ingest@1:source-snapshot-v3" }`，`requiredActionRefs` 顺序为 `source.fetch@1`、`library.ingest@1`、`media.retry.fetch@1`、`media.retry.apply@1`、`collection-plan.checkpoint@1`、`knowledge.enqueue-post-ingest@1`；
+- `cosmos.media-cleanup@1`：`kind: "maintenance"`，`manifestHash` 为 `builtin:cosmos.media-cleanup@1`，`requiredActionRefs` 为 `["media.cleanup@1"]`；
+- `cosmos.workspace-synthesis@1`（Workspace v1 新增）：`kind: "knowledge"`，`manifestHash` 为 `{ algorithm: "builtin", value: "builtin:cosmos.workspace-synthesis@1" }`，`requiredActionRefs` 为 `["agent.invoke@2", "workspace-artifact.publish@1"]`。
+上述 Workflow 的 `requiredBackendCapabilities.processRestart`、`multiWorker`、`leases`、`externalReceipts`、`valueReferences` 均为 `true`。
 
-内置 Action catalog 顺序稳定为：
+内置 Action catalog 包含（新增 `workspace-artifact.publish@1` 供工作区综合报告宿主发布）：
 
 | 顺序 | ref | catalog `manifestHash.value` | `effectMode` | `executionPlacement` | `requiredCapabilities` |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `source.fetch@1` | `builtin:source.fetch@1:source-snapshot-v1` | `external` | `trusted_worker` | `source:read` |
 | 2 | `library.ingest@1` | `builtin:library.ingest@1` | `none` | `host` | `library:write` |
-| 3 | `collection-plan.checkpoint@1` | `builtin:collection-plan.checkpoint@1:cas-v1` | `none` | `host` | `source:checkpoint` |
-
+| 3 | `media.retry.fetch@1` | `builtin:media.retry.fetch@1` | `external` | `trusted_worker` | `source:read` |
+| 4 | `media.retry.apply@1` | `builtin:media.retry.apply@1` | `none` | `host` | `library:write` |
+| 5 | `collection-plan.checkpoint@1` | `builtin:collection-plan.checkpoint@1:cas-v1` | `none` | `host` | `source:checkpoint` |
+| 6 | `knowledge.enqueue-post-ingest@1` | `builtin:knowledge.enqueue-post-ingest@1` | `none` | `host` | `workflow:execute` |
+| 7 | `agent.invoke@1`（`disabled`）/ `agent.invoke@2`（`enabled`） | `builtin:agent.invoke@1:invocation-v1` / `@2:connection-v1` | `external` | `trusted_worker` | `agent:invoke` |
+| 8 | `workspace-artifact.publish@1` | `builtin:workspace-artifact.publish@1` | `none` | `host` | `library:write` |
 上述 Action catalog hash 的 `algorithm` 均为 `builtin`。Connector 顺序与 Source 顺序一致：`rss`、`fixture-rss`、`bilibili`、`aihot`。Connector 的字段语义以 [公共契约](../contracts/0001-public-contracts.md) 为准。
 
 目录只读 API 返回 catalog 条目；API 不加载 executable Action Definition、Zod schema 或 handler。`ActionRegistry.descriptors()` 的运行时 descriptor 是独立的 manifest-safe projection，见 [Action Registry](0003-action-registry.md)。
@@ -180,8 +188,8 @@ TypeScript 的 `readonly` 不构成运行时不可变保证。由于没有递归
 5. 输入重复项时不得抛错、合并或覆盖；`get` 必须返回顺序中的第一个匹配项。
 6. `getSourceDefinition(id)` 必须允许省略版本；指定版本时必须同时匹配 `id` 和 `version`。Workflow 和 Action 查询必须使用 `id + version`。所有未命中查询必须返回 `null`。
 7. `createBuiltinManifestCatalog().listSourceDefinitions()` 的标识顺序必须为 `source.rss@1`、`source.fixture-rss@1`、`source.bilibili@1`、`source.aihot@1`，能力和配置属性必须与“输出”表一致。
-8. 内置 Workflow 必须且只能包含 `cosmos.ingest@1`；hash、三个 Action 引用的顺序及五个值为 `true` 的 backend flags 必须与“输出”一致。
-9. 内置 Action 的标识顺序、hash value、effect mode、execution placement 和 required capability 必须与“输出”表逐项一致。
+8. 内置 Workflow 必须包含 `cosmos.ingest@1`、`cosmos.media-cleanup@1` 与 `cosmos.workspace-synthesis@1`；hash、Action 引用与五个值为 `true` 的 backend flags 必须与“输出”一致。
+9. 内置 Action 的标识顺序、hash value、effect mode、execution placement 和 required capability 必须与“输出”表逐项一致（其中 `workspace-artifact.publish@1` 为 `none` / `host` / `library:write`）。
 10. 内置 Connector 顺序必须为 `rss`、`fixture-rss`、`bilibili`、`aihot`，与 Source provider 顺序一致。
 11. 所有内置 hash 的 `algorithm` 必须为 `builtin`；实现不得根据 manifest 内容计算或校验 hash。
 12. 创建和读取目录期间不得产生网络、数据库或文件 I/O，不得注册 executable handler，也不得执行远程能力探测。

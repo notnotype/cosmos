@@ -28,6 +28,17 @@ const POST_TASK44_ADDED_ROUTES = [
     "POST /api/v1/stories/:storyId/deep-reads/generations/:runId/cancellations",
     "GET /api/v1/story-agent-candidates",
     "POST /api/v1/stories/:storyId/agent-generations/:runId/cancellations",
+    "GET /api/v1/workspaces",
+    "POST /api/v1/workspaces",
+    "GET /api/v1/workspaces/:workspaceId",
+    "PATCH /api/v1/workspaces/:workspaceId",
+    "POST /api/v1/workspaces/:workspaceId/removals",
+    "PUT /api/v1/workspaces/:workspaceId/bindings",
+    "PUT /api/v1/workspaces/:workspaceId/interaction-state",
+    "POST /api/v1/workspaces/:workspaceId/generations",
+    "GET /api/v1/workspaces/:workspaceId/generations/:runId",
+    "POST /api/v1/workspaces/:workspaceId/generations/:runId/cancellations",
+    "GET /api/v1/workspaces/:workspaceId/revisions/:revision",
 ] as const;
 
 interface CollectedRoute {
@@ -141,7 +152,7 @@ describe("AppModule full API route table (160 routes zero-diff guard)", () => {
 
     it("no longer registers transitional AppController and composes modular controllers", () => {
         expect(controllers).not.toContain("AppController");
-        expect(controllers.length).toBe(18);
+        expect(controllers.length).toBe(19);
     });
 
     it("preserves the single SSE route and single global-prefix exclusion", () => {

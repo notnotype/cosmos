@@ -7,6 +7,7 @@ export const blockTypeSchema = z.enum([
     "topic-list",
     "collection",
     "artifact-list",
+    "workspace-list",
 ]);
 
 export type BlockType = z.infer<typeof blockTypeSchema>;
@@ -38,6 +39,7 @@ export const blockConfigSchemas = {
         limit: blockLimitSchema,
     }).strict(),
     "artifact-list": z.object({ limit: blockLimitSchema }).strict(),
+    "workspace-list": z.object({ limit: blockLimitSchema }).strict(),
 } as const;
 
 
@@ -52,6 +54,8 @@ export type TopicListBlockConfig = z.infer<typeof blockConfigSchemas["topic-list
 export type CollectionBlockConfig = z.infer<typeof blockConfigSchemas.collection>;
 
 export type ArtifactListBlockConfig = z.infer<typeof blockConfigSchemas["artifact-list"]>;
+
+export type WorkspaceListBlockConfig = z.infer<typeof blockConfigSchemas["workspace-list"]>;
 
 /**
  * Config whitelist schema for one block type, or null for an unknown type.
@@ -218,7 +222,7 @@ export type BoardCommandAck = z.infer<typeof boardCommandAckSchema>;
  * writes `source: "manual"` with a null `expiresAt`.
  */
 
-export const spotlightTargetTypeSchema = z.enum(["story", "topic", "artifact"]);
+export const spotlightTargetTypeSchema = z.enum(["story", "topic", "artifact", "workspace"]);
 
 
 export const spotlightPlacementSchema = z.object({

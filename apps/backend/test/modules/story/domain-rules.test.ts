@@ -106,11 +106,13 @@ describe("board domain semantics", () => {
             "topic-list",
             "collection",
             "artifact-list",
+            "workspace-list",
         ]);
         expect(spotlightTargetTypes).toEqual([
             "story",
             "topic",
             "artifact",
+            "workspace",
         ]);
     });
 });

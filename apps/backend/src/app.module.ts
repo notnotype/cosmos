@@ -13,6 +13,7 @@ import { StoryModule } from "./modules/story/index.js";
 import { SystemModule } from "./modules/system/index.js";
 import { TopicsModule } from "./modules/topics/index.js";
 import { WorkflowModule } from "./modules/workflow/index.js";
+import { WorkspacesModule } from "./modules/workspaces/index.js";
 import { createBackendCore, type BackendCore } from "./composition/core.js";
 import { createBackendHttpPorts } from "./composition/http-ports.js";
 
@@ -85,6 +86,7 @@ export function createAppModuleImports(bindings: AppModuleBindings): DynamicModu
             storyAgentControl: core.services.storyAgentControl,
             storyDeepReadControl: core.services.storyDeepReadControl,
         }),
+        WorkspacesModule.register(ports.workspaces),
     ];
 }
 
@@ -105,6 +107,7 @@ export const cosmosSystemConfig = cosmosCore.services.systemConfig;
 export const cosmosStoryAgentCandidates = cosmosCore.services.storyAgentCandidates;
 export const cosmosStoryAgentControl = cosmosCore.services.storyAgentControl;
 export const cosmosStoryDeepReadControl = cosmosCore.services.storyDeepReadControl;
+export const cosmosWorkspaceSynthesisControl = cosmosCore.services.workspaceSynthesisControl;
 export const cosmosMediaCleanupControl = cosmosCore.services.mediaCleanupControl;
 
 @Module({

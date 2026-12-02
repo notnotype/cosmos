@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { ArtifactNotFoundError, BoardBlockNotFoundError, BoardNameConflictError, BoardNotFoundError, BoardSectionNotFoundError, SpotlightPlacementNotFoundError, StoryNotFoundError } from "@cosmos/backend";
+import { ArtifactNotFoundError, BoardBlockNotFoundError, BoardNameConflictError, BoardNotFoundError, BoardSectionNotFoundError, SpotlightPlacementNotFoundError, StoryNotFoundError, WorkspaceNotFoundError } from "@cosmos/backend";
 import { type BoardDetail } from "@cosmos/api-views";
 import { describe, expect, it } from "vitest";
 
@@ -423,6 +423,77 @@ describe("board domain commands", () => {    it("seeds the default board idempot
                 targetType: "artifact",
                 targetId: "artifact-a",
                 title: "最新深入阅读标题",
+                webUrl: null,
+            });
+        });
+    });
+
+    it("supports workspace-list blocks, workspace spotlights, soft-deleted 404, and export target degradation", async () => {
+        await withRepository("board", async (repository) => {
+            const workspaces = repository.core.adapters.workspaces;
+            const wsActive = await workspaces.createWorkspace({
+                title: "AI 基础设施专题",
+                kind: "dossier",
+            });
+            const wsDeleted = await workspaces.createWorkspace({
+                title: "将被删除的工作区",
+                kind: "brief",
+            });
+            await workspaces.deleteWorkspace(wsDeleted.id);
+
+            const board = await repository.createBoard({ name: "工作区看板" });
+            const withSection = await repository.createSection({
+                boardId: board.id,
+                title: "专题区",
+            });
+            const sectionId = withSection.sections[0]!.id;
+
+            const withBlock = await repository.createBlock({
+                sectionId,
+                type: "workspace-list",
+                config: { limit: 6 },
+            });
+            expect(withBlock.sections[0]!.blocks[0]!.type).toBe("workspace-list");
+            expect(withBlock.sections[0]!.blocks[0]!.config).toEqual({ limit: 6 });
+
+            const pinned = await repository.createSpotlightPlacement({
+                boardId: board.id,
+                targetType: "workspace",
+                targetId: wsActive.id,
+            });
+            expect(pinned.targetType).toBe("workspace");
+            expect(pinned.targetId).toBe(wsActive.id);
+            expect(pinned.targetTitle).toBe("AI 基础设施专题");
+
+            const listed = await repository.listSpotlightPlacements({ boardId: board.id });
+            expect(listed.items).toHaveLength(1);
+            expect(listed.items[0]!.targetTitle).toBe("AI 基础设施专题");
+
+            await expect(repository.createSpotlightPlacement({
+                boardId: board.id,
+                targetType: "workspace",
+                targetId: wsDeleted.id,
+            })).rejects.toBeInstanceOf(WorkspaceNotFoundError);
+            await expect(repository.createSpotlightPlacement({
+                boardId: board.id,
+                targetType: "workspace",
+                targetId: "missing-workspace",
+            })).rejects.toBeInstanceOf(WorkspaceNotFoundError);
+
+            const exportedActive = await repository.exportUserData();
+            expect(exportedActive.data.targets).toContainEqual({
+                targetType: "workspace",
+                targetId: wsActive.id,
+                title: "AI 基础设施专题",
+                webUrl: null,
+            });
+
+            await workspaces.deleteWorkspace(wsActive.id);
+            const exportedAfterDelete = await repository.exportUserData();
+            expect(exportedAfterDelete.data.targets).toContainEqual({
+                targetType: "workspace",
+                targetId: wsActive.id,
+                title: null,
                 webUrl: null,
             });
         });

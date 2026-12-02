@@ -36,6 +36,7 @@ describe("集中文案模块", () => {
             "pages",
             "reading",
             "shell",
+            "workspaces",
         ]);
     });
 

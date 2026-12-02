@@ -16,6 +16,7 @@ import { Button } from "@/shared/ui/button";
 
 import { messages } from "@/shared/copy/messages";
 import { BlockPlaceholder, blockLimit, configString } from "./shared";
+import { BoardWorkspaceListBlock } from "./workspace-list-block";
 
 
 type BoardBlockContentProps = {
@@ -29,6 +30,7 @@ type BoardBlockContentProps = {
     onOpenTopic: (topicId: string) => void;
     onOpenStory: (storyId: string) => void;
     onOpenArtifact?: (storyId: string) => void;
+    onOpenWorkspace?: (workspaceId: string) => void;
     refreshToken: number;
 };
 
@@ -43,6 +45,7 @@ export function BoardBlockContent({
     onOpenTopic,
     onOpenStory,
     onOpenArtifact,
+    onOpenWorkspace,
     refreshToken,
 }: BoardBlockContentProps) {
     switch (block.type) {
@@ -71,6 +74,7 @@ export function BoardBlockContent({
                     boardId={boardId}
                     onOpenStory={onOpenStory}
                     onOpenArtifact={onOpenArtifact}
+                    onOpenWorkspace={onOpenWorkspace}
                     onOpenTopic={onOpenTopic}
                     refreshToken={refreshToken}
                 />
@@ -108,6 +112,15 @@ export function BoardBlockContent({
                     refreshToken={refreshToken}
                     onOpenStory={onOpenStory}
                     onOpenArtifact={onOpenArtifact}
+                />
+            );
+        case "workspace-list":
+            return (
+                <BoardWorkspaceListBlock
+                    client={client}
+                    limit={blockLimit(block, 6)}
+                    refreshToken={refreshToken}
+                    onOpenWorkspace={onOpenWorkspace}
                 />
             );
         default:
@@ -405,6 +418,7 @@ type BoardSpotlightBlockProps = {
     onOpenStory: (storyId: string) => void;
     onOpenTopic: (topicId: string) => void;
     onOpenArtifact?: (storyId: string) => void;
+    onOpenWorkspace?: (workspaceId: string) => void;
     refreshToken: number;
 };
 
@@ -414,6 +428,7 @@ export type BoardSpotlightViewProps = {
     onOpenStory: (storyId: string) => void;
     onOpenTopic: (topicId: string) => void;
     onOpenArtifact?: (storyId: string) => void;
+    onOpenWorkspace?: (workspaceId: string) => void;
     onUnpin: (placementId: string) => void;
 };
 
@@ -424,6 +439,9 @@ function spotlightBadgeLabel(targetType: string): string {
     if (targetType === "artifact") {
         return messages.home.spotlight.artifactBadge;
     }
+    if (targetType === "workspace") {
+        return messages.home.spotlight.workspaceBadge;
+    }
     return "Topic";
 }
 
@@ -433,6 +451,7 @@ export function BoardSpotlightView({
     onOpenStory,
     onOpenTopic,
     onOpenArtifact,
+    onOpenWorkspace,
     onUnpin,
 }: BoardSpotlightViewProps) {
     if (state === "loading") {
@@ -453,7 +472,8 @@ export function BoardSpotlightView({
                     : null;
                 const clickable = placement.targetType === "story"
                     || placement.targetType === "topic"
-                    || (placement.targetType === "artifact" && targetStoryId !== null);
+                    || (placement.targetType === "artifact" && targetStoryId !== null)
+                    || placement.targetType === "workspace";
                 const label = (
                     <>
                         <Badge variant="secondary" className="mr-2">
@@ -478,6 +498,8 @@ export function BoardSpotlightView({
                                         onOpenTopic(placement.targetId);
                                     } else if (placement.targetType === "artifact" && targetStoryId) {
                                         (onOpenArtifact ?? onOpenStory)(targetStoryId);
+                                    } else if (placement.targetType === "workspace") {
+                                        onOpenWorkspace?.(placement.targetId);
                                     }
                                 }}
                                 className="min-w-0 flex-1 truncate text-left hover:text-primary focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
@@ -514,6 +536,7 @@ export function BoardSpotlightBlock({
     onOpenStory,
     onOpenTopic,
     onOpenArtifact,
+    onOpenWorkspace,
     refreshToken,
 }: BoardSpotlightBlockProps) {
     const [placements, setPlacements] = useState<readonly SpotlightPlacement[] | null>(null);
@@ -556,6 +579,7 @@ export function BoardSpotlightBlock({
             onOpenStory={onOpenStory}
             onOpenTopic={onOpenTopic}
             onOpenArtifact={onOpenArtifact}
+            onOpenWorkspace={onOpenWorkspace}
             onUnpin={(placementId) => {
                 void client.unpinSpotlight(placementId).then(() => {
                     load();

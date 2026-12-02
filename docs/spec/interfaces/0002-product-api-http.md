@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-01（Phase 3 产物与 Agent 生成控制闭环：新增 4 条生成取消与全局列表路由、Deep Read 失败码透出、Spotlight `artifact` 目标与看板 `artifact-list` 区块）。
+2026-12-02（Workspace v1：新增 `WorkspacesController` 11 条工作区路由、看板 `workspace-list` 区块与 Spotlight `workspace` 目标）。
 
 ## 组件定位
 
@@ -109,6 +109,26 @@ Story 失败查询从相同 Story Workflow Run 下终态失败的 Activity Job �
 
 - **Deep Read 失败码透出**：`GET /stories/:storyId/deep-reads/generations/:runId` 保留先查 `failed_terminal` Activity Job 的逻辑；无命中且 `WorkflowRun` 状态为 `failed` 时，按白名单精确匹配 `WorkflowRun.errorMessage` 透出 `budget_exhausted` 与 `malformed_payload`，其余文本仍降级为 `generation_failed`。
 - **看板与 Spotlight 扩展**：`POST /board-blocks` 接受 `type: "artifact-list"`（config 白名单 `{ limit? }`）；`POST /spotlight-placements` 接受 `targetType: "artifact"`（缺失返回 404 `ArtifactNotFoundError`，同 `(boardId, targetType, targetId)` 幂等），`GET /spotlight-placements` 与 `GET /exports/user-data` 经 `BoardTargetReaderPort` 批量解析最新 `ArtifactRevision.headline`（无版本回退 Story 标题）与 `targetStoryId`（不引入 `board -> story` 模块耦合）。
+
+## Workspace v1 路由补充
+
+持续专题工作区 `Workspace` v1 由独立第 13 业务模块 `apps/backend/src/modules/workspaces/` 的 `WorkspacesController` 提供 11 条路由（全站控制器由 18 增至 19，均登记于 `apps/backend/test/composition/api-route-table.test.ts` 的 `POST_TASK44_ADDED_ROUTES`）：
+
+| 方法与路径（均在 `/api/v1` 下） | 输入与响应 |
+| --- | --- |
+| `GET /workspaces` | 可选 query `limit`、`kind`；过滤未软删工作区按 `updatedAt desc` 返回 200 `WorkspaceList`。 |
+| `POST /workspaces` | strict `CreateWorkspaceCommand`（校验绑定目标存在与单主锚点），201 返回 `WorkspaceDetail`。 |
+| `GET /workspaces/:workspaceId` | 返回 200 `WorkspaceDetail`（含绑定目标标题/可用性、最近 ≤50 条版本摘要、`currentRevision`、独立 `interactionState` 与实时计算的 `freshness`）；软删或缺失 404。 |
+| `PATCH /workspaces/:workspaceId` | strict `UpdateWorkspaceCommand`（`expectedRevision` CAS），200 `WorkspaceDetail`；版本冲突 409，缺失 404。 |
+| `POST /workspaces/:workspaceId/removals` | 软删工作区（200 `WorkspaceCommandAck`）；若存在非终态 `activeRunId` 则返回 409 阻塞删除。 |
+| `PUT /workspaces/:workspaceId/bindings` | strict `ReplaceWorkspaceBindingsCommand`（`expectedRevision` CAS，校验目标存在与单主锚点），200 `WorkspaceDetail`。 |
+| `PUT /workspaces/:workspaceId/interaction-state` | strict `UpdateWorkspaceInteractionStateCommand`（独立 `expectedRevision` CAS，不改写 `Workspace.revision` 与报告版本），200 `WorkspaceInteractionState`。 |
+| `POST /workspaces/:workspaceId/generations` | 必需 `Idempotency-Key` 与可选 `{ modelId? }`；同键同 hash 重放原 Run、同键异 hash 或槽位占用 409；0 可用正文源或缺有效模型在入队前返回 400 `invalid_configuration`；成功返回 202 `WorkspaceGeneration`。 |
+| `GET /workspaces/:workspaceId/generations/:runId` | 校验 `workspaceId` 与 `cosmos.workspace-synthesis` 归属（否则 404），返回 200 `WorkspaceGeneration`（已发布版优先，失败透出白名单 `errorCode`）。 |
+| `POST /workspaces/:workspaceId/generations/:runId/cancellations` | 单事务取消未发布活动 Run 并原子清零 `activeRunId`，返回 200 `WorkspaceGeneration`（`cancelled`）；已发布或终态 409。 |
+| `GET /workspaces/:workspaceId/revisions/:revision` | 返回指定版本号的 200 `WorkspaceRevisionDetail`；缺失或不归属 404。 |
+
+- **跨模块只读解析边界**：`board` 与 `system` 不反向依赖 `workspaces`；`POST /board-blocks`（`type: "workspace-list"`）、`POST /spotlight-placements`（`targetType: "workspace"`，缺失 404 `WorkspaceNotFoundError`）、`GET /spotlight-placements` 与 `GET /exports/user-data` 均通过组合根 `apps/backend/src/composition/target-readers.ts` 中的 `BoardTargetReaderPort` / 导出目标解析器只读查询未软删 `Workspace.title`。
 
 ## 非目标/边界
 

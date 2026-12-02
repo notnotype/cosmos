@@ -11,6 +11,7 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
     "topic-list": "Topic 列表",
     collection: "收藏夹",
     "artifact-list": messages.home.blocks.artifactListLabel,
+    "workspace-list": messages.home.blocks.workspaceListLabel,
 };
 
 export const BLOCK_TYPE_OPTIONS = [
@@ -20,6 +21,7 @@ export const BLOCK_TYPE_OPTIONS = [
     "topic-list",
     "collection",
     "artifact-list",
+    "workspace-list",
 ] as const;
 
 /** 只读的 config.limit 提取；非正整数一律回退默认值。 */

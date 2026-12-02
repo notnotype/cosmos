@@ -4,7 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 const repoRoot = resolve(import.meta.dirname, "../..");
 
 /**
- * 阶段 0 冻结并经维护者书面确认的 12 模块严格无环 DAG。
+ * 经维护者书面确认的 13 模块严格无环 DAG。
  * 任一模块只能依赖表内列出的下游模块，且必须经对方公开入口 `modules/<mod>/index.js`。
  */
 const ALLOWED_MODULE_DAG: Record<string, readonly string[]> = {
@@ -20,6 +20,7 @@ const ALLOWED_MODULE_DAG: Record<string, readonly string[]> = {
     board: ["organize", "workflow"],
     topics: ["board", "workflow"],
     story: ["content", "topics", "entities", "organize", "board", "agent", "workflow"],
+    workspaces: ["content", "topics", "organize", "story", "agent", "workflow"],
 };
 
 

@@ -368,6 +368,33 @@ export class ArtifactNotFoundError extends Error {
     }
 }
 
+export class WorkspaceNotFoundError extends Error {
+    readonly code = "not_found" as const;
+
+    constructor(workspaceId: string) {
+        super(`Workspace not found: ${workspaceId}`);
+        this.name = "WorkspaceNotFoundError";
+    }
+}
+
+export class WorkspaceRevisionConflictError extends Error {
+    readonly code = "conflict" as const;
+
+    constructor(workspaceId: string) {
+        super(`Workspace revision conflict: ${workspaceId}`);
+        this.name = "WorkspaceRevisionConflictError";
+    }
+}
+
+export class WorkspaceConflictError extends Error {
+    readonly code = "conflict" as const;
+
+    constructor(message: string) {
+        super(message);
+        this.name = "WorkspaceConflictError";
+    }
+}
+
 export class RunFinalizationError extends Error {
     constructor(cause: unknown) {
         super("Run finalization failed.", { cause });

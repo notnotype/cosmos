@@ -33,13 +33,22 @@ globalThis.fetch = async (input, init) => {
         if (!source) throw new Error("Deep-read fixture prompt has no usable evidence block");
         const block = source.blocks[0];
         if (!block) throw new Error("Deep-read fixture source has no evidence block");
-        const report = {
-            headline: "Synthetic deep-read report",
-            sections: [
-                { heading: "Reported source fact", kind: "fact", blocks: [{ type: "paragraph", data: { inlines: [{ type: "text", text: `The source states: ${block.text}` }] } }], evidence: [{ entryId: source.entryId, entryRevisionId: source.entryRevisionId, representationVersion: source.representationVersion, blockId: block.id }] },
-                { heading: "Agent viewpoint", kind: "opinion", blocks: [{ type: "paragraph", data: { inlines: [{ type: "text", text: "This synthetic perspective is separate from the source fact." }] } }], evidence: [] },
-            ],
-        };
+        const isWorkspace = typeof parsed === "object" && parsed !== null && "workspace" in parsed && parsed.workspace != null;
+        const report = isWorkspace
+            ? {
+                headline: "Synthetic workspace report",
+                sections: [
+                    { heading: "Synthesized workspace fact", kind: "fact", blocks: [{ type: "paragraph", data: { inlines: [{ type: "text", text: `Workspace synthesis cites: ${block.text}` }] } }], evidence: [{ entryId: source.entryId, entryRevisionId: source.entryRevisionId, representationVersion: source.representationVersion, blockId: block.id }] },
+                    { heading: "Agent viewpoint", kind: "opinion", blocks: [{ type: "paragraph", data: { inlines: [{ type: "text", text: "This synthetic workspace viewpoint is separate from the supplied facts." }] } }], evidence: [] },
+                ],
+            }
+            : {
+                headline: "Synthetic deep-read report",
+                sections: [
+                    { heading: "Reported source fact", kind: "fact", blocks: [{ type: "paragraph", data: { inlines: [{ type: "text", text: `The source states: ${block.text}` }] } }], evidence: [{ entryId: source.entryId, entryRevisionId: source.entryRevisionId, representationVersion: source.representationVersion, blockId: block.id }] },
+                    { heading: "Agent viewpoint", kind: "opinion", blocks: [{ type: "paragraph", data: { inlines: [{ type: "text", text: "This synthetic perspective is separate from the source fact." }] } }], evidence: [] },
+                ],
+            };
         const strictReport = z.object({ headline: z.string(), sections: z.array(z.object({ heading: z.string(), kind: z.enum(["fact", "opinion"]), blocks: z.array(z.unknown()), evidence: z.array(z.object({ entryId: z.string(), entryRevisionId: z.string(), representationVersion: z.number(), blockId: z.string().optional() }).strict()) }).strict()) }).strict().parse(report);
         const allowedSources = new Map(data.sources.map((item) => [item.entryRevisionId, item]));
         for (const section of strictReport.sections) {
@@ -67,7 +76,7 @@ globalThis.fetch = async (input, init) => {
     const chunk = (delta, finishReason, usage) => ({ id: `chatcmpl-synthetic-${calls}`, object: "chat.completion.chunk",
         created: 1_793_000_000, model: body.model, choices: [{ index: 0, delta, finish_reason: finishReason }],
         ...(usage ? { usage } : {}) });
-    const usage = body.model === "synthetic-story-model"
+    const usage = body.model === "synthetic-story-model" || body.model === "synthetic-workspace"
         ? { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30,
             prompt_tokens_details: { cached_tokens: 0 } }
         : { prompt_tokens: body.model === "synthetic-story-model-at-threshold" ? 272000 : 272001,

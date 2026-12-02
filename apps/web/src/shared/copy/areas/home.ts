@@ -19,8 +19,15 @@ export const home = {
         artifactListEmpty: "还没有深入阅读报告；在任意 Story 阅读页点击「生成深入阅读」后会出现在这里。",
         artifactListGenerating: "生成中",
         artifactListVersion: (revision: number) => `v${revision}`,
+        workspaceListLabel: "工作区",
+        workspaceListLoading: "正在读取工作区…",
+        workspaceListError: "工作区读取失败。",
+        workspaceListEmpty: "还没有工作区；在左侧「工作区」页新建后会出现在这里。",
+        workspaceListGenerating: "生成中",
+        workspaceListVersion: (revision: number) => `v${revision}`,
     },
     spotlight: {
         artifactBadge: "报告",
+        workspaceBadge: "工作区",
     },
 } as const;

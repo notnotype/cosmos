@@ -10,6 +10,7 @@ import type {
 import type { StoryHttpPort } from "../modules/story/index.js";
 import type { SystemOperationsPort } from "../modules/system/index.js";
 import type { TopicsHttpPort } from "../modules/topics/index.js";
+import { createWorkspacesHttpPort, type WorkspacesHttpPort } from "../modules/workspaces/index.js";
 import { createHealthSnapshot, type WorkflowRunsHttpPort } from "../modules/workflow/index.js";
 import type { BackendCore } from "./core.js";
 
@@ -25,6 +26,7 @@ export interface BackendHttpPorts {
     board: BoardHttpPort;
     topics: TopicsHttpPort;
     story: StoryHttpPort;
+    workspaces: WorkspacesHttpPort;
 }
 
 /**
@@ -194,6 +196,11 @@ export function createBackendHttpPorts(core: BackendCore): BackendHttpPorts {
         unlinkEntryStory: (input) => adapters.entryStoryLinks.unlinkEntryStory(input),
     };
 
+    const workspaces = createWorkspacesHttpPort(
+        adapters.workspaces,
+        services.workspaceSynthesisControl,
+    );
+
     return {
         systemOperations,
         workflowRuns,
@@ -206,5 +213,6 @@ export function createBackendHttpPorts(core: BackendCore): BackendHttpPorts {
         board,
         topics,
         story,
+        workspaces,
     };
 }

@@ -38,6 +38,7 @@ export function BoardView({
     onOpenTopic,
     onOpenStory,
     onOpenArtifact,
+    onOpenWorkspace,
     editable = false,
     commands,
     savedViews = [],
@@ -86,6 +87,7 @@ export function BoardView({
                                 onOpenTopic={onOpenTopic}
                                 onOpenStory={onOpenStory}
                                 onOpenArtifact={onOpenArtifact}
+                                onOpenWorkspace={onOpenWorkspace}
                                 refreshToken={refreshToken}
                             />
                         )}
@@ -136,6 +138,7 @@ function BlockList({
     onOpenTopic,
     onOpenStory,
     onOpenArtifact,
+    onOpenWorkspace,
     refreshToken,
 }: {
     board: BoardDetail;
@@ -151,6 +154,7 @@ function BlockList({
     onOpenTopic: (topicId: string) => void;
     onOpenStory: (storyId: string) => void;
     onOpenArtifact?: (storyId: string) => void;
+    onOpenWorkspace?: (workspaceId: string) => void;
     refreshToken: number;
 }) {
     const renderContent = (block: BoardBlock): ReactNode =>
@@ -166,6 +170,7 @@ function BlockList({
                 onOpenTopic={onOpenTopic}
                 onOpenStory={onOpenStory}
                 onOpenArtifact={onOpenArtifact}
+                onOpenWorkspace={onOpenWorkspace}
                 refreshToken={refreshToken}
             />
         ) : editable ? (

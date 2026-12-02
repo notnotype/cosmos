@@ -10,7 +10,7 @@ const repository = process.cwd();
 const source = resolve(repository, "apps/backend/prisma");
 const parent = resolve(repository, ".agent/tmp");
 const migration = "20261119150000_story_deep_read_artifact";
-const auditedThrough = "20261201180000_collection_plan_knowledge_policy";
+const auditedThrough = "20261202100000_workspace_v1";
 const timestamp = new Date("2026-11-19T00:00:00.000Z");
 
 async function snapshot(root: string, current: boolean): Promise<string> {
@@ -51,7 +51,7 @@ async function seedRun(client: PrismaClient, id: string): Promise<void> {
 }
 async function oldRows(client: PrismaClient): Promise<Record<string, unknown>> {
     const tables = await client.$queryRawUnsafe<{ name: string }[]>(`SELECT name FROM sqlite_master WHERE type='table'
-        AND name NOT LIKE 'sqlite_%' AND name NOT IN ('_prisma_migrations','Artifact','ArtifactRevision','DeepReadRequest') ORDER BY name`);
+        AND name NOT LIKE 'sqlite_%' AND name NOT IN ('_prisma_migrations','Artifact','ArtifactRevision','DeepReadRequest','Workspace','WorkspaceArtifactRevision','WorkspaceGenerationRequest','WorkspaceInputBinding','WorkspaceInteractionState') ORDER BY name`);
     const result: Record<string, unknown> = {};
     for (const table of tables) result[table.name] = await client.$queryRawUnsafe(`SELECT * FROM "${table.name.replaceAll('"', '""')}" ORDER BY rowid`);
     return result;

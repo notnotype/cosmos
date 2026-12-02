@@ -3,7 +3,7 @@ parent: docs/spec/storage/0001-prisma-repository.md
 range: 输入、输出、状态与持久化
 sealed_at: 2026-10-26
 tags: [spec, storage, persistence]
-tokens_est: 3677
+tokens_est: 4050
 ---
 
 ## 输入
@@ -62,6 +62,11 @@ SQLite Prisma schema 是权威 durable truth。当前模型/关系的重建要�
 | `BoardSection` | boardId、title、position、`(boardId)` 索引 | 级联到 Board；拥有 blocks |
 | `BoardBlock` | sectionId、type、configJson、position、visible、`(sectionId)` 索引 | 级联到 Section；config 只引用内容对象 id，不建外键（悬空降级） |
 | `SpotlightPlacement` | `(boardId, targetType, targetId)` 唯一、`(boardId)`/`(targetType, targetId)` 索引、source 默认 `manual`、可空 reason/actorJson/expiresAt | 级联到 Board；目标行不建外键（Story/Topic merge 时显式重定向） |
-| `WorkflowRun`/`WorkflowCompletion` | 同库存在，但 kernel state、Run lease、Activity Completion 字段由后续 Host specs 拥有 | 本组件不定义其状态机 |
+| `Workspace` | title、description、kind、revision（CAS）、可空 activeRunId/activeStartedAt、可空 deletedAt、时间戳 | 第 48 号纯增量迁移 `20261202100000_workspace_v1`（未触碰既有 `Artifact` 表）；拥有 bindings/revisions/interactionState/generationRequests；`activeRun` 外键 RESTRICT |
+| `WorkspaceInputBinding` | `(workspaceId, targetType, targetId)` 唯一、isPrimaryAnchor、position、`(workspaceId, position)`/`(targetType, targetId)` 索引 | 级联到 Workspace；目标（topic/story/saved_view）不建外键 |
+| `WorkspaceArtifactRevision` | `(workspaceId, revision)` 唯一、`workflowRunId` 唯一、headline/sectionsJson/inputJson/contentHash/producer/provider/model/usageJson/costJson | Workspace 与 WorkflowRun 外键均为 RESTRICT；不可变历史版本 |
+| `WorkspaceGenerationRequest` | `idempotencyKey` 唯一、requestHash、workspaceId、`workflowRunId` 唯一 | Workspace 与 WorkflowRun 外键均为 RESTRICT；永久幂等账本 |
+| `WorkspaceInteractionState` | `workspaceId` 主键、`schemaVersion`（默认 1）、`revision`（独立 CAS）、stateJson、updatedAt | 级联到 Workspace；独立于工作区元数据与报告版本持久化 |
+| `WorkflowRun`/`WorkflowCompletion` | 同库存在，但 kernel state、Run lease、Activity Completion 字段由后续 Host specs 拥有；`WorkflowRun` 新增 `activeWorkspaces`/`workspaceArtifactRevision`/`workspaceGenerationRequest` 三条只读反向关联 | 本组件不定义其状态机 |
 
 `entry_search` 不是 Prisma model，而是在 `initialize()` 中创建的 FTS5 virtual table，当前写入列为 `entry_id`、`title`、`content_text`。

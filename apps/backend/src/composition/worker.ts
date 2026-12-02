@@ -22,6 +22,10 @@ import {
     createStoryDeepReadPublishAction,
     createStoryDeepReadWorkflowDefinition,
 } from "../modules/story/index.js";
+import {
+    createWorkspaceArtifactPublishAction,
+    createWorkspaceSynthesisWorkflowDefinition,
+} from "../modules/workspaces/index.js";
 import { IngestWorkflowControlService } from "../modules/workflow/index.js";
 import { createWorkerAgentInvocationV2Action } from "../worker/agent-action-v2.js";
 import { createWorkerAdminServer, type ComponentHealth, type WorkerAdminServer } from "../worker/admin/index.js";
@@ -175,6 +179,7 @@ export async function runBackendWorker(): Promise<void> {
                     createMediaCleanupWorkflowDefinition(),
                     createStoryAgentWorkflowDefinition(),
                     createStoryDeepReadWorkflowDefinition(),
+                    createWorkspaceSynthesisWorkflowDefinition(),
                 ],
                 actions: [
                     createWorkerAgentInvocationV2Action({
@@ -200,6 +205,7 @@ export async function runBackendWorker(): Promise<void> {
                     ...createMediaCleanupActions({ domain: repository, logger }),
                     createStoryAgentSaveAction(core.adapters.storyAgentCandidateRepo),
                     createStoryDeepReadPublishAction(repository),
+                    createWorkspaceArtifactPublishAction(core.adapters.workspaceSynthesis),
                 ],
                 owner: instanceId,
                 workerId: config.workerId,

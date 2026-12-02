@@ -7,6 +7,8 @@ export interface BoardTargetReaderPort {
     loadSpotlightTargetTitle(targetType: string, targetId: string): Promise<string | null>;
     resolveArtifactTarget(artifactId: string): Promise<{ artifactId: string; storyId: string; title: string | null } | null>;
     loadArtifactSpotlightMetadata(artifactIds: readonly string[]): Promise<Map<string, { title: string | null; storyId: string }>>;
+    resolveWorkspaceTarget(workspaceId: string): Promise<{ workspaceId: string; title: string } | null>;
+    loadWorkspaceSpotlightMetadata(workspaceIds: readonly string[]): Promise<Map<string, { title: string }>>;
 }
 
 export interface SpotlightPlacementWriterPort {

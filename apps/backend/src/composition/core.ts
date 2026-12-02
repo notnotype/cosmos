@@ -78,6 +78,13 @@ import {
     StoryAgentWorkflowControl,
     StoryDeepReadWorkflowControl,
 } from "../modules/story/index.js";
+import {
+    PrismaWorkspaceSynthesisAdapter,
+    PrismaWorkspacesAdapter,
+    WorkspaceSynthesisWorkflowControl,
+    createWorkspaceBindingTargetResolver,
+    createWorkspaceStoryReader,
+} from "../modules/workspaces/index.js";
 import { IngestPersistenceOrchestrator } from "./ingest-orchestration.js";
 import { createCompositionTargetReaders } from "./target-readers.js";
 
@@ -324,6 +331,25 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
             },
         },
     });
+    const workspaceBindingResolver = createWorkspaceBindingTargetResolver({
+        prisma,
+        storyRead,
+        topics,
+        contentSearch,
+    });
+    const workspaceStoryReader = createWorkspaceStoryReader(storyRead);
+    const workspaces = new PrismaWorkspacesAdapter(prisma, workspaceBindingResolver);
+    const workspaceSynthesis = new PrismaWorkspaceSynthesisAdapter(prisma);
+    const workspaceSynthesisControl = new WorkspaceSynthesisWorkflowControl({
+        store: workspaceSynthesis,
+        workspaces,
+        workflows: workflowStore,
+        targetResolver: workspaceBindingResolver,
+        stories: workspaceStoryReader,
+        content: contentQuery,
+        systemConfig: systemConfigRepo,
+        failureCodes: storyAgentFailureCodes,
+    });
 
     return {
         logger,
@@ -367,6 +393,8 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
             storyAgentCandidateRepo,
             storyAgentFailureCodes,
             storyDeepRead,
+            workspaces,
+            workspaceSynthesis,
             systemConfigRepo,
             systemBackup,
         },
@@ -388,6 +416,7 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
             storyAgentControl,
             postIngestKnowledge,
             storyDeepReadControl,
+            workspaceSynthesisControl,
         },
         initialize: () => storage.initialize(),
         close: () => storage.close(),

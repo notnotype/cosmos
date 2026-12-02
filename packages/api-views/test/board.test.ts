@@ -60,6 +60,11 @@ describe("board contracts", () => {
         expect(artifactList!.parse({ limit: 8 })).toEqual({ limit: 8 });
         expect(() => artifactList!.parse({ limit: 8, rogue: true })).toThrow();
 
+        const workspaceList = blockConfigSchemaFor("workspace-list");
+        expect(workspaceList!.parse({})).toEqual({});
+        expect(workspaceList!.parse({ limit: 6 })).toEqual({ limit: 6 });
+        expect(() => workspaceList!.parse({ limit: 6, rogue: true })).toThrow();
+
         expect(blockConfigSchemaFor("gadget")).toBeNull();
     });
 
@@ -99,12 +104,18 @@ describe("board contracts", () => {
 });
 
 describe("spotlight placement contracts", () => {
-    it("restricts write-side targets to story/topic/artifact and parses placements", () => {
+    it("restricts write-side targets to story/topic/artifact/workspace and parses placements", () => {
         expect(() => pinSpotlightCommandSchema.parse({
             boardId: "board-1",
-            targetType: "workspace",
+            targetType: "unknown",
             targetId: "x",
         })).toThrow();
+        const workspaceCommand = pinSpotlightCommandSchema.parse({
+            boardId: "board-1",
+            targetType: "workspace",
+            targetId: "workspace-1",
+        });
+        expect(workspaceCommand.targetType).toBe("workspace");
         const command = pinSpotlightCommandSchema.parse({
             boardId: "board-1",
             targetType: "topic",
@@ -144,7 +155,7 @@ describe("spotlight placement contracts", () => {
         // Read-side targetType stays permissive for future kinds.
         expect(spotlightPlacementSchema.parse({
             ...placement,
-            targetType: "workspace",
-        }).targetType).toBe("workspace");
+            targetType: "future-kind",
+        }).targetType).toBe("future-kind");
     });
 });

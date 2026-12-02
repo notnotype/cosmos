@@ -22,6 +22,7 @@ export type BoardViewProps = {
     onOpenTopic: (topicId: string) => void;
     onOpenStory: (storyId: string) => void;
     onOpenArtifact?: (storyId: string) => void;
+    onOpenWorkspace?: (workspaceId: string) => void;
     /** 编辑模式：显示分区/区块的增删改与排序控件（ADR-0010 决定 1）。 */
     editable?: boolean;
     commands?: BoardCommands;

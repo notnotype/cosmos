@@ -8,6 +8,7 @@ import { organize } from "@/shared/copy/areas/organize";
 import { pages } from "@/shared/copy/areas/pages";
 import { reading } from "@/shared/copy/areas/reading";
 import { shell } from "@/shared/copy/areas/shell";
+import { workspaces } from "@/shared/copy/areas/workspaces";
 
 /**
  * 集中文案模块（E6）：界面文案全部从这里取，`@/copy/messages` 是唯一入口。
@@ -34,4 +35,5 @@ export const messages = {
     automation,
     reading,
     notices,
+    workspaces,
 } as const;

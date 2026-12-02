@@ -917,6 +917,9 @@ model WorkflowRun {
   activeArtifacts      Artifact[]           @relation("ArtifactActiveRun")
   artifactRevision     ArtifactRevision?
   deepReadRequest      DeepReadRequest?
+  activeWorkspaces           Workspace[]                 @relation("WorkspaceActiveRun")
+  workspaceArtifactRevision  WorkspaceArtifactRevision?
+  workspaceGenerationRequest WorkspaceGenerationRequest?
 
   @@index([status, updatedAt])
   @@index([sourceInstanceId, createdAt])
@@ -998,4 +1001,85 @@ model WorkflowCompletion {
 
   @@index([status, availableAt])
   @@index([workflowRunId])
+}
+
+model Workspace {
+  id                 String                       @id @default(cuid())
+  title              String
+  description        String                       @default("")
+  kind               String
+  revision           Int                          @default(1)
+  activeRunId        String?
+  activeStartedAt    DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime                     @default(now())
+  updatedAt          DateTime                     @updatedAt
+  activeRun          WorkflowRun?                 @relation("WorkspaceActiveRun", fields: [activeRunId], references: [id], onDelete: Restrict)
+  bindings           WorkspaceInputBinding[]
+  revisions          WorkspaceArtifactRevision[]
+  interactionState   WorkspaceInteractionState?
+  generationRequests WorkspaceGenerationRequest[]
+
+  @@index([activeRunId])
+  @@index([deletedAt, updatedAt])
+}
+
+model WorkspaceInputBinding {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  targetType      String
+  targetId        String
+  isPrimaryAnchor Boolean   @default(false)
+  position        Int       @default(0)
+  createdAt       DateTime  @default(now())
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, targetType, targetId])
+  @@index([workspaceId, position])
+  @@index([targetType, targetId])
+}
+
+model WorkspaceArtifactRevision {
+  id              String      @id @default(cuid())
+  workspaceId     String
+  revision        Int
+  headline        String
+  sectionsJson    String
+  inputJson       String
+  contentHash     String
+  producer        String
+  producerVersion String
+  provider        String
+  model           String
+  usageJson       String?
+  costJson        String?
+  workflowRunId   String      @unique
+  createdAt       DateTime    @default(now())
+  workspace       Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  workflowRun     WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Restrict)
+
+  @@unique([workspaceId, revision])
+  @@index([workspaceId, createdAt])
+}
+
+model WorkspaceGenerationRequest {
+  id             String      @id @default(cuid())
+  idempotencyKey String      @unique
+  requestHash    String
+  workspaceId    String
+  workflowRunId  String      @unique
+  createdAt      DateTime    @default(now())
+  workspace      Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  workflowRun    WorkflowRun @relation(fields: [workflowRunId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId])
+}
+
+model WorkspaceInteractionState {
+  workspaceId   String    @id
+  schemaVersion Int       @default(1)
+  revision      Int       @default(1)
+  stateJson     String
+  updatedAt     DateTime  @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }

@@ -6,6 +6,7 @@ import {
     BoardNameConflictError,
     BoardNotFoundError,
     SpotlightPlacementNotFoundError,
+    WorkspaceNotFoundError,
 } from "@cosmos/backend";
 import { BoardController } from "../../../src/modules/board/index.js";
 import { withPipes } from "../../fixtures/controller-pipe-invoker.js";
@@ -73,6 +74,8 @@ describe("BoardController boards, sections, blocks and spotlight placements", ()
         await ctrl.createBoardBlock({ sectionId: "section-a", type: "feed", config: { savedViewId: "view-a" } } as never);
         await ctrl.createBoardBlock({ sectionId: "section-a", type: "artifact-list", config: { limit: 12 } } as never);
         expect(repo.createBlock).toHaveBeenLastCalledWith({ sectionId: "section-a", type: "artifact-list", config: { limit: 12 } });
+        await ctrl.createBoardBlock({ sectionId: "section-a", type: "workspace-list", config: { limit: 8 } } as never);
+        expect(repo.createBlock).toHaveBeenLastCalledWith({ sectionId: "section-a", type: "workspace-list", config: { limit: 8 } });
         await ctrl.updateBoardBlockConfig("block-a", { config: { limit: 5 } } as never);
         await ctrl.moveBoardBlock("block-a", { position: 1 } as never);
         await ctrl.setBoardBlockVisibility("block-a", { visible: false } as never);
@@ -107,11 +110,30 @@ describe("BoardController boards, sections, blocks and spotlight placements", ()
             targetType: "artifact",
             targetId: "artifact-a",
         });
+        const workspacePlacement = {
+            ...placement,
+            id: "placement-workspace",
+            targetType: "workspace",
+            targetId: "workspace-a",
+            targetTitle: "AI 专题工作区",
+            targetStoryId: null,
+        };
+        repo.createSpotlightPlacement.mockResolvedValueOnce(workspacePlacement);
+        await expect(ctrl.pinSpotlight({ boardId: "board-a", targetType: "workspace", targetId: "workspace-a" } as never))
+            .resolves.toMatchObject({ id: "placement-workspace", targetType: "workspace", targetTitle: "AI 专题工作区" });
+        expect(repo.createSpotlightPlacement).toHaveBeenLastCalledWith({
+            boardId: "board-a",
+            targetType: "workspace",
+            targetId: "workspace-a",
+        });
         await expect(ctrl.unpinSpotlight("placement-a")).resolves.toMatchObject({ action: "spotlight_placement.deleted" });
-        await expect(makeController({ createSpotlightPlacement: vi.fn() }).pinSpotlight({ boardId: "board-a", targetType: "workspace", targetId: "x" } as never))
+        await expect(makeController({ createSpotlightPlacement: vi.fn() }).pinSpotlight({ boardId: "board-a", targetType: "gadget", targetId: "x" } as never))
             .rejects.toBeInstanceOf(BadRequestException);
         await expect(makeController({ createSpotlightPlacement: vi.fn().mockRejectedValue(new ArtifactNotFoundError("missing-artifact")) })
             .pinSpotlight({ boardId: "board-a", targetType: "artifact", targetId: "missing-artifact" } as never))
+            .rejects.toBeInstanceOf(NotFoundException);
+        await expect(makeController({ createSpotlightPlacement: vi.fn().mockRejectedValue(new WorkspaceNotFoundError("missing-workspace")) })
+            .pinSpotlight({ boardId: "board-a", targetType: "workspace", targetId: "missing-workspace" } as never))
             .rejects.toBeInstanceOf(NotFoundException);
         await expect(makeController({ deleteSpotlightPlacement: vi.fn().mockRejectedValue(new SpotlightPlacementNotFoundError("missing")) })
             .unpinSpotlight("missing")).rejects.toBeInstanceOf(NotFoundException);

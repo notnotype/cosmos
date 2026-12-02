@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { workspaceLimits } from "@cosmos/api-views";
+
+import {
+    appendChecklistItem,
+    removeBindingDraft,
+    removeChecklistItem,
+    toggleChecklistItem,
+    togglePrimaryAnchorDraft,
+    upsertBindingDraft,
+    workspaceErrorMessage,
+    workspaceFreshnessLabel,
+    workspaceKindLabel,
+    type WorkspaceBindingDraft,
+} from "@/features/workspaces/model/workspace-helpers";
+import { messages } from "@/shared/copy/messages";
+
+const NOW = "2026-12-02T00:00:00.000Z";
+
+function binding(
+    targetType: WorkspaceBindingDraft["targetType"],
+    targetId: string,
+    isPrimaryAnchor = false,
+): WorkspaceBindingDraft {
+    return {
+        targetType,
+        targetId,
+        isPrimaryAnchor,
+        targetTitle: `${targetType}-${targetId}`,
+        targetAvailable: true,
+    };
+}
+
+describe("workspace-helpers", () => {
+    it("maps workspace kind and freshness labels from messages", () => {
+        expect(workspaceKindLabel("all")).toBe(messages.workspaces.kinds.all);
+        expect(workspaceKindLabel("dossier")).toBe(messages.workspaces.kinds.dossier);
+        expect(workspaceKindLabel("brief")).toBe(messages.workspaces.kinds.brief);
+        expect(workspaceKindLabel("timeline")).toBe(messages.workspaces.kinds.timeline);
+        expect(workspaceKindLabel("learning")).toBe(messages.workspaces.kinds.learning);
+
+        expect(workspaceFreshnessLabel("never_generated")).toBe(
+            messages.workspaces.freshness.never_generated,
+        );
+        expect(workspaceFreshnessLabel("up_to_date")).toBe(
+            messages.workspaces.freshness.up_to_date,
+        );
+        expect(workspaceFreshnessLabel("stale")).toBe(messages.workspaces.freshness.stale);
+    });
+
+    it("deduplicates bindings, enforces maxBindings, and keeps single primary anchor", () => {
+        let list: WorkspaceBindingDraft[] = [
+            binding("topic", "t-1", true),
+            binding("story", "s-1", false),
+        ];
+
+        // Updating existing entry with primary=true clears previous primary
+        list = upsertBindingDraft(list, binding("story", "s-1", true));
+        expect(list).toHaveLength(2);
+        expect(list.find((item) => item.targetId === "t-1")?.isPrimaryAnchor).toBe(false);
+        expect(list.find((item) => item.targetId === "s-1")?.isPrimaryAnchor).toBe(true);
+
+        // Adding new entry with primary=true clears existing primary
+        list = upsertBindingDraft(list, binding("saved_view", "sv-1", true));
+        expect(list).toHaveLength(3);
+        expect(list.filter((item) => item.isPrimaryAnchor)).toHaveLength(1);
+        expect(list[2]?.targetId).toBe("sv-1");
+
+        // Capping at maxBindings = 20
+        for (let i = 0; i < 25; i += 1) {
+            list = upsertBindingDraft(list, binding("story", `extra-${i}`, false));
+        }
+        expect(list).toHaveLength(workspaceLimits.maxBindings);
+
+        // Toggle primary anchor off and on
+        list = togglePrimaryAnchorDraft(list, "saved_view", "sv-1");
+        expect(list.filter((item) => item.isPrimaryAnchor)).toHaveLength(0);
+        list = togglePrimaryAnchorDraft(list, "topic", "t-1");
+        expect(list.find((item) => item.targetId === "t-1")?.isPrimaryAnchor).toBe(true);
+
+        // Remove binding
+        const removed = removeBindingDraft(list, "topic", "t-1");
+        expect(removed).toHaveLength(workspaceLimits.maxBindings - 1);
+        expect(removed.some((item) => item.targetId === "t-1")).toBe(false);
+    });
+
+    it("immutably appends, toggles, and removes checklist items within limits", () => {
+        const initial = appendChecklistItem([], "  Read paper  ", "chk-1", NOW);
+        expect(initial).toEqual([
+            { id: "chk-1", text: "Read paper", done: false, updatedAt: NOW },
+        ]);
+
+        // Blank text ignored
+        expect(appendChecklistItem(initial, "   ", "chk-2", NOW)).toHaveLength(1);
+
+        // Toggle
+        const toggled = toggleChecklistItem(initial, "chk-1", "2026-12-02T01:00:00.000Z");
+        expect(toggled[0]?.done).toBe(true);
+        expect(initial[0]?.done).toBe(false);
+
+        // Text truncation and maxChecklistItems cap
+        const longText = "x".repeat(workspaceLimits.maxChecklistTextLength + 50);
+        let capped = appendChecklistItem(toggled, longText, "chk-long", NOW);
+        expect(capped[1]?.text).toHaveLength(workspaceLimits.maxChecklistTextLength);
+
+        for (let i = 0; i < workspaceLimits.maxChecklistItems + 10; i += 1) {
+            capped = appendChecklistItem(capped, `item ${i}`, `chk-extra-${i}`, NOW);
+        }
+        expect(capped).toHaveLength(workspaceLimits.maxChecklistItems);
+
+        // Remove
+        const afterRemove = removeChecklistItem(initial, "chk-1");
+        expect(afterRemove).toHaveLength(0);
+    });
+
+    it("maps error codes to safe localized copy", () => {
+        expect(workspaceErrorMessage("timeout")).toBe(
+            messages.workspaces.generation.errors.timeout,
+        );
+        expect(workspaceErrorMessage("malformed_payload")).toBe(
+            messages.workspaces.generation.errors.malformed_payload,
+        );
+        expect(workspaceErrorMessage(null)).toBe(
+            messages.workspaces.generation.errors.generation_failed,
+        );
+    });
+});

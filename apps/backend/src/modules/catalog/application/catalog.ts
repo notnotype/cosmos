@@ -385,6 +385,29 @@ export function createBuiltinManifestCatalog(): StaticCatalog {
         },
         inputSchema: cleanupInput,
         outputSchema: cleanupOutput,
+    }, {
+        id: "cosmos.workspace-synthesis",
+        version: 1,
+        ref: "cosmos.workspace-synthesis@1",
+        kind: "knowledge",
+        provider: "cosmos",
+        manifestHash: builtinHash("builtin:cosmos.workspace-synthesis@1"),
+        status: "enabled",
+        requiredActionRefs: ["agent.invoke@2", "workspace-artifact.publish@1"],
+        requiredBackendCapabilities: {
+            processRestart: true,
+            multiWorker: true,
+            leases: true,
+            externalReceipts: true,
+            valueReferences: true,
+        },
+        inputSchema: builtinSchema("cosmos.workspace-synthesis.input@1", {
+            type: "object",
+            required: ["kind", "workspaceId", "resolvedModelId", "input", "messages", "budget"],
+        }),
+        outputSchema: builtinSchema("cosmos.workspace-synthesis.output@1", {
+            type: "object",
+        }),
     }];
     const actionDefinitions: readonly ActionDefinitionManifest[] = [
         {
@@ -494,6 +517,19 @@ export function createBuiltinManifestCatalog(): StaticCatalog {
             status: "enabled",
             inputSchema: builtinSchema("agent.invoke.input@2", { type: "object" }),
             outputSchema: builtinSchema("agent.invoke.output@2", { type: "object" }),
+        },
+        {
+            id: "workspace-artifact.publish",
+            version: 1,
+            ref: "workspace-artifact.publish@1",
+            provider: "cosmos",
+            manifestHash: builtinHash("builtin:workspace-artifact.publish@1"),
+            effectMode: "none",
+            executionPlacement: "host",
+            requiredCapabilities: ["library:write"],
+            status: "enabled",
+            inputSchema: builtinSchema("workspace-artifact.publish.input@1", { type: "object" }),
+            outputSchema: builtinSchema("workspace-artifact.publish.output@1", { type: "object" }),
         },
     ];
 

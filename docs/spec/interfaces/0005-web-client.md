@@ -2,26 +2,26 @@
 
 ## 状态
 
-当前实现规格；后续代码变化应同步更新本文。本文记录当前 Next.js Web 应用（外壳 + 十个路由，
-Task 35 的前端重做；含 Phase 1 采集链路与 Phase 2 组织/看板浏览）、开发态 React 组件实验室
+当前实现规格；后续代码变化应同步更新本文。本文记录当前 Next.js Web 应用（外壳 + 十三个路由，
+Task 35 的前端重做；含 Phase 1 采集链路、Phase 2 组织/看板浏览与 Phase 3 报告/工作区）、开发态 React 组件实验室
 及其与 Product API 的边界。实验室浏览器/生产验收结果只在本轮 Task 与 `PROJECT-STATUS.md`
 记录，不把 Docker、真实来源或 Windows smoke 写成已验证能力。
 
 ## 最后更新
 
-2026-12-01（Phase 3 产物与 Agent 生成控制闭环：生成取消、看板深入报告区块与热点固定、整理页聚合分区与 SSE 映射）。
+2026-12-02（Workspace v1：新增 `/workspaces` 与 `/workspaces/[id]` 一级路由、侧栏 10 项导航、看板 `workspace-list` 区块与 Spotlight `workspace` 支持）。
 
 ## 组件定位
 
-Web Client 是 `apps/web/src/app/` 下的一个 client-side Next App Router 应用，由**外壳 + 十个路由**
-组成（Task 35 的信息架构，ADR-0029）：外壳是顶栏 + 悬浮侧栏（`(shell)/layout.tsx`）与唯一例外
+Web Client 是 `apps/web/src/app/` 下的一个 client-side Next App Router 应用，由**外壳 + 十三个路由**
+组成（Task 35 的信息架构，ADR-0029；侧栏 9→10 项）：外壳是顶栏 + 悬浮侧栏（`(shell)/layout.tsx`）与唯一例外
 `(reading)/stories/[id]`（只留顶栏与返回入口）；**悬浮侧栏与整组限宽自 2026-10-03 起随
 `--nav-scale` 缩放**（当前 1.25：侧栏 196→245 px，整组 1120→1145 px；主内容区仍 880 px，
 行宽不随之变宽，见 [`side-nav.tsx`](../../../apps/web/src/shared/shell/side-nav.tsx)）；
 1.5 先试用后由维护者收敛到 1.25（2026-10-03）；
 **悬浮侧栏跟随滚动**（`sticky top-[calc(4rem+2.5em)]`，2026-10-03），其高度仍由内容撑开
-（导航项超过视口高度时底部会被裁，见 ADR-0029 的 Revisit Gate 第 1 条）；十一个路由是 `/`（看板）、`/library`（信息库与检索）、
-`/topics`、`/entities`、`/organize`（标签/收藏夹/收藏/批注/已保存视图/深入报告/待审建议）、`/automation`
+（导航项超过视口高度时底部会被裁，见 ADR-0029 的 Revisit Gate 第 1 条）；十三个路由是 `/`（看板）、`/library`（信息库与检索）、
+`/topics`、`/workspaces`（工作区列表）、`/workspaces/[id]`（工作区详情）、`/entities`、`/organize`（标签/收藏夹/收藏/批注/已保存视图/深入报告/待审建议）、`/automation`
 （来源/采集计划/连接/运行记录）、`/models`（模型：服务商凭证与模型目录）、`/settings`、`/system`、
 `/stories/:id`（读一条内容）与 `/dev/components`
 （组件实验室）。各页只挂载自己那几个域 hook，使用 `HttpCosmosClient` 读取 Feed/Source/Health 与来源定义
@@ -126,6 +126,14 @@ Story 失败使用稳定错误码映射固定中文指导：超时、凭证、�
   - `LiveProvider` 新增 `"artifacts"` 主题，映射 `artifact.revision_published.v1 -> artifacts`、`run.started.v1 -> automation`、`run.cancelled.v1 -> automation`；首页与整理页深入报告分区订阅 `"artifacts"` 自动刷新。
 - **整理页（`/organize`）**：在保留既有 9 项侧栏导航前提下，新增 `?tab=artifacts`（深入报告：跨 Story 汇总、直达 `#story-deep-read`、支持固定到看板）与 `?tab=candidates`（待审建议：按 `pending`/`accepted`/`rejected`/`all` 筛选、直接接受/拒绝，并对质量检查任务及非 `current` 来源保持禁用「接受」保护）。
 - **验证锚点**：组件单测见 `apps/web/test/features/{story/view/deep-read-panel,story/view/story-panel/agent-candidates,board/view/artifact-list-block,organize/view/artifacts-and-candidates-sections}.test.ts`，端到端浏览器闭环见 `apps/web/test/browser/artifact-agent-loop.spec.ts`。
+
+## Workspace v1 Web 行为补充
+
+- **一级路由与侧栏导航**：`apps/web/src/shared/shell/side-nav.tsx` 在 `/topics` 后新增「工作区」（`/workspaces`，侧栏导航由 9 项增至 10 项）；新增 `(shell)/workspaces/page.tsx` 与 `(shell)/workspaces/[id]/page.tsx`，集中文案全部收敛于 `apps/web/src/shared/copy/areas/workspaces.ts`（0 禁用词）。
+- **MVVM 与工作区详情（`/workspaces`、`/workspaces/[id]`）**：`apps/web/src/features/workspaces/` 提供 4 类模板呈现（`dossier`/`brief`/`timeline`/`learning`）、`Agent 观点` 语义徽章、跨模块复用 `@/features/story` 导出的 `ContentBlockReader` 与 `DeepReadEvidence` 证据抽屉、历史版本切换、候选绑定检索（同时覆盖 `feed()` 改名后 Story 标题与 `search()` 全文检索）、独立持久化清单与个人笔记，以及「固定到热点」入口。
+- **实时订阅与非破坏刷新**：`LiveProvider` 新增 `"workspaces"` SSE 主题并映射 5 类 `workspace.*.v1` 领域事件；详情页编辑中收到 `"workspaces"` 推送时仅展示非破坏性刷新提示，不覆写用户未保存草稿。
+- **首页看板与热点扩展**：`apps/web/src/features/board/view/board-view/workspace-list-block.tsx` 提供 `workspace-list`（「工作区」）区块；热点区块（`spotlight`）识别 `targetType === "workspace"` 并渲染工作区徽标，两者均点击跳转 `/workspaces/:id`。
+- **验证锚点**：`apps/web/test/features/workspaces/`、`apps/web/test/features/board/view/workspace-list-block.test.ts` 与浏览器端到端 `apps/web/test/browser/{workspace-loop,layout-and-budget,home-board}.spec.ts`。
 
 ## 非目标/边界
 

@@ -51,7 +51,6 @@ export async function appendRunTerminalEvent(
                 }),
                 aggregateType: "WorkflowRun",
                 aggregateId: state.runId,
-                runId: null,
                 workflowRunId: state.runId,
                 idempotencyKey,
             },

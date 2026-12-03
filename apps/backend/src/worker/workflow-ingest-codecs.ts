@@ -77,6 +77,7 @@ export async function toJsonItem(
         publishedAt: item.publishedAt,
         ...(item.updatedAt === undefined ? {} : { updatedAt: item.updatedAt }),
         sourceLocator: item.sourceLocator,
+        ...(item.discoveryChannel === undefined ? {} : { discoveryChannel: item.discoveryChannel }),
         rawPayload: item.rawPayload,
         ...(item.rawPayloadMimeType === undefined ? {} : { rawPayloadMimeType: item.rawPayloadMimeType }),
         assets,

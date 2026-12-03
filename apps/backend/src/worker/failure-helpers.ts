@@ -49,11 +49,6 @@ export function readOptionalSourceId(payload: unknown): string | null {
         ? sourceId
         : null;
 }
-
-export function errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 export function normalizeFailure(error: unknown): {
     message: string;
     code: string | null;

@@ -48,9 +48,8 @@ export class HookController {
     constructor(
         @Inject(SOURCES_WEBHOOK_PORT)
         private readonly repository: WebhookHookRepositoryPort,
-        @Optional()
         @Inject("COSMOS_WORKFLOW_CONTROL")
-        private readonly workflowControl?: IngestWorkflowControlService,
+        private readonly workflowControl: IngestWorkflowControlService,
         @Optional()
         @Inject("COSMOS_LOGGER")
         private readonly logger?: Logger,
@@ -116,16 +115,6 @@ export class HookController {
                 retryable: false,
             });
         }
-        if (!this.workflowControl) {
-            // 触发证据只能由 durable 入队路径固化；legacy 泳道记不下原因，所以这里拒绝
-            // 而不是降级（ADR-0024 决定 4）。
-            throw new ConflictException({
-                code: "conflict",
-                message: "The durable workflow host is not enabled.",
-                retryable: false,
-            });
-        }
-
         try {
             const envelope = await this.workflowControl.enqueue({
                 sourceId: target.sourceId,

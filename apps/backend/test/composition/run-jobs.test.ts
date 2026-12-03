@@ -4,8 +4,7 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
 
 /**
  * OPS-002：产品面要能从 Run 走到 Job（状态、重试次数、错误）。Run 投影里没有 job 引用，
- * 所以由 `listRunJobs(runId)` 提供；`runId` 必须同时覆盖 legacy Run 与 durable WorkflowRun
- * 两种外键（两者共用同一个 Run 读端点）。
+ * 所以由 `listRunJobs(runId)` 提供；`runId` 映射自耐久 `workflowRunId`。
  */
 it("redacts Story Agent job and attempt diagnostics without changing other workflows", async () => {
     await withRepository("story-agent-public-errors", async (repository) => {
@@ -114,32 +113,40 @@ it("redacts Story Agent job and attempt diagnostics without changing other workf
         expect(otherSnapshot?.errorCode).toBe("internal_error");
     });
 });
-it("lists the jobs of a run for both run flavours (OPS-002)", async () => {
+it("lists the jobs of a workflow run (OPS-002)", async () => {
     await withRepository("run-jobs", async (repository) => {
         const source = await createFixtureSource(repository, { name: "Run jobs", config: {} });
-        const run = await repository.prisma.run.create({
+        const now = new Date();
+        const run = await repository.prisma.workflowRun.create({
             data: {
-                sourceInstanceId: source.id,
-                triggerKind: "manual",
+                id: "workflow-run-jobs-1",
+                stateJson: "{}",
                 status: "running",
+                sourceInstanceId: source.id,
+                planId: source.planId,
+                definitionKey: "cosmos.ingest",
+                definitionVersion: "1",
+                manifestHash: "builtin:cosmos.ingest@1",
+                createdAt: now,
+                updatedAt: now,
             },
         });
 
         await repository.prisma.job.create({
             data: {
-                kind: "source-ingest",
+                kind: "workflow-activity",
                 status: "queued",
-                idempotencyKey: "run-jobs:legacy",
-                runId: run.id,
+                idempotencyKey: "run-jobs:workflow",
+                workflowRunId: run.id,
                 attempts: 0,
                 maxAttempts: 3,
             },
         });
         await repository.prisma.job.create({
             data: {
-                kind: "source-ingest",
+                kind: "source-probe",
                 status: "queued",
-                idempotencyKey: "run-jobs:other-run",
+                idempotencyKey: "run-jobs:other-job",
                 attempts: 0,
                 maxAttempts: 3,
             },

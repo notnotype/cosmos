@@ -134,7 +134,6 @@ export async function runRealSourceIngestAcceptance(options: {
             COSMOS_API_HOST: "127.0.0.1",
             COSMOS_API_PORT: String(apiPort),
             COSMOS_WORKSPACE_ROOT: repositoryRoot,
-            COSMOS_WORKFLOW_HOST_ENABLED: "true",
             COSMOS_WORKER_ADMIN_ENABLED: "false",
             COSMOS_WORKER_POLL_MS: "100",
             COSMOS_WORKER_LEASE_MS: "30000",

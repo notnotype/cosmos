@@ -52,7 +52,6 @@ export function createBackendHttpPorts(core: BackendCore): BackendHttpPorts {
     };
 
     const workflowRuns: WorkflowRunsHttpPort = {
-        getRun: (runId) => adapters.runs.getRun(runId),
         listRunJobs: (runId) => adapters.runs.listRunJobs(runId),
         getJob: (jobId) => adapters.runs.getJob(jobId),
         listWorkflowAttempts: (jobId) => adapters.jobClaims.listWorkflowAttempts(jobId),
@@ -71,7 +70,6 @@ export function createBackendHttpPorts(core: BackendCore): BackendHttpPorts {
         createProbeJob: (input) => adapters.runs.createProbeJob(input),
         createConfigProbeJob: (input) => adapters.runs.createConfigProbeJob(input),
         getJob: (jobId) => adapters.runs.getJob(jobId),
-        createQueuedRun: (input) => adapters.runs.createQueuedRun(input),
         listCollectionPlans: () => adapters.collectionPlans.listCollectionPlans(),
         getCollectionPlan: (planId) => adapters.collectionPlans.getCollectionPlan(planId),
         updateCollectionPlan: (planId, input) => adapters.collectionPlans.updateCollectionPlan(planId, input),

@@ -394,10 +394,3 @@ export class WorkspaceConflictError extends Error {
         this.name = "WorkspaceConflictError";
     }
 }
-
-export class RunFinalizationError extends Error {
-    constructor(cause: unknown) {
-        super("Run finalization failed.", { cause });
-        this.name = "RunFinalizationError";
-    }
-}

@@ -24,7 +24,6 @@ model SourceInstance {
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
   observations        Observation[]
-  runs                Run[]
   workflowRuns        WorkflowRun[]
   checkpoint          Checkpoint?
   entries             Entry[]
@@ -83,7 +82,6 @@ model CollectionPlan {
   connection      ConnectionInstance?       @relation(fields: [connectionId], references: [id], onDelete: SetNull)
   triggerBindings TriggerBinding[]
   checkpoint      Checkpoint?
-  runs            Run[]
   workflowRuns    WorkflowRun[]
   stateNamespaces ConnectorStateNamespace[]
 
@@ -224,54 +222,8 @@ model Checkpoint {
   workflowRun      WorkflowRun?    @relation(fields: [workflowRunId], references: [id], onDelete: SetNull)
 }
 
-model Run {
-  id                        String          @id @default(cuid())
-  sourceInstanceId          String
-  planId                    String?
-  triggerKind               String
-  status                    String
-  createdAt                 DateTime        @default(now())
-  startedAt                 DateTime?
-  finishedAt                DateTime?
-  itemCount                 Int             @default(0)
-  createdEntryCount         Int             @default(0)
-  revisedEntryCount         Int             @default(0)
-  duplicateObservationCount Int             @default(0)
-  errorCode                 String?
-  errorMessage              String?
-  sourceInstance            SourceInstance  @relation(fields: [sourceInstanceId], references: [id])
-  plan                      CollectionPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
-  steps                     Step[]
-  jobs                      Job[]
-  observations              Observation[]
-  events                    DomainEvent[]
-
-  @@index([sourceInstanceId, createdAt])
-  @@index([planId, createdAt])
-}
-
-model Step {
-  id           String    @id @default(cuid())
-  runId        String
-  position     Int
-  kind         String
-  status       String
-  attempts     Int       @default(0)
-  inputJson    String?
-  outputJson   String?
-  errorMessage String?
-  startedAt    DateTime?
-  finishedAt   DateTime?
-  run          Run       @relation(fields: [runId], references: [id], onDelete: Cascade)
-  jobs         Job[]
-
-  @@unique([runId, position])
-}
-
 model Job {
   id                     String              @id @default(cuid())
-  runId                  String?
-  stepId                 String?
   workflowRunId          String?
   workflowKernelRevision Int?
   kind                   String
@@ -290,8 +242,6 @@ model Job {
   errorMessage           String?
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
-  run                    Run?                @relation(fields: [runId], references: [id], onDelete: Cascade)
-  step                   Step?               @relation(fields: [stepId], references: [id], onDelete: Cascade)
   workflowRun            WorkflowRun?        @relation(fields: [workflowRunId], references: [id], onDelete: Cascade)
   completion             WorkflowCompletion?
 
@@ -319,10 +269,8 @@ model DomainEvent {
   occurredAt     DateTime     @default(now())
   aggregateType  String?
   aggregateId    String?
-  runId          String?
   workflowRunId  String?
   idempotencyKey String?
-  run            Run?         @relation(fields: [runId], references: [id], onDelete: SetNull)
   workflowRun    WorkflowRun? @relation("WorkflowRunEvents", fields: [workflowRunId], references: [id], onDelete: SetNull)
 
   @@unique([workflowRunId, idempotencyKey])
@@ -333,7 +281,6 @@ model DomainEvent {
 model Observation {
   id                   String         @id @default(cuid())
   sourceInstanceId     String
-  runId                String?
   workflowRunId        String?
   ingestCommandId      String?        @unique
   ingestResultJson     String?
@@ -358,13 +305,11 @@ model Observation {
   sourcePublishedAt    DateTime?
   capturedAt           DateTime       @default(now())
   sourceInstance       SourceInstance @relation(fields: [sourceInstanceId], references: [id], onDelete: Cascade)
-  run                  Run?           @relation(fields: [runId], references: [id], onDelete: SetNull)
   workflowRun          WorkflowRun?   @relation("WorkflowRunObservations", fields: [workflowRunId], references: [id], onDelete: SetNull)
   entry                Entry?         @relation(fields: [entryId], references: [id], onDelete: SetNull)
 
   evidenceForRevisions EntryRevision[] @relation("RevisionEvidence")
 
-  @@unique([sourceInstanceId, runId, externalKey])
   @@index([sourceInstanceId, externalKey, capturedAt])
   @@index([workflowRunId, capturedAt])
 }

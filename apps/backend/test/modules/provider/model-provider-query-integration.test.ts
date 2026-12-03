@@ -45,8 +45,8 @@ it("verifies safe Provider queries against an isolated generated Prisma client",
     await writeFile(join(root, "schema/schema.prisma"), isolatedSchema);
     const names = (await readdir(join(source, "migrations"), { withFileTypes: true }))
         .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-    expect(names).toHaveLength(49);
-    expect(names.at(-1)).toBe("20261202140000_read_state_v1");
+    expect(names).toHaveLength(50);
+    expect(names.at(-1)).toBe("20261203100000_drop_legacy_run_step");
     const manifest = [
         { path: "source-schema.prisma", sha256: createHash("sha256").update(schema).digest("hex") },
         { path: "schema/schema.prisma", sha256: createHash("sha256").update(isolatedSchema).digest("hex") },

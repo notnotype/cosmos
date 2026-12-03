@@ -7,8 +7,8 @@ import { WORKFLOW_RUNS_HTTP_PORT, WorkflowController } from "./controller/workfl
 
 export interface WorkflowModuleOptions {
     runs: WorkflowRunsHttpPort;
-    workflowStore?: WorkflowHostStore;
-    workflowControl?: IngestWorkflowControlService;
+    workflowStore: WorkflowHostStore;
+    workflowControl: IngestWorkflowControlService;
 }
 
 @Module({})

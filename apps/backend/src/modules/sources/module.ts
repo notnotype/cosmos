@@ -15,7 +15,7 @@ export interface SourcesModuleOptions {
     connections: ConnectionsHttpPort;
     webhook: WebhookHookRepositoryPort;
     catalog: CatalogPort;
-    workflowControl?: IngestWorkflowControlService;
+    workflowControl: IngestWorkflowControlService;
     logger?: Logger;
 }
 

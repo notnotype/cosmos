@@ -32,7 +32,7 @@ describe("SourcesController Source mutations", () => {
                 throw new Error("Missing required source configuration field: feedUrl");
             }),
         };
-        const controller = withPipes(new SourcesController(repository as never, sourceProbe as never));
+        const controller = withPipes(new SourcesController(repository as never, sourceProbe as never, {} as never));
 
         const error = await controller.updateSource("source-1", {
             baseRevisionId: "source-1:1",
@@ -61,6 +61,7 @@ describe("SourcesController Source mutations", () => {
         const controller = withPipes(new SourcesController(
             repository as never,
             new SourceProbeService(createBuiltinManifestCatalog()),
+            {} as never,
         ));
 
         const result = await controller.createSource({
@@ -85,6 +86,7 @@ describe("SourcesController Source mutations", () => {
         const controller = withPipes(new SourcesController(
             repository as never,
             new SourceProbeService(createBuiltinManifestCatalog()),
+            {} as never,
         ));
 
         const accepted = await controller.createSource({
@@ -137,6 +139,7 @@ describe("SourcesController Source mutations", () => {
         const controller = withPipes(new SourcesController(
             repository as never,
             new SourceProbeService(createBuiltinManifestCatalog()),
+            {} as never,
         ));
 
         const error = await controller.createSource({
@@ -184,7 +187,7 @@ describe("SourcesController Source mutations", () => {
         const sourceProbe = {
             validate: vi.fn(),
         };
-        const controller = withPipes(new SourcesController(repository as never, sourceProbe as never));
+        const controller = withPipes(new SourcesController(repository as never, sourceProbe as never, {} as never));
 
         await expect(controller.updateCollectionPlan("plan:source-1", {
             enabled: true,
@@ -210,7 +213,7 @@ describe("SourcesController Source mutations", () => {
             updateSource: vi.fn(),
         };
         const sourceProbe = new SourceProbeService(createBuiltinManifestCatalog());
-        const controller = withPipes(new SourcesController(repository as never, sourceProbe));
+        const controller = withPipes(new SourcesController(repository as never, sourceProbe, {} as never));
 
         const error = await controller.updateSource("source-1", {
             baseRevisionId: "source-1:1",

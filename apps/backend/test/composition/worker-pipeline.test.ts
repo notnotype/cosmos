@@ -1,27 +1,26 @@
 import { expect, it } from "vitest";
 import { ConnectorProbeService, ConnectionProbeService, createBuiltinManifestCatalog, SourceConfigProbeService } from "@cosmos/backend";
 import { ConnectorExecutionError, ConnectorRegistry, type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../src/worker/ingestion-service.js";
-import { IngestionWorker } from "../../src/worker/ingestion-worker.js";
+import { ProbeWorker } from "../../src/worker/probe-worker.js";
+import { runIngestWorkflowOnce } from "../fixtures/durable-ingest.fixtures.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
 
-    it("lets the persistent worker consume a queued source run end to end", async () => {
+    it("runs durable ingest workflow end to end and commits checkpoint under source.planId", async () => {
         await withRepository("worker-test", async (repository) => {
             const source = await createFixtureSource(repository, {
                 name: "Worker fixture",
                 config: {},
             });
-            const run = await repository.createQueuedRun({
-                sourceId: source.id,
-                triggerKind: "manual",
-            });
+            await repository.setCheckpoint(source.planId, "previous-cursor");
+            const receivedCursors: Array<string | null> = [];
             const connector: IngestConnector = {
                 id: "worker-test",
                 description: "Worker test",
                 configVersion: "v1",
                 capabilities: ["test"],
                 validate: () => undefined,
-                async fetchItems() {
+                async fetchItems({ cursor }) {
+                    receivedCursors.push(cursor);
                     return {
                         items: [{
                             externalId: "worker-item",
@@ -42,21 +41,19 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                     };
                 },
             };
-            const ingestion = new IngestionService(
-                repository,
-                () => connector,
-            );
-            const worker = new IngestionWorker(repository, ingestion, {
-                owner: "worker-test",
-                leaseMs: 60_000,
+
+            const result = await runIngestWorkflowOnce(repository, {
+                sourceId: source.id,
+                connector,
             });
 
-            const result = await worker.pollOnce();
-
-            expect(result?.status).toBe("succeeded");
-            expect((await repository.getRun(run.id))?.status).toBe("succeeded");
+            expect(result.status).toBe("completed");
+            expect(result.nextCursor).toBe("worker-cursor");
+            expect(result.checkpointCommitted).toBe(true);
+            expect(receivedCursors).toEqual(["previous-cursor"]);
             expect((await repository.feed({ limit: 20 })).items).toHaveLength(1);
             expect(await repository.getCheckpoint(source.planId)).toBe("worker-cursor");
+            expect(await repository.getCheckpoint(source.id)).toBeNull();
         });
     });
 
@@ -101,15 +98,11 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                 repository,
                 () => connector,
             );
-            const worker = new IngestionWorker(
-                repository,
-                new IngestionService(repository, () => connector),
-                {
-                    owner: "probe-worker",
-                    leaseMs: 60_000,
-                    probe,
-                },
-            );
+            const worker = new ProbeWorker(repository, {
+                owner: "probe-worker",
+                leaseMs: 60_000,
+                probe,
+            });
 
             const result = await worker.pollOnce();
 
@@ -175,15 +168,11 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                 createBuiltinManifestCatalog(),
                 new ConnectorRegistry([connector]),
             );
-            const worker = new IngestionWorker(
-                repository,
-                new IngestionService(repository, () => connector),
-                {
-                    owner: "config-probe-worker",
-                    leaseMs: 60_000,
-                    configProbe,
-                },
-            );
+            const worker = new ProbeWorker(repository, {
+                owner: "config-probe-worker",
+                leaseMs: 60_000,
+                configProbe,
+            });
 
             const result = await worker.pollOnce();
 
@@ -236,15 +225,11 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                 () => connector,
                 () => "2026-09-23T09:00:00.000Z",
             );
-            const worker = new IngestionWorker(
-                repository,
-                new IngestionService(repository, () => connector),
-                {
-                    owner: "connection-probe-worker",
-                    leaseMs: 60_000,
-                    connectionProbe,
-                },
-            );
+            const worker = new ProbeWorker(repository, {
+                owner: "connection-probe-worker",
+                leaseMs: 60_000,
+                connectionProbe,
+            });
 
             const result = await worker.pollOnce();
             expect(result?.status).toBe("succeeded");
@@ -268,11 +253,7 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                 name: "Auth fixture",
                 config: {},
             });
-            const run = await repository.createQueuedRun({
-                sourceId: source.id,
-                triggerKind: "manual",
-                idempotencyKey: "auth-failure-1",
-            });
+            let attempts = 0;
             const connector: IngestConnector = {
                 id: "auth-failure",
                 description: "Auth failure",
@@ -280,6 +261,7 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                 capabilities: ["test"],
                 validate: () => undefined,
                 async fetchItems() {
+                    attempts += 1;
                     throw new ConnectorExecutionError(
                         "authentication_required",
                         "Login is required.",
@@ -287,69 +269,25 @@ import { createFixtureSource, withRepository } from "../fixtures/storage-index.f
                     );
                 },
             };
-            const worker = new IngestionWorker(
-                repository,
-                new IngestionService(repository, () => connector),
-                {
-                    owner: "auth-failure-worker",
-                    leaseMs: 60_000,
-                },
-            );
 
-            const result = await worker.pollOnce();
-            const events = await repository.events({
-                afterSequence: 0,
-                limit: 100,
+            const result = await runIngestWorkflowOnce(repository, {
+                sourceId: source.id,
+                connector,
+                allowFailure: true,
             });
-            const leasedEvent = events.find((event) => event.type === "job.leased.v1");
-            const jobId = leasedEvent
-                && typeof (leasedEvent.payload as { jobId?: unknown }).jobId === "string"
-                ? (leasedEvent.payload as { jobId: string }).jobId
-                : null;
-            const job = jobId ? await repository.getJob(jobId) : null;
-
-            expect(result?.status).toBe("failed_terminal");
-            expect((await repository.getRun(run.id))?.status).toBe("failed");
-            expect(job?.errorCode).toBe("authentication_required");
-        });
-    });
-
-    it("queues a scheduled source once per interval bucket", async () => {
-        await withRepository("schedule-test", async (repository) => {
-            const source = await createFixtureSource(repository, {
-                name: "Scheduled fixture",
-                config: {},
-                scheduleIntervalMs: 60_000,
+            const activityJob = await repository.prisma.job.findFirst({
+                where: {
+                    workflowRunId: result.runId,
+                    kind: "workflow-activity",
+                },
             });
-            const connector: IngestConnector = {
-                id: "schedule-test",
-                description: "Schedule test",
-                configVersion: "v1",
-                capabilities: ["test"],
-                validate: () => undefined,
-                async fetchItems() {
-                    return {
-                        items: [],
-                        nextCursor: "schedule-cursor",
-                    };
-                },
-            };
-            const worker = new IngestionWorker(
-                repository,
-                new IngestionService(repository, () => connector),
-                {
-                    owner: "schedule-worker",
-                    leaseMs: 60_000,
-                    now: () => new Date("2026-08-08T00:00:00.000Z"),
-                },
-            );
 
-            await worker.queueScheduledSources();
-            await worker.queueScheduledSources();
-            const result = await worker.pollOnce();
-
-            expect(result?.status).toBe("succeeded");
-            expect(await repository.getCheckpoint(source.planId)).toBe("schedule-cursor");
+            expect(attempts).toBe(1);
+            expect(result.status).toBe("failed");
+            expect(result.error).toContain("Login is required.");
+            expect(activityJob?.status).toBe("failed_terminal");
+            expect(activityJob?.attempts).toBe(1);
+            expect(activityJob?.errorCode).toBe("authentication_required");
         });
     });
     it("commits Workflow checkpoint revisions only under the current dual fence", async () => {

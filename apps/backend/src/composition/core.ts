@@ -253,7 +253,6 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
         blobs,
         contentIngest,
         storyProjection,
-        runs,
         domainEvents,
         logger,
     );

@@ -5,7 +5,6 @@ import { parseWorkerRuntimeConfig } from "../../src/worker/config.js";
 describe("parseWorkerRuntimeConfig", () => {
     it("uses stable defaults and preserves exact false feature switches", () => {
         const config = parseWorkerRuntimeConfig({
-            COSMOS_WORKFLOW_HOST_ENABLED: "false",
             COSMOS_WORKER_ADMIN_ENABLED: "false",
         });
 
@@ -14,11 +13,25 @@ describe("parseWorkerRuntimeConfig", () => {
             leaseMs: 120_000,
             shutdownDeadlineMs: 30_000,
             version: "0.1.0",
-            workflowHostEnabled: false,
             workerAdminEnabled: false,
             workerAdminHost: "127.0.0.1",
             workerAdminPort: 9091,
             workerAdminToken: null,
+        });
+    });
+
+    it("ignores a retired COSMOS_WORKFLOW_HOST_ENABLED switch without affecting other config fields", () => {
+        const config = parseWorkerRuntimeConfig({
+            COSMOS_WORKFLOW_HOST_ENABLED: "false",
+            COSMOS_WORKER_POLL_MS: "5000",
+            COSMOS_WORKER_ADMIN_ENABLED: "false",
+        });
+
+        expect(config).not.toHaveProperty("workflowHostEnabled");
+        expect(config).toMatchObject({
+            pollMs: 5_000,
+            leaseMs: 120_000,
+            workerAdminEnabled: false,
         });
     });
 

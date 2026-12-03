@@ -9,7 +9,6 @@ export interface StoryProjectionWriterPort {
             entryId: string;
             revisionId: string;
             existingStoryId: string | null;
-            runId: string | null;
             workflowRunId?: string;
             item: NormalizedIngestItem;
         },

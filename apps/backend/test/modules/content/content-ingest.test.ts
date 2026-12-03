@@ -41,9 +41,24 @@ describe("content ingest persistence result", () => {
                 name: "Ingest identifiers fixture",
                 config: {},
             });
-            const run1 = await repository.createRun({ sourceId: source.id, triggerKind: "manual" });
-            const run2 = await repository.createRun({ sourceId: source.id, triggerKind: "manual" });
-            const run3 = await repository.createRun({ sourceId: source.id, triggerKind: "manual" });
+            const now = new Date();
+            const createWorkflowRun = (id: string) => prisma.workflowRun.create({
+                data: {
+                    id,
+                    stateJson: "{}",
+                    status: "running",
+                    sourceInstanceId: source.id,
+                    planId: source.planId,
+                    definitionKey: "cosmos.ingest",
+                    definitionVersion: "1",
+                    manifestHash: "builtin:cosmos.ingest@1",
+                    createdAt: now,
+                    updatedAt: now,
+                },
+            });
+            const run1 = await createWorkflowRun("content-ingest-run-1");
+            const run2 = await createWorkflowRun("content-ingest-run-2");
+            const run3 = await createWorkflowRun("content-ingest-run-3");
             const baseItem: NormalizedIngestItem = {
                 ...item(),
                 externalId: "ingest-ident-1",
@@ -54,7 +69,7 @@ describe("content ingest persistence result", () => {
 
             const created = await repository.core.services.ingestOrchestrator.persistIngestItemInternal({
                 sourceId: source.id,
-                runId: run1.id,
+                workflowRunId: run1.id,
                 ingestCommandId: "cmd-create-1",
                 item: baseItem,
             });
@@ -72,7 +87,7 @@ describe("content ingest persistence result", () => {
 
             const replayed = await repository.core.services.ingestOrchestrator.persistIngestItemInternal({
                 sourceId: source.id,
-                runId: run1.id,
+                workflowRunId: run1.id,
                 ingestCommandId: "cmd-create-1",
                 item: baseItem,
             });
@@ -80,7 +95,7 @@ describe("content ingest persistence result", () => {
 
             const unchanged = await repository.core.services.ingestOrchestrator.persistIngestItemInternal({
                 sourceId: source.id,
-                runId: run2.id,
+                workflowRunId: run2.id,
                 ingestCommandId: "cmd-unchanged-1",
                 item: baseItem,
             });
@@ -92,7 +107,7 @@ describe("content ingest persistence result", () => {
 
             const revised = await repository.core.services.ingestOrchestrator.persistIngestItemInternal({
                 sourceId: source.id,
-                runId: run3.id,
+                workflowRunId: run3.id,
                 ingestCommandId: "cmd-revise-1",
                 item: {
                     ...baseItem,
@@ -110,7 +125,7 @@ describe("content ingest persistence result", () => {
 
             const replayedRevise = await repository.core.services.ingestOrchestrator.persistIngestItemInternal({
                 sourceId: source.id,
-                runId: run3.id,
+                workflowRunId: run3.id,
                 ingestCommandId: "cmd-revise-1",
                 item: {
                     ...baseItem,

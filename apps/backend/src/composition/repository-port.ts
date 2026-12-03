@@ -6,7 +6,7 @@ import type {
     CollectionPlanWebhookEntry,
     UpdateConnectionCommand, StorageStats, BackupSnapshot, FeedPage,
     EntryDetail, EntryPage, JobSnapshot, RevisionDetail,
-    IngestTriggerKind, RunSnapshot, SearchPage, SearchQuery,
+    IngestTriggerKind, SearchPage, SearchQuery,
     SourceCheckpointOutput, SourceConfigProbeCommand, SourceSnapshot,
     StoryDetail, StoryUserStateMigrationResult, TopicDetail, TopicPage,
     UpdateCollectionPlanCommand, UpdateSourceCommand,
@@ -38,7 +38,6 @@ import type {
 
 import type { ContentDraft } from "../modules/content/index.js";
 import type { StagedIngestBlobs } from "../modules/content/index.js";
-import type { JobLease } from "../shared/primitives/index.js";
 import type {
     MediaCleanupCandidate, PersistIngestItemResult, RepositoryHealth,
     WorkflowAttemptSnapshot,
@@ -151,15 +150,6 @@ export interface CosmosRepository {
      * 不触发采集、不写事件、不改计划与连接。
      */
     importConnectorState(command: ConnectorStateImportCommand): Promise<ConnectorStateImportResult>;
-    createRun(input: {
-        sourceId: string;
-        triggerKind: IngestTriggerKind;
-    }): Promise<RunSnapshot>;
-    createQueuedRun(input: {
-        sourceId: string;
-        triggerKind: IngestTriggerKind;
-        idempotencyKey?: string;
-    }): Promise<RunSnapshot>;
     createProbeJob(input: {
         sourceId: string;
         idempotencyKey?: string;
@@ -173,8 +163,6 @@ export interface CosmosRepository {
         connectionId: string;
         idempotencyKey?: string;
     }): Promise<JobSnapshot>;
-    startRun(runId: string, lease?: JobLease): Promise<RunSnapshot>;
-    getRun(runId: string): Promise<RunSnapshot | null>;
     getJob(jobId: string): Promise<JobSnapshot | null>;
     /** 某个 Run 的 Job（OPS-002）；`runId` 兼容 legacy Run 与 durable WorkflowRun。 */
     listRunJobs(runId: string): Promise<readonly JobSnapshot[]>;
@@ -235,7 +223,6 @@ export interface CosmosRepository {
         acceptedKinds: readonly string[];
     }): Promise<{
         id: string;
-        runId: string | null;
         kind: string;
         leaseToken: string;
         attempts: number;
@@ -256,18 +243,6 @@ export interface CosmosRepository {
         result?: unknown;
         retryDelayMs?: number;
     }): Promise<boolean>;
-    resetRunForRetry(input: {
-        runId: string;
-        error?: string | null;
-        lease?: JobLease;
-    }): Promise<RunSnapshot>;
-    persistIngestItem(input: {
-        sourceId: string;
-        runId: string;
-        item: NormalizedIngestItem;
-        contentDraft?: ContentDraft;
-        stagedBlobs?: StagedIngestBlobs;
-    }): Promise<PersistIngestItemResult>;
     persistWorkflowIngestItem(input: {
         sourceId: string;
         workflowRunId: string;
@@ -288,12 +263,6 @@ export interface CosmosRepository {
         idempotencyKey: string;
     }): Promise<SourceCheckpointOutput>;
     setCheckpoint(planId: string, cursor: string | null): Promise<void>;
-    completeRun(input: {
-        runId: string;
-        status: "succeeded" | "failed" | "cancelled";
-        error?: string | null;
-        lease?: JobLease;
-    }): Promise<RunSnapshot>;
     feed(input: {
         cursor?: string;
         limit: number;

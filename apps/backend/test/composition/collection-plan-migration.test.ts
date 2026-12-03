@@ -5,7 +5,7 @@ import { withRepository } from "../fixtures/storage-index.fixtures.js";
 type ColumnInfo = { name: string; notnull: number | bigint };
 
 describe("CollectionPlan expand 迁移 (ADR-0023 决策 2)", () => {
-    it("建出计划表，并给 Run/WorkflowRun/Checkpoint/TriggerBinding 增加可空计划列", async () => {
+    it("建出计划表，给 WorkflowRun/Checkpoint/TriggerBinding 保留可空计划列，且已移除旧 Run 表", async () => {
         await withRepository("collection-plan", async (repository) => {
             const planColumns = await repository.prisma.$queryRawUnsafe<ColumnInfo[]>(
                 `PRAGMA table_info("CollectionPlan")`,
@@ -28,8 +28,7 @@ describe("CollectionPlan expand 迁移 (ADR-0023 决策 2)", () => {
             expect(knowledgePolicyCol, "CollectionPlan.knowledgePolicyJson 必须存在").toBeDefined();
             expect(Number(knowledgePolicyCol?.notnull), "CollectionPlan.knowledgePolicyJson 必须可空").toBe(0);
 
-            // expand 只加列：旧路径在回填与读取切换之前必须继续可写，所以计划列一律可空。
-            for (const table of ["Run", "WorkflowRun", "Checkpoint", "TriggerBinding"]) {
+            for (const table of ["WorkflowRun", "Checkpoint", "TriggerBinding"]) {
                 const columns = await repository.prisma.$queryRawUnsafe<ColumnInfo[]>(
                     `PRAGMA table_info("${table}")`,
                 );
@@ -37,6 +36,10 @@ describe("CollectionPlan expand 迁移 (ADR-0023 决策 2)", () => {
                 expect(planId, `${table}.planId 必须存在`).toBeDefined();
                 expect(Number(planId?.notnull), `${table}.planId 必须可空`).toBe(0);
             }
+            const legacyRunColumns = await repository.prisma.$queryRawUnsafe<ColumnInfo[]>(
+                `PRAGMA table_info("Run")`,
+            );
+            expect(legacyRunColumns, "旧 Run 表已由第 50 号迁移移除").toEqual([]);
         });
     });
 

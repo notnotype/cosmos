@@ -1,7 +1,7 @@
 import type { IngestTriggerKind } from "@cosmos/api-views";
 import type { LoggerPort, NormalizedIngestItem } from "@cosmos/plugin-sdk";
 import type { PersistIngestItemResult } from "../shared/primitives/index.js";
-import { requirePrismaTx, type FileBlobStore, type UnitOfWork } from "../shared/storage/index.js";
+import { type FileBlobStore, type UnitOfWork } from "../shared/storage/index.js";
 import {
     stageIngestBlobs,
     type ContentDraft,
@@ -13,12 +13,10 @@ import {
     assertWorkflowActionFenceInTx,
     type DomainEventWriterPort,
     type HostActionExecutionFence,
-    type PrismaRunsAdapter,
 } from "../modules/workflow/index.js";
 
 export interface PersistIngestItemCommand {
     sourceId: string;
-    runId: string | null;
     workflowRunId?: string;
     triggerKind?: IngestTriggerKind;
     fence?: HostActionExecutionFence;
@@ -32,7 +30,7 @@ export interface PersistIngestItemCommand {
  * 跨模块事务 #46 采集单条内容入库编排：
  * - Blob 落盘留在 SQLite 事务外；
  * - 事务内经单一 `UnitOfWork` 依次调用 `content`（Observation/Entry/Revision/Asset/FTS5）、
- *   `story`（Story/StoryRevision 投影）与 `workflow`（Run 计数 + DomainEvent）。
+ *   `story`（Story/StoryRevision 投影）与 `workflow`（DomainEvent）。
  */
 export class IngestPersistenceOrchestrator {
     constructor(
@@ -40,7 +38,6 @@ export class IngestPersistenceOrchestrator {
         private readonly blobs: FileBlobStore,
         private readonly contentIngest: ContentIngestPort,
         private readonly storyProjection: StoryProjectionWriterPort,
-        private readonly runs: PrismaRunsAdapter,
         private readonly domainEvents: DomainEventWriterPort,
         private readonly logger?: LoggerPort,
     ) {}
@@ -53,7 +50,7 @@ export class IngestPersistenceOrchestrator {
                 } catch (error) {
                     this.logger?.error("storage.blob.put.failed", {
                         sourceId: input.sourceId,
-                        runId: input.runId,
+                        workflowRunId: input.workflowRunId ?? null,
                         byteSize: bytes.byteLength,
                     }, error);
                     throw error;
@@ -68,7 +65,6 @@ export class IngestPersistenceOrchestrator {
 
             const prepared = await this.contentIngest.prepareAndStageEntry(tx, {
                 sourceId: input.sourceId,
-                runId: input.runId,
                 workflowRunId: input.workflowRunId,
                 triggerKind: input.triggerKind,
                 ingestCommandId: input.ingestCommandId,
@@ -76,21 +72,7 @@ export class IngestPersistenceOrchestrator {
                 stagedBlobs,
             });
 
-            if (prepared.kind === "idempotent" || prepared.kind === "duplicate_in_run") {
-                return prepared.result;
-            }
-
-            if (prepared.kind === "unchanged") {
-                if (input.runId) {
-                    const db = requirePrismaTx(tx);
-                    await db.run.update({
-                        where: { id: input.runId },
-                        data: {
-                            itemCount: { increment: 1 },
-                            duplicateObservationCount: { increment: 1 },
-                        },
-                    });
-                }
+            if (prepared.kind === "idempotent" || prepared.kind === "unchanged") {
                 return prepared.result;
             }
 
@@ -98,7 +80,6 @@ export class IngestPersistenceOrchestrator {
                 entryId: prepared.entryId,
                 revisionId: prepared.revisionId,
                 existingStoryId: prepared.existingStoryId,
-                runId: input.runId,
                 workflowRunId: input.workflowRunId,
                 item: input.item,
             });
@@ -120,7 +101,6 @@ export class IngestPersistenceOrchestrator {
                 type: prepared.existingEntry ? "entry.revised.v1" : "entry.created.v1",
                 aggregateType: "Entry",
                 aggregateId: prepared.entryId,
-                runId: input.runId,
                 workflowRunId: input.workflowRunId ?? null,
                 payload: {
                     observationId: prepared.observationId,
@@ -133,7 +113,6 @@ export class IngestPersistenceOrchestrator {
                 type: "feed.updated.v1",
                 aggregateType: "Feed",
                 aggregateId: storyId,
-                runId: input.runId,
                 workflowRunId: input.workflowRunId,
                 payload: {
                     storyId,
@@ -142,13 +121,6 @@ export class IngestPersistenceOrchestrator {
                 },
             });
 
-            if (input.runId) {
-                await this.runs.incrementRunIngestCounters(tx, {
-                    runId: input.runId,
-                    createdEntry: !prepared.existingEntry,
-                    revisedEntry: prepared.existingEntry,
-                });
-            }
             return result;
         });
     }
@@ -165,7 +137,6 @@ export class IngestPersistenceOrchestrator {
     }): Promise<PersistIngestItemResult> {
         return this.persistIngestItemInternal({
             sourceId: input.sourceId,
-            runId: null,
             workflowRunId: input.workflowRunId,
             triggerKind: input.triggerKind,
             item: input.item,
@@ -176,28 +147,4 @@ export class IngestPersistenceOrchestrator {
         });
     }
 
-    async persistIngestItem(input: {
-        sourceId: string;
-        runId: string;
-        item: NormalizedIngestItem;
-        contentDraft?: ContentDraft;
-        stagedBlobs?: StagedIngestBlobs;
-    }): Promise<PersistIngestItemResult> {
-        try {
-            return await this.persistIngestItemInternal({
-                sourceId: input.sourceId,
-                runId: input.runId,
-                item: input.item,
-                contentDraft: input.contentDraft,
-                stagedBlobs: input.stagedBlobs,
-            });
-        } catch (error) {
-            this.logger?.error("storage.ingest_item.failed", {
-                sourceId: input.sourceId,
-                runId: input.runId,
-                externalId: input.item.externalId ?? null,
-            }, error);
-            throw error;
-        }
-    }
 }

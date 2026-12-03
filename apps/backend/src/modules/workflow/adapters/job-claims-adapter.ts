@@ -1,16 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type { RunSnapshot } from "@cosmos/api-views";
 import type { LoggerPort } from "@cosmos/plugin-sdk";
-import type { JobLease } from "../../../shared/primitives/index.js";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import type { WorkflowAttemptSnapshot } from "../../../shared/primitives/index.js";
 import { requirePrismaTx, type UnitOfWork } from "../../../shared/storage/index.js";
 import type { DomainEventWriterPort } from "../ports/domain-event-writer.port.js";
 import {
-    assertJobLease,
     projectWorkflowAttempts,
     readPayloadSourceId,
-    toRunSnapshot,
 } from "./domain-event-writer.js";
 import { storyAgentPublicFailure } from "./workflow-public-projection.js";
 
@@ -105,30 +101,17 @@ export class PrismaJobClaimsAdapter {
                             leaseExpiresAt: null,
                         },
                     });
-                    if (candidate.runId) {
-                        await db.run.update({
-                            where: { id: candidate.runId },
-                            data: {
-                                status: "failed",
-                                finishedAt: now,
-                                errorMessage: "Job exceeded its maximum attempts.",
-                            },
-                        });
-                    }
                     await this.domainEvents.append(tx, {
                         type: "job.failed_terminal.v1",
                         aggregateType: "Job",
                         aggregateId: candidate.id,
-                        runId: candidate.runId,
                         payload: {
                             jobId: candidate.id,
-                            runId: candidate.runId,
                             reason: "max_attempts",
                         },
                     });
                     this.logger?.error("job.failed_terminal", {
                         jobId: candidate.id,
-                        runId: candidate.runId,
                         ...(sourceId ? { sourceId } : {}),
                         attempts: candidate.attempts,
                         maxAttempts: candidate.maxAttempts,
@@ -163,7 +146,6 @@ export class PrismaJobClaimsAdapter {
                     const sourceId = readPayloadSourceId(candidate.payloadJson);
                     this.logger?.debug("job.claim_rejected", {
                         jobId: candidate.id,
-                        ...(candidate.runId ? { runId: candidate.runId } : {}),
                         ...(sourceId ? { sourceId } : {}),
                         owner: input.owner,
                         status: candidate.status,
@@ -175,17 +157,14 @@ export class PrismaJobClaimsAdapter {
                     type: "job.leased.v1",
                     aggregateType: "Job",
                     aggregateId: candidate.id,
-                    runId: candidate.runId,
                     payload: {
                         jobId: candidate.id,
-                        runId: candidate.runId,
                         owner: input.owner,
                         attempts: candidate.attempts + 1,
                     },
                 });
                 return {
                     id: candidate.id,
-                    runId: candidate.runId,
                     kind: candidate.kind,
                     leaseToken,
                     attempts: candidate.attempts + 1,
@@ -267,10 +246,8 @@ export class PrismaJobClaimsAdapter {
                     type: `job.${input.status}.v1`,
                     aggregateType: "Job",
                     aggregateId: input.jobId,
-                    runId: job.runId,
                     payload: {
                         jobId: input.jobId,
-                        runId: job.runId,
                         status: input.status,
                         error: input.error ?? null,
                         errorCode: input.errorCode ?? null,
@@ -287,60 +264,6 @@ export class PrismaJobClaimsAdapter {
             }, error);
             throw error;
         }
-    }
-
-    async resetRunForRetry(input: {
-        runId: string;
-        error?: string | null;
-        lease?: JobLease;
-    }): Promise<RunSnapshot> {
-        const now = new Date();
-        let run: Prisma.RunGetPayload<{}>;
-        try {
-            run = await this.uow.run(async (tx) => {
-                const db = requirePrismaTx(tx);
-                if (input.lease) {
-                    await assertJobLease(db, input.runId, input.lease);
-                }
-                const updated = await db.run.update({
-                    where: { id: input.runId },
-                    data: {
-                        status: "queued",
-                        startedAt: null,
-                        finishedAt: null,
-                        errorMessage: input.error ?? null,
-                    },
-                });
-                await db.step.updateMany({
-                    where: { runId: input.runId },
-                    data: {
-                        status: "queued",
-                        startedAt: null,
-                        finishedAt: null,
-                        errorMessage: input.error ?? null,
-                    },
-                });
-                await this.domainEvents.append(tx, {
-                    type: "run.retry_wait.v1",
-                    aggregateType: "Run",
-                    aggregateId: input.runId,
-                    runId: input.runId,
-                    payload: {
-                        runId: input.runId,
-                        error: input.error ?? null,
-                        at: now.toISOString(),
-                    },
-                });
-                return updated;
-            });
-        } catch (error) {
-            this.logger?.error("storage.run.retry_reset.failed", {
-                runId: input.runId,
-                ...(input.lease ? { jobId: input.lease.jobId } : {}),
-            }, error);
-            throw error;
-        }
-        return toRunSnapshot(run);
     }
 
     async touchWorkerHeartbeat(input: {

@@ -28,7 +28,7 @@ describe("SystemConfig model projection", () => {
                 await release;
             });
             await deleted;
-            const selection = service.setDefaultModel("model-a");
+            const selection = service.updateConfig({ defaultModelId: "model-a" });
             const rejection = expect(selection).rejects.toMatchObject({ code: "invalid_model_selection", reason: "not_found" });
             releaseDeletion();
             await deletion;
@@ -47,18 +47,21 @@ describe("SystemConfig model projection", () => {
                 contextWindow: 8192, maxOutputTokens: 1024,
             } });
             const repository = new PrismaSystemConfigRepository(prisma);
-            await expect(repository.setDefaultModelWithValidation("model-a", (selection) => {
+            await expect(repository.updateConfig({ defaultModelId: "model-a" }, (selection) => {
                 expect(selection?.providerState).toBe("active");
                 throw new Error("rejected selection");
             })).rejects.toThrow("rejected selection");
             expect(await prisma.systemConfig.findUnique({ where: { id: "singleton" } })).toBeNull();
             const service = new SystemConfigService(repository);
-            await Promise.all([service.setDefaultModel("model-a"), service.setDefaultModel("model-a")]);
+            await Promise.all([
+                service.updateConfig({ defaultModelId: "model-a" }),
+                service.updateConfig({ defaultModelId: "model-a" }),
+            ]);
             expect(await prisma.systemConfig.count()).toBe(1);
             expect(await repository.getDefaultModelId()).toBe("model-a");
             await prisma.systemConfig.delete({ where: { id: "singleton" } });
             await prisma.configuredModel.delete({ where: { id: "model-a" } });
-            await expect(repository.setDefaultModelWithValidation("model-a", (selection) => {
+            await expect(repository.updateConfig({ defaultModelId: "model-a" }, (selection) => {
                 if (selection === null) throw Object.assign(new Error("missing"), { code: "invalid_model_selection", reason: "not_found" });
             })).rejects.toMatchObject({ code: "invalid_model_selection", reason: "not_found" });
             expect(await prisma.systemConfig.count()).toBe(0);
@@ -83,7 +86,7 @@ describe("SystemConfig model projection", () => {
             expect(await repository.getSystemConfigWithModel()).toEqual({
                 defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300,
             });
-            await repository.setDefaultModelId("model-a");
+            await repository.updateConfig({ defaultModelId: "model-a" }, () => {});
             const config = await repository.getSystemConfigWithModel();
             expect(config).toEqual({ defaultModelId: "model-a", storyAgentTimeoutSeconds: 300, defaultModel: expect.objectContaining({
                 id: "model-a", providerId: "provider-a", modelId: "gpt-4", name: "GPT-4",
@@ -122,7 +125,7 @@ describe("SystemConfig model projection", () => {
                 defaultModelId: "model-a", defaultModel: null, storyAgentTimeoutSeconds: 300,
             });
             expect(await repository.getModelSelection("model-a")).toBeNull();
-            await repository.setDefaultModelId(null);
+            await repository.updateConfig({ defaultModelId: null }, () => {});
             expect(await repository.getSystemConfigWithModel()).toEqual({
                 defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300,
             });

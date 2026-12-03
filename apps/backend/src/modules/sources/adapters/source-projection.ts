@@ -42,20 +42,11 @@ export function requireSourceManifest(
     return manifest;
 }
 
-/** legacy Run 与 durable WorkflowRun 里更近的一条；并列时 legacy 胜（与原 findFirst 口径一致）。 */
-export function mergeRunDiagnostics(
-    legacy: SourceRunDiagnosticsRow | null,
-    workflow: SourceRunDiagnosticsRow | null,
+/** 运行诊断投影：`finishedAt` 优先，未完成时退回归档时间。 */
+export function toRunDiagnostics(
+    row: SourceRunDiagnosticsRow | null,
 ): SourceRunDiagnostics | null {
-    const legacyProjection = legacy
-        ? { at: legacy.finishedAt ?? legacy.createdAt, error: legacy.errorMessage }
-        : null;
-    const workflowProjection = workflow
-        ? { at: workflow.finishedAt ?? workflow.createdAt, error: workflow.errorMessage }
-        : null;
-    return legacyProjection && workflowProjection
-        ? legacyProjection.at >= workflowProjection.at ? legacyProjection : workflowProjection
-        : legacyProjection ?? workflowProjection;
+    return row ? { at: row.finishedAt ?? row.createdAt, error: row.errorMessage } : null;
 }
 
 /**
@@ -85,8 +76,6 @@ export function firstRunPerPlan<Row extends SourceRunDiagnosticsRow & { planId: 
     return firstRunPerOwner(rows, "planId");
 }
 
-export type RunHistoryTable = "Run" | "WorkflowRun";
-
 export type LatestRunRow = SourceRunDiagnosticsRow & { sourceInstanceId: string };
 
 export type LatestPlanRunRow = SourceRunDiagnosticsRow & { planId: string };
@@ -102,12 +91,11 @@ type RunOwnerColumn = "sourceInstanceId" | "planId";
  * 再挑，行数于是随历史长度线性增长。窗口函数把分组交给 SQLite，返回行数上界就等于归属者数。
  * `@@index([<column>, createdAt])` 让分区与排序都走索引，不必扫全表。
  *
- * 归属列与表名都来自字面量联合类型而非外部输入，因此可以直接拼进 SQL；id 仍走占位符参数。
+ * 归属列来自字面量联合类型而非外部输入，因此可以直接拼进 SQL；id 仍走占位符参数。
  * DateTime 列由 Prisma 解码成 `Date`（原始 SQL 也一样），调用方不必再转换。
  */
 async function latestRunRowsGrouped<Row extends SourceRunDiagnosticsRow>(
     client: Pick<Prisma.TransactionClient, "$queryRawUnsafe">,
-    table: RunHistoryTable,
     column: RunOwnerColumn,
     ownerIds: readonly string[],
 ): Promise<readonly Row[]> {
@@ -119,7 +107,7 @@ async function latestRunRowsGrouped<Row extends SourceRunDiagnosticsRow>(
         `SELECT ${column}, createdAt, finishedAt, errorMessage FROM (
             SELECT ${column}, createdAt, finishedAt, errorMessage,
                 ROW_NUMBER() OVER (PARTITION BY ${column} ORDER BY createdAt DESC) AS rowNumber
-            FROM "${table}"
+            FROM "WorkflowRun"
             WHERE ${column} IN (${placeholders})
         ) WHERE rowNumber = 1`,
         ...ownerIds,
@@ -128,18 +116,16 @@ async function latestRunRowsGrouped<Row extends SourceRunDiagnosticsRow>(
 
 export async function latestRunRowsPerSource(
     client: Pick<Prisma.TransactionClient, "$queryRawUnsafe">,
-    table: RunHistoryTable,
     sourceIds: readonly string[],
 ): Promise<readonly LatestRunRow[]> {
-    return latestRunRowsGrouped<LatestRunRow>(client, table, "sourceInstanceId", sourceIds);
+    return latestRunRowsGrouped<LatestRunRow>(client, "sourceInstanceId", sourceIds);
 }
 
 export async function latestRunRowsPerPlan(
     client: Pick<Prisma.TransactionClient, "$queryRawUnsafe">,
-    table: RunHistoryTable,
     planIds: readonly string[],
 ): Promise<readonly LatestPlanRunRow[]> {
-    return latestRunRowsGrouped<LatestPlanRunRow>(client, table, "planId", planIds);
+    return latestRunRowsGrouped<LatestPlanRunRow>(client, "planId", planIds);
 }
 
 export function projectSourceSnapshot(input: {

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import { ContentCommands } from "@cosmos/backend";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../fixtures/durable-ingest.fixtures.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
 import { selectContentRepresentation } from "../../src/modules/content/adapters/representation-selection.js";
 import { PrismaContentSelectionRepository } from "../../src/modules/content/adapters/content-commands-adapter.js";
@@ -22,7 +22,7 @@ it("keeps locked selections, rejects stale and foreign targets, and audits expli
                 })), nextCursor: null };
             },
         };
-        await new IngestionService(repository, () => connector).runSource(source.id);
+        await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
         const revisions = await prisma.entryRevision.findMany({ include: { currentRepresentation: true } });
         const revision = revisions[0];
         const original = revision.currentRepresentation!;

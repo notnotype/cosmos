@@ -131,7 +131,6 @@ type	FixtureRssSourceConfig
 type	HealthResponse
 type	HttpCosmosClientOptions
 type	IngestCommand
-type	IngestResult
 type	IngestTriggerEvidence
 type	IngestTriggerKind
 type	InputProjection
@@ -257,7 +256,6 @@ type	SpotlightBlockConfig
 type	SpotlightPlacement
 type	SpotlightPlacementList
 type	SseEvent
-type	StepStatus
 type	StorageStats
 type	StoryAgentCandidate
 type	StoryAgentCandidateList
@@ -492,7 +490,6 @@ value	getSourceConfigurationSchema
 value	healthResponseSchema
 value	idempotencyKeySchema
 value	ingestCommandSchema
-value	ingestResultSchema
 value	ingestTriggerEvidenceSchema
 value	ingestTriggerKindSchema
 value	inputProjectionSchema
@@ -624,7 +621,6 @@ value	spotlightPlacementListSchema
 value	spotlightPlacementSchema
 value	spotlightTargetTypeSchema
 value	sseEventSchema
-value	stepStatusSchema
 value	storageStatsSchema
 value	storyAgentCandidateDecisionSchema
 value	storyAgentCandidateListItemSchema

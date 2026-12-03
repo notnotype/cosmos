@@ -4,7 +4,7 @@ import type {
     WorkflowCompletionDispatcherResult,
     WorkflowRunLaneResult,
 } from "../modules/workflow/index.js";
-import type { IngestionWorker } from "./ingestion-worker.js";
+import type { ProbeJobResult, ProbeWorker } from "./probe-worker.js";
 import type { IngestWorkflowControlService } from "../modules/workflow/index.js";
 import type { PrismaCosmosRepository } from "../composition/prisma-cosmos-repository.js";
 import type { WorkerAdminServer } from "./admin/index.js";
@@ -19,9 +19,9 @@ export interface WorkerShutdownResult {
 
 export interface WorkerRuntimeOptions {
     repository: PrismaCosmosRepository;
-    workflowHost: WorkflowHostComposition | null;
-    workflowControl: IngestWorkflowControlService | null;
-    worker: IngestionWorker;
+    workflowHost: WorkflowHostComposition;
+    workflowControl: IngestWorkflowControlService;
+    probeWorker: ProbeWorker;
     workerAdminServer: WorkerAdminServer | null;
     logger: LoggerPort;
     closeLogger: () => Promise<void>;
@@ -36,7 +36,7 @@ type PollResult = {
     run: WorkflowRunLaneResult | null;
     activity: WorkflowActivityWorkerResult | null;
     completion: WorkflowCompletionDispatcherResult | null;
-    legacy: Awaited<ReturnType<IngestionWorker["pollOnce"]>>;
+    probe: ProbeJobResult | null;
 };
 
 export class WorkerRuntime {
@@ -97,45 +97,43 @@ export class WorkerRuntime {
                 run: null,
                 activity: null,
                 completion: null,
-                legacy: null,
+                probe: null,
             };
-            if (this.options.workflowHost && this.options.workflowControl) {
-                await this.runLane("workflow-schedule", async () => {
-                    try {
-                        await this.options.queueScheduledWorkflowSources();
-                    } catch (error) {
-                        this.options.logger.error("workflow.run.schedule_failed", {}, error);
-                    }
-                }, false);
-                result.run = await this.runLane(
-                    "workflow-run",
-                    async () => {
-                        const recovered = await this.options.workflowHost!.store.listRunsForRecovery({ limit: 1 });
-                        return recovered[0]
-                            ? this.options.workflowHost!.runLane.pollOnce({ runId: recovered[0].runId })
-                            : this.options.workflowHost!.runLane.pollOnce();
-                    },
-                ) as WorkflowRunLaneResult | null;
-                result.activity = await this.runLane(
-                    "workflow-activity",
-                    () => this.options.workflowHost!.activityWorker.pollOnce(),
-                ) as WorkflowActivityWorkerResult | null;
-                result.completion = await this.runLane(
-                    "workflow-completion",
-                    () => this.options.workflowHost!.completionDispatcher.pollOnce(),
-                ) as WorkflowCompletionDispatcherResult | null;
-                if (result.run) this.options.workerAdminServer?.service.recordClaim("workflow-run");
-                if (result.activity?.accepted) this.options.workerAdminServer?.service.recordClaim("workflow-activity");
-                if (result.completion) this.options.workerAdminServer?.service.recordClaim("workflow-completion");
-            }
-            result.legacy = await this.runLane("legacy", () => this.options.worker.pollOnce());
-            if (result.legacy) this.options.workerAdminServer?.service.recordClaim("legacy");
-            if (result.run || result.activity || result.completion || result.legacy) {
+            await this.runLane("workflow-schedule", async () => {
+                try {
+                    await this.options.queueScheduledWorkflowSources();
+                } catch (error) {
+                    this.options.logger.error("workflow.run.schedule_failed", {}, error);
+                }
+            }, false);
+            result.run = await this.runLane(
+                "workflow-run",
+                async () => {
+                    const recovered = await this.options.workflowHost.store.listRunsForRecovery({ limit: 1 });
+                    return recovered[0]
+                        ? this.options.workflowHost.runLane.pollOnce({ runId: recovered[0].runId })
+                        : this.options.workflowHost.runLane.pollOnce();
+                },
+            ) as WorkflowRunLaneResult | null;
+            result.activity = await this.runLane(
+                "workflow-activity",
+                () => this.options.workflowHost.activityWorker.pollOnce(),
+            ) as WorkflowActivityWorkerResult | null;
+            result.completion = await this.runLane(
+                "workflow-completion",
+                () => this.options.workflowHost.completionDispatcher.pollOnce(),
+            ) as WorkflowCompletionDispatcherResult | null;
+            if (result.run) this.options.workerAdminServer?.service.recordClaim("workflow-run");
+            if (result.activity?.accepted) this.options.workerAdminServer?.service.recordClaim("workflow-activity");
+            if (result.completion) this.options.workerAdminServer?.service.recordClaim("workflow-completion");
+            result.probe = await this.runLane("probe", () => this.options.probeWorker.pollOnce());
+            if (result.probe) this.options.workerAdminServer?.service.recordClaim("probe");
+            if (result.run || result.activity || result.completion || result.probe) {
                 this.options.logger.info("worker.poll.completed", {
                     runStatus: result.run?.status ?? null,
                     activityAccepted: result.activity?.accepted ?? null,
                     completionStatus: result.completion?.status ?? null,
-                    legacyStatus: result.legacy?.status ?? null,
+                    probeStatus: result.probe?.status ?? null,
                 });
             }
         } finally {
@@ -222,8 +220,8 @@ export class WorkerRuntime {
 
     private abortActive(reason: string): void {
         const error = new Error(`Worker runtime shutdown requested: ${reason}`);
-        this.options.workflowHost?.runLane.abortActive(error);
-        this.options.workflowHost?.activityWorker.abortActive(error);
-        this.options.workflowHost?.completionDispatcher.abortActive(error);
+        this.options.workflowHost.runLane.abortActive(error);
+        this.options.workflowHost.activityWorker.abortActive(error);
+        this.options.workflowHost.completionDispatcher.abortActive(error);
     }
 }

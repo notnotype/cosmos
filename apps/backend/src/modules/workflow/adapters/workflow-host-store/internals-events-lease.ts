@@ -31,7 +31,6 @@ export async function appendWorkflowRunQueuedEvent(
         payloadJson,
         aggregateType: "WorkflowRun",
         aggregateId: input.workflowRunId,
-        runId: null,
         workflowRunId: input.workflowRunId,
         idempotencyKey,
     };
@@ -74,7 +73,6 @@ export function assertSameWorkflowRunQueuedEvent(
         payloadJson: string;
         aggregateType: string | null;
         aggregateId: string | null;
-        runId: string | null;
         workflowRunId: string | null;
     },
     payloadJson: string,
@@ -86,7 +84,6 @@ export function assertSameWorkflowRunQueuedEvent(
         || existing.payloadJson !== payloadJson
         || existing.aggregateType !== "WorkflowRun"
         || existing.aggregateId !== existing.workflowRunId
-        || existing.runId !== null
     ) {
         throw new WorkflowHostConflictError(
             `Workflow domain event ${idempotencyKey} conflicts with the durable Workflow Run queued event.`,
@@ -125,7 +122,6 @@ export async function appendActivityLifecycleEvent(
                 payloadJson: canonicalJson(payload),
                 aggregateType: "WorkflowActivityJob",
                 aggregateId: input.jobId,
-                runId: null,
                 workflowRunId: input.workflowRunId,
                 idempotencyKey: input.idempotencyKey,
             },
@@ -173,7 +169,6 @@ export async function appendWorkflowRunFailedEvent(
                 payloadJson,
                 aggregateType: "WorkflowRun",
                 aggregateId: input.workflowRunId,
-                runId: null,
                 workflowRunId: input.workflowRunId,
                 idempotencyKey,
             },
@@ -209,7 +204,6 @@ export async function appendWorkflowRunCancelledEvent(
                 payloadJson,
                 aggregateType: "WorkflowRun",
                 aggregateId: input.workflowRunId,
-                runId: null,
                 workflowRunId: input.workflowRunId,
                 idempotencyKey,
             },

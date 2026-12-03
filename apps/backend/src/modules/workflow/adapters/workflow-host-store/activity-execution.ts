@@ -68,8 +68,6 @@ export class ActivityExecutionOperations {
                 const row = await tx.job.create({
                     data: {
                         id: randomUUID(),
-                        runId: null,
-                        stepId: null,
                         workflowRunId: normalized.runId,
                         workflowKernelRevision: null,
                         kind: ACTIVITY_KIND,

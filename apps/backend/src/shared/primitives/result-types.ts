@@ -61,8 +61,3 @@ export interface EntityLinkProvenanceInput {
     confidence?: number | null;
     evidence?: string | null;
 }
-
-export interface JobLease {
-    jobId: string;
-    leaseToken: string;
-}

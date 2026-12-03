@@ -364,8 +364,24 @@ describe("CollectionPlan 与来源同批创建 (ADR-0023 决策 1)", () => {
             const before = await repository.listCollectionPlans();
             expect(before.map((plan) => [plan.lastError, plan.lastRunAt])).toEqual([[null, null], [null, null]]);
 
-            const run = await repository.createQueuedRun({ sourceId: bad.id, triggerKind: "manual" });
-            await repository.completeRun({ runId: run.id, status: "failed", error: "feed 拉取失败" });
+            const failedAt = new Date("2026-10-01T00:00:00.000Z");
+            await repository.prisma.workflowRun.create({
+                data: {
+                    id: "workflow-run-bad",
+                    stateJson: "{}",
+                    status: "failed",
+                    sourceInstanceId: bad.id,
+                    planId: bad.planId,
+                    errorMessage: "feed 拉取失败",
+                    definitionKey: "cosmos.ingest",
+                    definitionVersion: "1",
+                    manifestHash: "builtin:cosmos.ingest@1",
+                    startedAt: failedAt,
+                    finishedAt: failedAt,
+                    createdAt: failedAt,
+                    updatedAt: failedAt,
+                },
+            });
 
             // 浏览器用例断「失败只落在失败的那一个计划上」（collection-plan-multi.spec.ts:13）：
             // 数据侧等价物就是这条读投影——失败计划带诊断，健康计划既没有错误、也没被写成跑过。
@@ -380,9 +396,24 @@ describe("CollectionPlan 与来源同批创建 (ADR-0023 决策 1)", () => {
             // 同一句契约的后半段是「成功计划不出现错误，也不停留在『尚未运行』」：健康计划
             // 随后自己跑成功，它必须离开「尚未运行」；两个计划各自独立记账，后来那次成功
             // 不能抹掉失败计划的诊断，也不能把错误带给健康计划。
-            const healthyRun = await repository.createQueuedRun({ sourceId: healthy.id, triggerKind: "manual" });
-            await repository.completeRun({ runId: healthyRun.id, status: "succeeded" });
-
+            const succeededAt = new Date("2026-10-01T00:01:00.000Z");
+            await repository.prisma.workflowRun.create({
+                data: {
+                    id: "workflow-run-healthy",
+                    stateJson: "{}",
+                    status: "completed",
+                    sourceInstanceId: healthy.id,
+                    planId: healthy.planId,
+                    errorMessage: null,
+                    definitionKey: "cosmos.ingest",
+                    definitionVersion: "1",
+                    manifestHash: "builtin:cosmos.ingest@1",
+                    startedAt: succeededAt,
+                    finishedAt: succeededAt,
+                    createdAt: succeededAt,
+                    updatedAt: succeededAt,
+                },
+            });
             const plans = await repository.listCollectionPlans();
             const failed = plans.find((plan) => plan.id === bad.planId);
             const healthyPlan = plans.find((plan) => plan.id === healthy.planId);

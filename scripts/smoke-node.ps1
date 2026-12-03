@@ -137,7 +137,6 @@ try {
     $env:COSMOS_VERSION = "0.1.0"
     $env:COSMOS_WORKER_POLL_MS = "200"
     $env:COSMOS_WORKER_LEASE_MS = "5000"
-    $env:COSMOS_WORKFLOW_HOST_ENABLED = "true"
     $env:COSMOS_LOG_ROOT = $logRoot
     $env:COSMOS_LOG_OUTPUT = "both"
     $env:COSMOS_LOG_LEVEL = "debug"
@@ -462,7 +461,6 @@ try {
     Remove-Item Env:COSMOS_API_PORT -ErrorAction SilentlyContinue
     Remove-Item Env:COSMOS_VERSION -ErrorAction SilentlyContinue
     Remove-Item Env:COSMOS_WORKER_POLL_MS -ErrorAction SilentlyContinue
-    Remove-Item Env:COSMOS_WORKFLOW_HOST_ENABLED -ErrorAction SilentlyContinue
     Remove-Item Env:COSMOS_WORKER_LEASE_MS -ErrorAction SilentlyContinue
     Remove-Item Env:COSMOS_LOG_ROOT -ErrorAction SilentlyContinue
     Remove-Item Env:COSMOS_LOG_OUTPUT -ErrorAction SilentlyContinue

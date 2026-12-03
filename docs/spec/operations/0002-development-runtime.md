@@ -4,7 +4,7 @@
 
 ## 最后更新
 
-2026-08-16
+2026-12-03（P2 双轨清理：移除 `COSMOS_WORKFLOW_HOST_ENABLED`，`createWorkspaceDevEnvironment` 仅返回 `COSMOS_WORKSPACE_ROOT`、`COSMOS_DATA_ROOT` 及显式非空白服务配置键）
 
 ## 组件定位
 
@@ -47,9 +47,9 @@ resolve(root, configuredDataRoot || ".cosmos")
 
 结果写入 `COSMOS_DATA_ROOT`。
 
-**工作流主机开关 `COSMOS_WORKFLOW_HOST_ENABLED`**
+**已退役开关 `COSMOS_WORKFLOW_HOST_ENABLED`**
 
-开发环境中保留的工作流主机开关，默认值为 `true`。本规格只确认其保留和默认值，不扩展其环境覆盖、字符串解析或运行时语义。
+该环境变量已随旧采集路径退役，`createWorkspaceDevEnvironment` 不再注入该键；开发或部署环境中残留的 `COSMOS_WORKFLOW_HOST_ENABLED` 会被 Worker 静默忽略。
 
 **API 端口**
 
@@ -95,7 +95,6 @@ taskkill /pid <pid> /t /f
 
 - 解析工作区根目录。
 - `createWorkspaceDevEnvironment` 返回的环境对象包含：
-  - `COSMOS_WORKFLOW_HOST_ENABLED`（默认 `true`）；
   - `COSMOS_WORKSPACE_ROOT`；
   - `COSMOS_DATA_ROOT`；
   - 以及调用方显式设置且非空白的服务配置键（原样透传，不注入默认值）：
@@ -186,7 +185,6 @@ file:<databasePath with slash>
 
 - 当前模块的 `import.meta` URL，用于解析工作区根目录。
 - `configuredDataRoot`，用于计算 `COSMOS_DATA_ROOT`。
-- 已存在的 `COSMOS_WORKFLOW_HOST_ENABLED` 值；没有该值时默认使用 `true`。
 - 既有环境变量不会被整体复制到 `createWorkspaceDevEnvironment` 的返回对象。
 
 **端口输入**
@@ -228,10 +226,9 @@ file:<databasePath with slash>
 
 **`createWorkspaceDevEnvironment` 输出**
 
-只包含以下三个键：
+默认包含以下两个键（加上调用方显式设置且非空白的服务配置键）：
 
 ```text
-COSMOS_WORKFLOW_HOST_ENABLED
 COSMOS_WORKSPACE_ROOT
 COSMOS_DATA_ROOT
 ```
@@ -307,7 +304,7 @@ NEXT_PUBLIC_COSMOS_API_URL=http://localhost:<port>
 未解析
   -> 解析 root
   -> 计算 COSMOS_DATA_ROOT
-  -> 生成三项开发环境对象
+  -> 生成工作区开发环境对象
 ```
 
 **端口**
@@ -385,7 +382,7 @@ NEXT_PUBLIC_COSMOS_API_URL=http://localhost:<port>
 **环境解析**
 
 - 未定义的环境覆盖边界、额外变量复制规则和额外解析规则不属于当前实现的已验证行为。
-- `createWorkspaceDevEnvironment` 的返回值固定限制为三项环境变量。
+- `createWorkspaceDevEnvironment` 默认只返回 `COSMOS_WORKSPACE_ROOT` 与 `COSMOS_DATA_ROOT`（以及显式非空白服务配置键），不再注入已退役的 `COSMOS_WORKFLOW_HOST_ENABLED`。
 
 **端口**
 
@@ -445,8 +442,7 @@ NEXT_PUBLIC_COSMOS_API_URL=http://localhost:<port>
 - `COSMOS_WORKSPACE_ROOT`：始终写为解析出的 root。
 - `configuredDataRoot`：参与 `resolve(root, configuredDataRoot || ".cosmos")`。
 - 默认数据目录：`.cosmos`。
-- `COSMOS_WORKFLOW_HOST_ENABLED`：默认 `true`；现有值保留。
-- `createWorkspaceDevEnvironment` 返回对象只包含三项环境变量，不复制全部 `process.env`。
+- `createWorkspaceDevEnvironment` 返回对象只包含 `COSMOS_WORKSPACE_ROOT`、`COSMOS_DATA_ROOT` 与显式非空白服务配置键，不复制全部 `process.env`；已退役的 `COSMOS_WORKFLOW_HOST_ENABLED` 即使残留在环境中也会被 Worker 静默忽略。
 
 **端口配置**
 
@@ -509,7 +505,7 @@ packages/storage-prisma/prisma/schema.prisma
 
 ## 重建验收
 
-- 给定：在工作区根目录运行开发环境构造逻辑，且未提供 `configuredDataRoot`；观察：`COSMOS_WORKSPACE_ROOT` 等于由 `import.meta` URL 上级解析出的 root，`COSMOS_DATA_ROOT` 等于 `resolve(root, ".cosmos")`，`COSMOS_WORKFLOW_HOST_ENABLED` 等于 `true`；且不发生：返回对象包含第四个环境变量或复制全部 `process.env`。
+- 给定：在工作区根目录运行开发环境构造逻辑，且未提供 `configuredDataRoot` 与显式服务配置键；观察：`COSMOS_WORKSPACE_ROOT` 等于由 `import.meta` URL 上级解析出的 root，`COSMOS_DATA_ROOT` 等于 `resolve(root, ".cosmos")`；且不发生：返回对象包含 `COSMOS_WORKFLOW_HOST_ENABLED` 或复制全部 `process.env`。
 - 给定：调用方显式执行 `findAvailablePort(14310)`；观察：首选端口为 `14310`、监听主机为 `127.0.0.1`，候选端口逐个执行 `listen` 后 `close`；且不发生：依赖函数无参默认、尝试非整数、低于 `1`、高于 `65535` 的端口或无限尝试。
 - 给定：首选端口 `14310` 被占用；观察：函数尝试后续候选端口并返回一个成功绑定后已关闭探测监听的端口；且不发生：复用已确认不可用的 `14310`。
 - 给定：端口为 `4321`；观察：`COSMOS_API_PORT=4321`、`COSMOS_API_URL=http://localhost:4321`、`NEXT_PUBLIC_COSMOS_API_URL=http://localhost:4321`；且不发生：两个 URL 使用不同端口或使用 `127.0.0.1` URL。
@@ -538,8 +534,7 @@ packages/storage-prisma/prisma/schema.prisma
 
 - [`scripts/dev-env.ts`](../../../scripts/dev-env.ts)
   - `import.meta` URL 上级目录解析 root。
-  - `createWorkspaceDevEnvironment` 仅返回 `COSMOS_WORKFLOW_HOST_ENABLED`、`COSMOS_WORKSPACE_ROOT`、`COSMOS_DATA_ROOT`。
-  - `COSMOS_WORKFLOW_HOST_ENABLED` 默认 `true`。
+  - `createWorkspaceDevEnvironment` 仅返回 `COSMOS_WORKSPACE_ROOT`、`COSMOS_DATA_ROOT` 与显式非空白服务配置键（已移除 `COSMOS_WORKFLOW_HOST_ENABLED`）。
   - `COSMOS_DATA_ROOT` 使用 `resolve(root, configuredDataRoot || ".cosmos")`。
 
 - [`scripts/dev-port.ts`](../../../scripts/dev-port.ts)

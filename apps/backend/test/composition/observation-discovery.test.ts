@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../fixtures/durable-ingest.fixtures.js";
 import type { NormalizedIngestItem } from "@cosmos/backend";
 import { PrismaCosmosRepository } from "../../src/composition/index.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
@@ -21,7 +21,7 @@ async function ingestOne(repository: PrismaCosmosRepository, item: NormalizedIng
             return { items: [item], nextCursor: null };
         },
     };
-    await new IngestionService(repository, () => connector).runSource(source.id);
+    await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
     const entries = await repository.entries({ limit: 10 });
     return entries.items[0]!.id;
 }

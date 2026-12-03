@@ -69,8 +69,6 @@ export type WorkflowRunRow = {
 };
 export type ActivityJobRow = {
     id: string;
-    runId: string | null;
-    stepId: string | null;
     workflowRunId: string | null;
     workflowKernelRevision: number | null;
     kind: string;

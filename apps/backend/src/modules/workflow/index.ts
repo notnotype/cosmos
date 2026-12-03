@@ -44,15 +44,11 @@ export * from "./application/public-run-projection.js";
 export {
     PrismaDomainEventWriter,
     appendDomainEventRaw,
-    assertJobLease,
-    assertJobLeaseInTx,
     assertWorkflowActionFence,
     assertWorkflowActionFenceInTx,
     projectWorkflowAttempts,
     readPayloadSourceId,
-    resolvePlanId,
     toJobSnapshot,
-    toRunSnapshot,
 } from "./adapters/domain-event-writer.js";
 export {
     projectOrphanWorkflowActivityFailure,

@@ -154,18 +154,21 @@ export class WorkflowActivityWorker {
             let terminal: ActivityJobTerminalResult;
             try {
                 const output = await raceWithLease(
-                    action.definition.executionPlacement === "host" && fence
-                        ? this.options.actions.dispatchHost(
-                            request.reference,
-                            request.input,
-                            publicContext,
-                            fence,
-                        )
-                        : this.options.actions.dispatch(
-                            request.reference,
-                            request.input,
-                            publicContext,
-                        ),
+                    Promise.resolve(this.logger.withContext(
+                        { runId: job.workflowRunId, jobId: job.id },
+                        () => action.definition.executionPlacement === "host" && fence
+                            ? this.options.actions.dispatchHost(
+                                request.reference,
+                                request.input,
+                                publicContext,
+                                fence,
+                            )
+                            : this.options.actions.dispatch(
+                                request.reference,
+                                request.input,
+                                publicContext,
+                            ),
+                    )),
                     heartbeat.lost,
                     leaseLostError("Activity", job.id),
                     controller.signal,

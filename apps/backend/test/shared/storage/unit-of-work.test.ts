@@ -12,6 +12,7 @@ import {
     type SpotlightPlacementWriterPort,
     type TransactionContext,
 } from "@cosmos/backend";
+import { runIngestWorkflowOnce } from "../../fixtures/durable-ingest.fixtures.js";
 
 describe("UnitOfWork cross-module atomic rollback", () => {
     const tempRoots: string[] = [];
@@ -47,44 +48,49 @@ describe("UnitOfWork cross-module atomic rollback", () => {
                 operationId: "fetch",
                 config: { fixturePath: "apps/backend/test/fixtures/rss/basic.xml" },
             });
-            const run = await repo.createRun({ sourceId: source.id, triggerKind: "manual" });
-
-            await repo.persistIngestItem({
+            await runIngestWorkflowOnce(repo, {
                 sourceId: source.id,
-                runId: run.id,
-                item: {
-                    externalId: "uow-item-1",
-                    title: "Canonical Story",
-                    summary: "Canonical summary",
-                    contentText: "Canonical body",
-                    webUrl: "https://example.invalid/canonical",
-                    kind: "article",
-                    sourceLocator: { url: "https://example.invalid/canonical" },
-                    rawPayload: JSON.stringify({ id: "1" }),
-                    publishedAt: null,
-                    updatedAt: null,
-                    publisher: null,
-                    metrics: null,
-                    assets: [],
-                },
-            });
-            await repo.persistIngestItem({
-                sourceId: source.id,
-                runId: run.id,
-                item: {
-                    externalId: "uow-item-2",
-                    title: "Obsolete Story",
-                    summary: "Obsolete summary",
-                    contentText: "Obsolete body",
-                    webUrl: "https://example.invalid/obsolete",
-                    kind: "article",
-                    sourceLocator: { url: "https://example.invalid/obsolete" },
-                    rawPayload: JSON.stringify({ id: "2" }),
-                    publishedAt: null,
-                    updatedAt: null,
-                    publisher: null,
-                    metrics: null,
-                    assets: [],
+                connector: {
+                    id: "rss",
+                    description: "UoW RSS",
+                    configVersion: "1",
+                    capabilities: [],
+                    validate: () => {},
+                    fetchItems: async () => ({
+                        nextCursor: null,
+                        items: [
+                            {
+                                externalId: "uow-item-1",
+                                title: "Canonical Story",
+                                summary: "Canonical summary",
+                                contentText: "Canonical body",
+                                webUrl: "https://example.invalid/canonical",
+                                kind: "article",
+                                sourceLocator: { url: "https://example.invalid/canonical" },
+                                rawPayload: JSON.stringify({ id: "1" }),
+                                publishedAt: null,
+                                updatedAt: null,
+                                publisher: null,
+                                metrics: null,
+                                assets: [],
+                            },
+                            {
+                                externalId: "uow-item-2",
+                                title: "Obsolete Story",
+                                summary: "Obsolete summary",
+                                contentText: "Obsolete body",
+                                webUrl: "https://example.invalid/obsolete",
+                                kind: "article",
+                                sourceLocator: { url: "https://example.invalid/obsolete" },
+                                rawPayload: JSON.stringify({ id: "2" }),
+                                publishedAt: null,
+                                updatedAt: null,
+                                publisher: null,
+                                metrics: null,
+                                assets: [],
+                            },
+                        ],
+                    }),
                 },
             });
 

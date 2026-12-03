@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../fixtures/durable-ingest.fixtures.js";
 import type { NormalizedIngestItem } from "@cosmos/backend";
 import { PrismaCosmosRepository } from "../../src/composition/index.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
@@ -104,7 +104,7 @@ it("filters search by author, media type and local media status (LIB-001)", asyn
                 return { items, nextCursor: null };
             },
         };
-        await new IngestionService(repository, () => connector).runSource(source.id);
+        await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
 
         const titles = async (query: Parameters<typeof repository.search>[0]) =>
             (await repository.search({ ...query, limit: 20 })).items.map((item) => item.title);
@@ -201,7 +201,7 @@ type FilterFixtureEntry = {
 };
 
 /**
- * 真库 + 真 IngestionService 灌入夹具条目。连接器不带 mediaDownload 能力、调用方也
+ * 真库 + 真 cosmos.ingest@1 耐久工作流灌入夹具条目。连接器不带 mediaDownload 能力、调用方也
  * 不注入 mediaAcquirer，所以资产状态按夹具原样落库——`skipped` 与 `saved` 走的是
  * 同一条持久化路径（只有 saved 会去写 blob）。
  */
@@ -250,6 +250,6 @@ async function seedFilterFixture(
             return { items, nextCursor: null };
         },
     };
-    await new IngestionService(repository, () => connector).runSource(source.id);
+    await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
     return { sourceId: source.id };
 }

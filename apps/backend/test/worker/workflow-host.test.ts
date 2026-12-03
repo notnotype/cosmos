@@ -46,8 +46,8 @@ describe("Worker Workflow Host composition", () => {
                 definitions: [],
                 actions: [],
             })).toThrow(
-                "COSMOS_WORKFLOW_HOST_ENABLED is reserved until this Worker registers its executable "
-                    + "Workflow definitions and Actions; refusing to start an empty durable host.",
+                "Durable workflow host requires at least one registered Workflow definition and Action; "
+                    + "refusing to start an empty host.",
             );
         } finally {
             await rm(root, { recursive: true, force: true });

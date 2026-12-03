@@ -25,7 +25,7 @@ describe("HttpCosmosClient 平台面", () => {
                 return new Response(JSON.stringify({
                     items: [{
                         id: "job-1",
-                        kind: "source-ingest",
+                        kind: "workflow-activity",
                         sourceId: "source-1",
                         runId: "run-1",
                         status: "succeeded",

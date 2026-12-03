@@ -41,7 +41,6 @@ beforeAll(async () => {
     const environment = environmentForStack(process.env, stack, {
         NODE_ENV: "test",
         COSMOS_WORKSPACE_ROOT: repositoryRoot,
-        COSMOS_WORKFLOW_HOST_ENABLED: "true",
         COSMOS_WORKER_ADMIN_ENABLED: "true",
         COSMOS_WORKER_ADMIN_HOST: "127.0.0.1",
         COSMOS_WORKER_ADMIN_PORT: String(adminPort),
@@ -135,14 +134,19 @@ describe("Worker Admin Node process E2E", () => {
             status: "ready",
             activeAttemptCount: 0,
         });
+        const statusLanes = isRecord(status.body) && Array.isArray(status.body.lanes) ? status.body.lanes : [];
+        expect(statusLanes).toContainEqual(expect.objectContaining({ lane: "probe" }));
+        expect(statusLanes).not.toContainEqual(expect.objectContaining({ lane: "legacy" }));
         const instanceId = readString(status.body, "instanceId");
 
         const capabilities = await requestJson(`${adminBaseUrl}/admin/v1/capabilities`, { headers: authHeaders() });
         expect(capabilities.status).toBe(200);
         expect(capabilities.body).toMatchObject({
             evidenceAuthority: "local_executable",
-            lanes: expect.arrayContaining(["workflow-run", "workflow-activity", "workflow-completion"]),
+            lanes: expect.arrayContaining(["workflow-run", "workflow-activity", "workflow-completion", "probe"]),
         });
+        const capabilityLanes = isRecord(capabilities.body) && Array.isArray(capabilities.body.lanes) ? capabilities.body.lanes : [];
+        expect(capabilityLanes).not.toContain("legacy");
 
         const metrics = await requestText(`${adminBaseUrl}/metrics`, { headers: authHeaders() });
         expect(metrics.status).toBe(200);

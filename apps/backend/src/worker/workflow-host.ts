@@ -55,8 +55,8 @@ export interface WorkflowHostComposition {
 }
 
 const EMPTY_CATALOG_MESSAGE =
-    "COSMOS_WORKFLOW_HOST_ENABLED is reserved until this Worker registers its executable "
-    + "Workflow definitions and Actions; refusing to start an empty durable host.";
+    "Durable workflow host requires at least one registered Workflow definition and Action; "
+    + "refusing to start an empty host.";
 
 export function createWorkflowHost(
     options: WorkflowHostCompositionOptions,

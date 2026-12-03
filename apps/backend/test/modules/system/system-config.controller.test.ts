@@ -13,9 +13,13 @@ function serviceWith(initialValue: string | null = null) {
     let value = initialValue;
     return new SystemConfigService({
         async getDefaultModelId() { return value; },
-        async setDefaultModelId(modelId) { value = modelId; },
         async getStoryAgentTimeoutSeconds() { return 300; },
-        async updateConfig(command) { if (command.defaultModelId !== undefined) await this.setDefaultModelId(command.defaultModelId); },
+        async updateConfig(command, validate) {
+            if (command.defaultModelId !== undefined) {
+                if (command.defaultModelId !== null) validate(await this.getModelSelection(command.defaultModelId));
+                value = command.defaultModelId;
+            }
+        },
         async getSystemConfigWithModel() { return { defaultModelId: value, defaultModel: null, storyAgentTimeoutSeconds: 300 }; },
         async getModelSelection(id: string) { return { model: {
             id, providerId: "provider-a", modelId: "gpt-4", name: "GPT-4",
@@ -25,10 +29,6 @@ function serviceWith(initialValue: string | null = null) {
             highCacheWritePricePerMillion: null, highCacheReadPricePerMillion: null,
             createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z",
         }, providerState: "active" }; },
-        async setDefaultModelWithValidation(id, validate) {
-            validate(await this.getModelSelection(id));
-            await this.setDefaultModelId(id);
-        },
     });
 }
 
@@ -44,14 +44,14 @@ describe("SystemConfigController", () => {
     it.each([
         ["not_found", 404, "not_found"],
         ["inactive_provider", 409, "invalid_model_selection"],
-    ] as const)("maps invalid selection reason %s on the existing PUT", async (reason, status, code) => {
+    ] as const)("maps invalid selection reason %s on PUT /system/config", async (reason, status, code) => {
         const service = Object.assign(serviceWith(), {
-            async setDefaultModelId() {
+            async updateConfig() {
                 throw Object.assign(new Error("PRIVATE_SELECTION_DETAIL"), { code: "invalid_model_selection", reason });
             },
         });
         const controller = new SystemConfigController(service);
-        await expect(controller.setDefaultModel({ modelId: "model-a" })).rejects.toMatchObject({
+        await expect(controller.updateConfig({ defaultModelId: "model-a" })).rejects.toMatchObject({
             status, response: { code, message: "System config operation failed." },
         });
     });
@@ -73,8 +73,8 @@ describe("SystemConfigController", () => {
         try {
             await app.listen(0, "127.0.0.1");
             const base = await app.getUrl();
-            const get = () => fetch(`${base}/api/v1/config/default-model`);
-            const put = (body: unknown) => fetch(`${base}/api/v1/config/default-model`, {
+            const get = () => fetch(`${base}/api/v1/system/config`);
+            const put = (body: unknown) => fetch(`${base}/api/v1/system/config`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body),
@@ -83,19 +83,19 @@ describe("SystemConfigController", () => {
             const initial = await get();
             expect(initial.status).toBe(200);
             expect(initial.headers.get("cache-control")).toBe("no-store");
-            expect(await initial.json()).toEqual({ modelId: "org/initial" });
+            expect(await initial.json()).toEqual({ defaultModelId: "org/initial", defaultModel: null, storyAgentTimeoutSeconds: 300 });
 
-            const setString = await put({ modelId: "org/selected" });
+            const setString = await put({ defaultModelId: "org/selected" });
             expect(setString.status).toBe(200);
             expect(setString.headers.get("cache-control")).toBe("no-store");
-            expect(await setString.json()).toEqual({ modelId: "org/selected" });
-            expect(await (await get()).json()).toEqual({ modelId: "org/selected" });
+            expect(await setString.json()).toEqual({ defaultModelId: "org/selected" });
+            expect(await (await get()).json()).toEqual({ defaultModelId: "org/selected", defaultModel: null, storyAgentTimeoutSeconds: 300 });
 
-            const setNull = await put({ modelId: null });
+            const setNull = await put({ defaultModelId: null });
             expect(setNull.status).toBe(200);
             expect(setNull.headers.get("cache-control")).toBe("no-store");
-            expect(await setNull.json()).toEqual({ modelId: null });
-            expect(await (await get()).json()).toEqual({ modelId: null });
+            expect(await setNull.json()).toEqual({ defaultModelId: null });
+            expect(await (await get()).json()).toEqual({ defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300 });
         } finally {
             await app.close();
         }
@@ -105,20 +105,24 @@ describe("SystemConfigController", () => {
         const controller = new SystemConfigController(serviceWith());
         const invalidBodies: unknown[] = [null, "text", 12, true, [], {}, { other: "value" }];
         for (const body of invalidBodies) {
-            await expect(controller.setDefaultModel(body)).rejects.toMatchObject({ status: 400 });
+            await expect(controller.updateConfig(body)).rejects.toMatchObject({ status: 400 });
         }
-        for (const modelId of [0, false, {}, []]) {
-            await expect(controller.setDefaultModel({ modelId })).rejects.toMatchObject({ status: 400 });
+        for (const defaultModelId of [0, false, {}, []]) {
+            await expect(controller.updateConfig({ defaultModelId })).rejects.toMatchObject({ status: 400 });
         }
     });
 
-    it("uses real service validation and preserves accepted surrounding whitespace", async () => {
+    it("uses real service validation and rejects whitespace-only or oversized model IDs", async () => {
         const writes: Array<string | null> = [];
         const service = new SystemConfigService({
             async getDefaultModelId() { return null; },
-            async setDefaultModelId(modelId) { writes.push(modelId); },
             async getStoryAgentTimeoutSeconds() { return 300; },
-            async updateConfig(command) { if (command.defaultModelId !== undefined) await this.setDefaultModelId(command.defaultModelId); },
+            async updateConfig(command, validate) {
+                if (command.defaultModelId !== undefined) {
+                    if (command.defaultModelId !== null) validate(await this.getModelSelection(command.defaultModelId));
+                    writes.push(command.defaultModelId);
+                }
+            },
             async getSystemConfigWithModel() { return { defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300 }; },
             async getModelSelection(id: string) { return { model: {
                 id, providerId: "provider-a", modelId: "gpt-4", name: "GPT-4",
@@ -128,45 +132,38 @@ describe("SystemConfigController", () => {
                 highCacheWritePricePerMillion: null, highCacheReadPricePerMillion: null,
                 createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z",
             }, providerState: "active" }; },
-            async setDefaultModelWithValidation(id, validate) {
-                validate(await this.getModelSelection(id));
-                await this.setDefaultModelId(id);
-            },
         });
         const controller = new SystemConfigController(service);
 
-        for (const modelId of ["", "   ", "x".repeat(201)]) {
-            await expect(controller.setDefaultModel({ modelId })).rejects.toMatchObject({ status: 400 });
+        for (const defaultModelId of ["", "   ", "x".repeat(201)]) {
+            await expect(controller.updateConfig({ defaultModelId })).rejects.toMatchObject({ status: 400 });
         }
-        await expect(controller.setDefaultModel({ modelId: "  org/model  " }))
-            .resolves.toEqual({ modelId: "  org/model  " });
-        expect(writes).toEqual(["  org/model  "]);
+        await expect(controller.updateConfig({ defaultModelId: "org/model" }))
+            .resolves.toEqual({ defaultModelId: "org/model" });
+        expect(writes).toEqual(["org/model"]);
     });
 
     it("maps dependency failures to a redacted 503", async () => {
         const secret = "PRIVATE_SYSTEM_CONFIG_DETAIL";
         const service = {
-            async getDefaultModelId() { throw new Error(secret); },
-            async setDefaultModelId() { throw Object.assign(new Error(secret), { code: "storage_down" }); },
             async getConfig(): Promise<never> { throw new Error(secret); },
             async updateConfig(): Promise<never> { throw new Error(secret); },
-            async setDefaultModel(): Promise<never> { throw new Error(secret); },
         };
         const controller = new SystemConfigController(service);
 
-        await expect(controller.getDefaultModel()).rejects.toMatchObject({ status: 503 });
-        await expect(controller.setDefaultModel({ modelId: "org/model" }))
+        await expect(controller.getConfig()).rejects.toMatchObject({ status: 503 });
+        await expect(controller.updateConfig({ defaultModelId: "org/model" }))
             .rejects.toMatchObject({ status: 503 });
-        await expect(controller.getDefaultModel()).rejects.not.toThrow(secret);
+        await expect(controller.getConfig()).rejects.not.toThrow(secret);
     });
 
-    it("registers the default-model GET and PUT routes with no-store metadata", async () => {
+    it("registers the system/config GET and PUT routes with no-store metadata", async () => {
         const controller = SystemConfigController as unknown as { prototype: Record<string, unknown> };
         expect(Reflect.getMetadata("path", SystemConfigController)).toBe("/");
 
-        for (const [name, method] of [["getDefaultModel", RequestMethod.GET], ["setDefaultModel", RequestMethod.PUT]] as const) {
+        for (const [name, method] of [["getConfig", RequestMethod.GET], ["updateConfig", RequestMethod.PUT]] as const) {
             const handler = controller.prototype[name] as Function;
-            expect(Reflect.getMetadata("path", handler)).toBe("config/default-model");
+            expect(Reflect.getMetadata("path", handler)).toBe("system/config");
             expect(Reflect.getMetadata("method", handler)).toBe(method);
             expect(Reflect.getMetadata("__headers__", handler)).toContainEqual({
                 name: "Cache-Control",

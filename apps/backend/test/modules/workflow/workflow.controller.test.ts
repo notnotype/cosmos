@@ -27,8 +27,8 @@ function makeController(input: {
 }) {
     return withPipes(new WorkflowController(
         (input.runs ?? {}) as never,
-        input.store as never,
-        input.control as never,
+        (input.store ?? {}) as never,
+        (input.control ?? {}) as never,
     ));
 }
 
@@ -49,20 +49,16 @@ describe("WorkflowController run control (RUN-004 / ADR-0016)", () => {
         }).cancelRun("run-1", {})).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it("recoverRun, rerunRun and listRuns respect workflow host availability", async () => {
+    it("recoverRun, rerunRun and listRuns delegate to workflowStore and workflowControl", async () => {
         await expect(makeController({ store: { recoverWorkflowRun: async () => envelope("running") } }).recoverRun("run-1", {}))
             .resolves.toMatchObject({ action: "recovered", run: { id: "run-1" } });
 
         await expect(makeController({ control: { rerun: async () => envelope("queued") } }).rerunRun("run-1", {}, "rerun-key"))
             .resolves.toMatchObject({ action: "rerun", run: { id: "run-1", status: "queued" } });
 
-        await expect(makeController({}).rerunRun("run-1", {}, "rerun-key")).rejects.toBeInstanceOf(ConflictException);
-
         const list = await makeController({ store: { listWorkflowRuns: vi.fn(async () => [envelope("failed")]) } }).listRuns(undefined, "10");
         expect(list).toHaveLength(1);
         expect(list[0]).toMatchObject({ id: "run-1", status: "failed" });
-
-        await expect(makeController({}).listRuns(undefined, "10")).rejects.toBeInstanceOf(ConflictException);
     });
 
     it("maps internal waiting/completed workflow states and projects attempts without lease tokens", async () => {
@@ -79,6 +75,8 @@ describe("WorkflowController run control (RUN-004 / ADR-0016)", () => {
         await expect(controller.run("workflow-run-1")).resolves.toMatchObject({ status: "running" });
         loadWorkflowEnvelope.mockResolvedValue({ ...base, status: "completed", finishedAt: "2026-08-16T00:00:01.000Z" });
         await expect(controller.run("workflow-run-1")).resolves.toMatchObject({ status: "succeeded", finishedAt: "2026-08-16T00:00:01.000Z" });
+        loadWorkflowEnvelope.mockResolvedValueOnce(null);
+        await expect(controller.run("missing-run")).rejects.toBeInstanceOf(NotFoundException);
 
         const attempt = {
             id: "job-1:attempt:1", jobId: "job-1", number: 1, workerId: "worker-1", workerInstanceId: "worker-1",
@@ -110,7 +108,7 @@ describe("WorkflowController SSE", () => {
                 { id: "2", type: "feed.updated.v1", version: "v1", occurredAt: "2026-08-08T00:00:01.000Z", payload: { storyId: "story-1" } },
             ]),
             latestEventSequence: vi.fn().mockResolvedValue(2),
-        } as never);
+        } as never, {} as never, {} as never);
         const observable = controller.events(undefined, "0");
         const event = await new Promise<{ data: string }>((resolve) => {
             let subscription: { unsubscribe(): void };

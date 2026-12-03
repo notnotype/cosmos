@@ -6,7 +6,7 @@ import { SystemConfigController } from "./controller/system-config.controller.js
 import { SYSTEM_OPERATIONS_PORT, SystemOperationsController } from "./controller/system-operations.controller.js";
 
 export interface SystemModuleOptions {
-    systemConfig: Pick<SystemConfigService, "getDefaultModelId" | "setDefaultModelId" | "getConfig" | "updateConfig">;
+    systemConfig: Pick<SystemConfigService, "getConfig" | "updateConfig">;
     operations: SystemOperationsPort;
 }
 

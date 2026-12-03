@@ -5,7 +5,6 @@ export interface SystemConfigRepository {
     getSystemConfigWithModel(): Promise<SystemConfigDto>;
     getStoryAgentTimeoutSeconds(): Promise<number>;
     updateConfig(command: { defaultModelId?: string | null; storyAgentTimeoutSeconds?: number }, validateModel: (selection: { model: ConfiguredModelSnapshot; providerState: string | null } | null) => void): Promise<void>;
-    setDefaultModelWithValidation(modelId: string, validate: (selection: { model: ConfiguredModelSnapshot; providerState: string | null } | null) => void): Promise<void>;
     getModelSelection(modelId: string): Promise<{ model: ConfiguredModelSnapshot; providerState: string | null } | null>;
 
     /**
@@ -13,12 +12,6 @@ export interface SystemConfigRepository {
      * 返回 null 表示未设置默认模型。
      */
     getDefaultModelId(): Promise<string | null>;
-
-    /**
-     * 设置默认模型 ID。
-     * 传入 null 表示清除默认模型。
-     */
-    setDefaultModelId(modelId: string | null): Promise<void>;
 
     /**
      * 确保 singleton 记录存在（用于初始化）。
@@ -45,14 +38,6 @@ export class PrismaSystemConfigRepository implements SystemConfigRepository {
             select: { defaultModelId: true },
         });
         return config?.defaultModelId ?? null;
-    }
-
-    async setDefaultModelId(modelId: string | null): Promise<void> {
-        await this.prisma.systemConfig.upsert({
-            where: { id: this.SINGLETON_ID },
-            create: { id: this.SINGLETON_ID, defaultModelId: modelId },
-            update: { defaultModelId: modelId },
-        });
     }
 
     async getSystemConfigWithModel(): Promise<SystemConfigDto> {
@@ -89,18 +74,6 @@ export class PrismaSystemConfigRepository implements SystemConfigRepository {
             where: { id: this.SINGLETON_ID }, select: { storyAgentTimeoutSeconds: true },
         });
         return config?.storyAgentTimeoutSeconds ?? 300;
-    }
-
-    async setDefaultModelWithValidation(modelId: string, validate: (selection: { model: ConfiguredModelSnapshot; providerState: string | null } | null) => void): Promise<void> {
-        await this.prisma.$transaction(async (tx) => {
-            const selection = await this.readModelSelection(tx, modelId);
-            validate(selection);
-            await tx.systemConfig.upsert({
-                where: { id: this.SINGLETON_ID },
-                create: { id: this.SINGLETON_ID, defaultModelId: modelId },
-                update: { defaultModelId: modelId },
-            });
-        });
     }
 
     async getModelSelection(modelId: string): Promise<{ model: ConfiguredModelSnapshot; providerState: string | null } | null> {

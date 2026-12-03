@@ -1,5 +1,7 @@
 # Cosmos Project Status
 
+> P2 后端双轨清理（2026-12-03，迁移 #50 `20261203100000_drop_legacy_run_step`）：删 `Run`/`Step` 表、`Job`/`DomainEvent`/`Observation` 旧 `runId`/`stepId` 列与 `source-ingest` 作业；删 `IngestionWorker`/`IngestionService`、`COSMOS_WORKFLOW_HOST_ENABLED` 与 `GET/PUT /api/v1/config/default-model`（404 登记 `POST_TASK44_REMOVED_ROUTES`），改 `ProbeWorker`（`"probe"` 泳道）跑 3 类探测；来源/计划诊断与 `GET /runs/:runId` 单查 `WorkflowRun`，`toJobSnapshot` 投影 `workflowRunId`；`@cosmos/api-views` 720→716；补 `discoveryChannel` 与 `LoggerPort.withContext`；11 测试与退化种子迁 `cosmos.ingest@1`。`db:validate`/`db:generate`/`build:packages`/`typecheck`/`lint:web`/3 边界/`size-governance`/`build`/`api-views`(34/271)/回归(34/139+4/16)/`test`(253/257+4/4)/`test:e2e`(7/13)全绿；未跑 `test:browser`/`test:acceptance`/`test:docker`/`smoke-node.ps1`。
+>
 > P1 阅读状态追踪 ReadState v1（2026-12-03，第 49 号纯增量迁移 `20261202140000_read_state_v1`）：`SavedView` 增可空 `readStatus`，新建无外键 `StoryReadState` 表；`@cosmos/api-views` 增 `read-state.ts`（`unread`/`updated`/`read`、4 态过滤、`readStates` 导出与 `migrateStoryUserState.readState`，`entry-surface.txt` 698→720），`ContentClient`/`OrganizationClient` 补过滤与 4 方法；后端（13 模块 19 控制器）增 `shared/primitives/read-state.ts`、`OrganizeController` 4 条 `/api/v1/read-states*` 路由（登记 `POST_TASK44_ADDED_ROUTES`，幂等写入）、`feed`/`search` 4 态过滤、Merge 继承/去重（`read_state.merged.v1`）、Split 可选迁移与用户导出第 8 类真相；Web 增集中文案 `read-state.ts`（0 禁用词）、`LiveProvider` `"read-states"` SSE、`ReadStateBadge`、`/stories/[id]` 打开标已读/更新提示/手动切换、`/library` 筛选/`SavedView`/本页批量已读与看板/专题/整理联动。`db:validate`/`typecheck`/`lint:web`/3 项边界检查/`size-governance.py`（988 文件）/`test`（258/258，1693/1693）/`build` 与 Playwright 5 份规范（6/6）全绿。
 >
 > 持续专题工作区 Workspace v1（2026-12-02，第 48 号增量迁移 `20261202100000_workspace_v1`，未碰 `Artifact` 表）：后端第 13 模块 `apps/backend/src/modules/workspaces/`（13 模块无环 DAG）、5 张 Prisma 表（`Workspace`/`WorkspaceInputBinding`/`WorkspaceArtifactRevision`/`WorkspaceGenerationRequest`/`WorkspaceInteractionState` 及 `WorkflowRun` 3 反向关联）、工作流 `cosmos.workspace-synthesis@1` 与 `workspace-artifact.publish@1`、`WorkspacesController` 11 路由（全站 18→19，三表原子入队、CAS 互斥、租约发布、0 源入队前 400 `invalid_configuration`、失败/取消不覆写、软删阻塞活动 Run 409、交互状态独立 CAS）；`@cosmos/api-views` 增 `workspace.ts`（`workspaceLimits`、4 模板、3 绑定+单主锚点、3 新鲜度）、`board.ts`（`workspace-list`/Spotlight `workspace`）与 `WorkspacesClient` 11 方法（`entry-surface.txt` 698 项）；Web 增 `/workspaces` 与 `/workspaces/[id]`（侧栏 9→10）、`shared/copy/areas/workspaces.ts`（0 禁用词）、`"workspaces"` SSE 与看板跳转。`db:validate`/`typecheck`/3 项边界（272 文件/13 模块/5 共享原语）/`lint:web`/`test`/Worker 耐久/`test:acceptance`（7/90）/`build`/`size-governance.py`（977 文件）及 Playwright 4 份（14 passed，首屏 JS 320.5KB）全绿；未验公网 Provider 与生产部署。
@@ -40,8 +42,8 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 - Worker Admin 的 `activePollCount` 只统计 `beginPoll` 到 `endPoll` 的 poll；`activeAttemptCount` 只统计 runtime 明确登记的真实 Attempt。Drain 等待 active poll/Attempt，deadline 到达返回 `timed_out` 且 `resourcesClosed=false`。
 - `SIGINT`、`SIGTERM` 和 Admin drain 共用 WorkerRuntime shutdown 状态机；正常退出码为 0，force/failed shutdown 为 1。
-- WorkflowRun 的 `sourceInstanceId`、`errorMessage` 是 durable projection 字段；来源查询同时考虑 legacy Run 和 WorkflowRun，不从 Kernel stateJson 猜错误文本。
-- 旧 IngestionWorker 路径保留；显式 `COSMOS_WORKFLOW_HOST_ENABLED=false` 才回退旧路径。Gateway、Redis、多主机和远程 Worker 不属于当前实现。
+- WorkflowRun 的 `sourceInstanceId`、`errorMessage` 是 durable projection 字段；来源与采集计划诊断、`GET /api/v1/runs/:runId` 仅查询 `WorkflowRun`（旧 `Run`/`Step` 表已由第 50 号迁移删除），不从 Kernel stateJson 猜错误文本。
+- Durable Workflow Host 无条件启用（固定 `workflow-run`/`workflow-activity`/`workflow-completion`/`probe` 四泳道、`maxConcurrency: 4`）；旧 `IngestionWorker`/`IngestionService` 与 `COSMOS_WORKFLOW_HOST_ENABLED` 已退役（残留 env 自动忽略），3 类连通性探测由独立 `ProbeWorker`（`"probe"` 泳道）执行。Gateway、Redis、多主机和远程 Worker 不属于当前实现。
 - 远端 CI 在 2026-10-08 至 2026-11-17 之间未对 `master` 推送产生运行（原因未记录）；2026-11-17 起恢复，`9f11697` 的 push 运行 5 个 job 全绿。
 - 远端 `master` 当前**没有分支保护或 ruleset**（2026-09-17 用 GitHub API 核实，`branches/master/protection` 返回 404、rulesets 为空）：CI 只是事后信号，不阻止直接推送或合并；是否启用 required checks 待维护者决定。
 - 产品当前 **PC 优先、不做移动端适配**（维护者 2026-09-17：移动端等 PC 端做好后再适配）：390px 页面级横向溢出检查**暂停执行**，PC/平板宽度（768/1024/1440px）继续断言；恢复条件写在 `e2e/support/viewports.ts`，恢复前先给两处溢出断言补失败现场打印（见已知不稳定用例表第 2、3 条）。
@@ -49,13 +51,13 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 当前下一步
 
-**当前状态（2026-12-03）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1 及 P1 `ReadState` v1 均已落地并通过离线门禁、Worker 耐久测试、Acceptance（7/90）与聚焦浏览器 E2E。历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束：
+**当前状态（2026-12-03）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1、P1 `ReadState` v1 及 P2 后端遗留双轨彻底清理均已落地并通过离线门禁、Worker 耐久测试与后端双进程 E2E。历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束：
 
 - 右栏 240 px 下限与首屏预算约束保留；组件文案迁移仍剩基线存量（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级、真实公网外呼与生产部署未验。
 - Task 40 独立 Worker 真实 HTTPS 组合、执行中崩溃与长压属范围外补强，未验。
 
-下一步：推进 P2 后端遗留双轨清理与 `SecretStore` 加密加固（以及定时自动刷新、`custom` HTML 沙箱），或按需补做真实 Provider 外呼与生产部署验收。
+下一步：推进 `SecretStore` 加密加固、工作区定时自动刷新与 `custom` HTML 沙箱等，或按需补做真实 Provider 外呼与生产部署验收。
 **2026-09-18 复核与 Phase 2 收口（2026-09-15–24）**：完整记录已移入 [`history-2026-09-5.md`](history/history-2026-09-5.md) 与 [`history-2026-09-4.md`](history/history-2026-09-4.md)。仍开着的项：
 
 - Entity merge/dedup；批注正文字符级锚点；代码行数治理（`product-fixtures.tsx` 1192 行待组件实验室重做，其余在基线内）。
@@ -112,9 +114,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - 第一版扩展按本地可信代码处理，但继续使用 SDK/Command/Query/Event；Phase 1 从 RSS/RSSHub + fixture 开始。
 - Phase 1B 的 Collector 核心只保存统一 `NormalizedIngestItem`：内容使用 `ContentKind`，作者使用允许空 `platformId` 的 `Publisher`，指标保存为 Entry 当前快照，时间使用证据优先的 `TemporalValue`；Connector 不直接访问 Prisma、SQLite 或 Blob Root。
 - Bilibili v1 只支持受管 `hot`/`feed` 场景；AI HOT 只支持固定公开 endpoint 和服务 cursor。
-- Ingest 通过固定 Durable Workflow 的 Run/StepRun/Action Job 执行，Probe
-  暂时通过旧持久 Job 执行；两者的外部访问都只发生在 Worker，API 不执行
-  Connector。
+- Ingest 通过固定 Durable Workflow（`cosmos.ingest@1`）执行，Probe 通过独立 `ProbeWorker`（`"probe"` 泳道，消费持久 `Job`）执行；两者的外部访问都只发生在 Worker，API 不执行 Connector。
 - 看板优先于推送实现；推送边界仍在架构中保留。
 - Phase 1 只实现一个 Entry → 一个最小 Story projection；跨来源聚类、Story merge/split、Topic 维护和完整推荐后置。
 - Phase 1 直接使用 `pi-ai`；`neuro-agent-harness` 继续独立去领域化演进，稳定后再接入 Cosmos。
@@ -160,7 +160,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - 完整的 Source/Trigger/Workflow/Action 产品配置模型；Phase 1 只把固定 Ingest Workflow 接入生产，不包含用户自定义 Workflow 编辑/安装/管理。
 - **Phase 1 收口五切片（Task [`32`](../../.agents/tasks/32-phase1-closure/README.md)，合并 `cd7f7bb`，完整记录见 [`history-2026-09-5.md`](history/history-2026-09-5.md)）**：仍然有效的是 Gateway（RUN-010/011、OPS-010）改标 `Phase 3`、OPS-002 的「预算」收窄为媒体预算、`EXT-008` 与 AUT-001「删除凭据」已收口。
 - Activity Host 的跨进程 durable recovery、双 Worker 长时 fencing、Worker Admin SIGTERM/活跃 Attempt deadline 和完整生产 executable registration 验收；当前代码/测试已有部分 Activity Job、lease、completion 和 direct loopback 证据，不能替代这些边界。
-- 固定 `cosmos.ingest@1` parity、Source snapshot/checkpoint 的完整矩阵验收；Worker Host 默认入口已统一开启，显式 `COSMOS_WORKFLOW_HOST_ENABLED=false` 才关闭。
+- 固定 `cosmos.ingest@1` parity、Source snapshot/checkpoint 的完整矩阵验收；Durable Workflow Host 已无条件开启（`COSMOS_WORKFLOW_HOST_ENABLED` 与旧采集路径已退役，3 类探测由独立 `ProbeWorker` 承担）。
 - manifest-only API、executable-only Worker 和独立 Migrator 的完整生产验收；相应代码路径已有入口闭包 CI 门禁（`scripts/ci/check-entry-closure.ts`）、Node smoke、Docker 最小采集验收与行为测试（`apps/backend/test/composition/catalog-manifest-only.test.ts` 覆盖 EXT-008 前两条验收条件），但尚未完成独立生产发布与公网部署实跑——EXT-008 第三条并入本条，不在需求表单独计。
 - API/DTO Draft v0.2 的 Zod schema、Product/Application/Transport 迁移、Gateway fake conformance、owner handoff、late evidence、Receipt CAS 和真实 bootstrap identity。
 - SQLite WAL 与 `busy_timeout=5000` 已落地（`e5a70dc`）；多连接高并发长时压测未单独验收。
@@ -172,16 +172,10 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 验证边界（历史证据与当前未验证项分开）
 
-**当前验证**：各切片的完整命令与数字在对应 Task walkthrough（Task 10 的切片 4、Task 14 拖拽排序、Task 17/20 的 split 用户状态迁移、Task 26 的 ING-006、**Task 36 的 Round 1–24 与分册**）；本节只留仍然有效的边界与缺口。**Task 36 的分支内门禁已全绿**（`test:browser` 53、实验室 21、vitest 32、tsc、lint、`docs:check`），数字与未运行项见其 walkthrough。
+**当前验证**：各历史切片验证数字见对应 Task walkthrough（**schema 变更合并后必须先 `bun run db:generate`**）。
 
-- **更早的全量证据**（2026-09-23 主工作区、2026-10-01 Task 35 worktree）的逐条数字在 Task 22／23 与
-  Task 35 的 walkthrough，本文件为守 9k token 不再复述；仍然有效的一条：**schema 变更合并后必须先
-  `bun run db:generate`**。
-- **公开 Asset 投影的内部 Blob key 已剥离**（Task [`31`](../../.agents/tasks/31-public-asset-projection/README.md)，合入 `3ded765`；完整记录见 [`history-2026-09-5.md`](history/history-2026-09-5.md)）。
-- **浏览器产品 E2E 仍有间歇失败**（`:103`/`:186`/`:417`/`:539` 之间漂移、单跑即过）：`:539` 根因已修复（Task [`30`](../../.agents/tasks/30-feed-stale-response-race/README.md)）；2026-09-23 又确认 `webhook-entry.spec.ts` 那次**不是抖动而是确定性布局缺陷**（侧栏溢出，已修）；其余（含 `ingest.spec.ts:119` 的 `toBeFocused`）仍未归因。症状与观察次数只在 [`known-unstable-cases.md`](../testing/known-unstable-cases.md) 维护。
-- 拖拽手势已自动化（2026-10-03，Task 36）：`phase2-organization.spec.ts` 用真实指针拖拽并断言
-  落点与顺序。指针坐标在该布局下不可靠（拖动期间页面会滚动），用例的处理是先滚到分区顶部、
-  再按 dnd-kit 的 `over` 反推期望 position。
-- 本机未运行：真实生产发布部署、长时定时抓取与长时 Worker 重启演练；`test:property`、Node 进程 E2E、组件实验室、全量浏览器 E2E、Windows Node smoke 与最小 `test:docker` 均已于 2026-11-27 在 Task 44 阶段 4 实跑通过。
+- **公开 Asset 投影已剥离内部 Blob key**（Task [`31`](../../.agents/tasks/31-public-asset-projection/README.md)，合入 `3ded765`，见 [`history-2026-09-5.md`](history/history-2026-09-5.md)）。
+- **浏览器 E2E 间歇失败**：`:539`（Task [`30`](../../.agents/tasks/30-feed-stale-response-race/README.md)）与侧栏溢出已修，其余（含 `ingest.spec.ts:119`）登记于 [`known-unstable-cases.md`](../testing/known-unstable-cases.md)；`phase2-organization.spec.ts` 已自动化指针拖拽（按 `over` 反推 position）。
+- **未运行项**：真实生产发布部署、长时定时抓取与长时 Worker 重启演练。`test:property`、Node 进程 E2E、组件实验室、全量浏览器 E2E、Windows Node smoke 与最小 `test:docker` 均已于 2026-11-27 在 Task 44 阶段 4 实跑通过。
 
 2026-08-15 前历史基线与 Spike 证据已归档至 [`history-2026-08-legacy.md`](history/history-2026-08-legacy.md)，不改动当前快照与有效决定。

@@ -14,7 +14,7 @@ import { parsePlanRevisionId, requirePrismaTx, type UnitOfWork } from "../../../
 import {
     firstRunPerPlan,
     latestRunRowsPerPlan,
-    mergeRunDiagnostics,
+    toRunDiagnostics,
 } from "./source-projection.js";
 import { loadLatestRunDiagnostics } from "./sources-adapter.js";
 
@@ -84,17 +84,13 @@ export class PrismaCollectionPlansAdapter {
             return [];
         }
         const planIds = plans.map((plan) => plan.id);
-        const [legacyRuns, workflowRuns] = await Promise.all([
-            latestRunRowsPerPlan(this.prisma, "Run", planIds),
-            latestRunRowsPerPlan(this.prisma, "WorkflowRun", planIds),
-        ]);
-        const legacyByPlan = firstRunPerPlan(legacyRuns);
+        const workflowRuns = await latestRunRowsPerPlan(this.prisma, planIds);
         const workflowByPlan = firstRunPerPlan(workflowRuns);
         return plans.map((plan) => projectCollectionPlanSnapshot(
             plan,
             plan.triggerBindings,
             plan.source.revision,
-            mergeRunDiagnostics(legacyByPlan.get(plan.id) ?? null, workflowByPlan.get(plan.id) ?? null),
+            toRunDiagnostics(workflowByPlan.get(plan.id) ?? null),
         ));
     }
 

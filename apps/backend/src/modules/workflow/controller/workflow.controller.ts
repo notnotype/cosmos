@@ -11,7 +11,6 @@ import {
     Inject,
     InternalServerErrorException,
     NotFoundException,
-    Optional,
     Param,
     Post,
     Query,
@@ -90,28 +89,15 @@ export class WorkflowController {
     constructor(
         @Inject(WORKFLOW_RUNS_HTTP_PORT)
         private readonly runs: WorkflowRunsHttpPort,
-        @Optional()
         @Inject("COSMOS_WORKFLOW_STORE")
-        private readonly workflowStore?: WorkflowHostStore,
-        @Optional()
+        private readonly workflowStore: WorkflowHostStore,
         @Inject("COSMOS_WORKFLOW_CONTROL")
-        private readonly workflowControl?: IngestWorkflowControlService,
+        private readonly workflowControl: IngestWorkflowControlService,
     ) {}
-
-    private requireWorkflowStore(): WorkflowHostStore {
-        if (!this.workflowStore) {
-            throw new ConflictException({
-                code: "conflict",
-                message: "The durable workflow host is not enabled.",
-                retryable: false,
-            });
-        }
-        return this.workflowStore;
-    }
 
     @Get("runs")
     async listRuns(@Query("sourceId") sourceId?: string, @Query("limit") limit?: string) {
-        const envelopes = await this.requireWorkflowStore().listWorkflowRuns({
+        const envelopes = await this.workflowStore.listWorkflowRuns({
             sourceId: sourceId ?? null,
             limit: clampLimit(limit),
         });
@@ -120,17 +106,15 @@ export class WorkflowController {
 
     @Get("runs/:runId")
     async run(@Param("runId") runId: string) {
-        const envelope = await this.workflowStore?.loadWorkflowEnvelope(runId);
-        if (envelope) return toPublicWorkflowRun(envelope);
-        const result = await this.runs.getRun(runId);
-        if (!result) {
+        const envelope = await this.workflowStore.loadWorkflowEnvelope(runId);
+        if (!envelope) {
             throw new NotFoundException({
                 code: "not_found",
                 message: `Run not found: ${runId}`,
                 retryable: false,
             });
         }
-        return result;
+        return toPublicWorkflowRun(envelope);
     }
 
     @Get("workflow-runs/:runId")
@@ -144,7 +128,7 @@ export class WorkflowController {
         @Body(cancelRunPipe) body: CancelRunCommand = {},
     ) {
         try {
-            const envelope = await this.requireWorkflowStore().cancelWorkflowRun({
+            const envelope = await this.workflowStore.cancelWorkflowRun({
                 runId,
                 reason: body.reason ?? null,
             });
@@ -163,7 +147,7 @@ export class WorkflowController {
         @Body(recoverRunPipe) _body: RecoverRunCommand = {},
     ) {
         try {
-            const envelope = await this.requireWorkflowStore().recoverWorkflowRun({ runId });
+            const envelope = await this.workflowStore.recoverWorkflowRun({ runId });
             return toRunControlResult("recovered", envelope, {
                 reuse: "复用已持久化的进度：从最后一个安全步骤续跑，不从头重来。",
                 sideEffects: "恢复后 Worker 重新认领并继续执行后续步骤（Kernel rerun）。",
@@ -180,13 +164,6 @@ export class WorkflowController {
         @Headers("idempotency-key") idempotencyKey?: string,
     ) {
         try {
-            if (!this.workflowControl) {
-                throw new ConflictException({
-                    code: "conflict",
-                    message: "The durable workflow host is not enabled.",
-                    retryable: false,
-                });
-            }
             const providedKey = idempotencyKey === undefined ? undefined : requireIdempotencyKey(idempotencyKey);
             const key = providedKey ?? `rerun:${runId}:${randomUUID()}`;
             const envelope = await this.workflowControl.rerun({ runId, idempotencyKey: key });

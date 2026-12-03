@@ -3,7 +3,7 @@ import { Body, Controller, Get, Header, HttpException, Inject, Put } from "@nest
 import type { SystemConfigService } from "../application/system-config.js";
 import { updateSystemConfigCommandSchema } from "@cosmos/api-views";
 
-type Service = Pick<SystemConfigService, "getDefaultModelId" | "setDefaultModelId" | "getConfig" | "updateConfig">;
+type Service = Pick<SystemConfigService, "getConfig" | "updateConfig">;
 
 function configFailure(error: unknown): never {
     let status = 503;
@@ -26,35 +26,6 @@ function configFailure(error: unknown): never {
 @Controller()
 export class SystemConfigController {
     constructor(@Inject("COSMOS_SYSTEM_CONFIG") private readonly config: Service) {}
-
-    @Get("config/default-model")
-    @Header("Cache-Control", "no-store")
-    async getDefaultModel() {
-        try {
-            const modelId = await this.config.getDefaultModelId();
-            return { modelId };
-        } catch {
-            throw new HttpException({ code: "dependency_unavailable", message: "System config operation failed." }, 503);
-        }
-    }
-
-    @Put("config/default-model")
-    @Header("Cache-Control", "no-store")
-    async setDefaultModel(@Body() body: unknown) {
-        if (typeof body !== "object" || body === null || !("modelId" in body)) {
-            throw new HttpException({ code: "invalid_input", message: "Request body must contain modelId." }, 400);
-        }
-        const modelId = (body as { modelId: unknown }).modelId;
-        if (modelId !== null && typeof modelId !== "string") {
-            throw new HttpException({ code: "invalid_input", message: "modelId must be a string or null." }, 400);
-        }
-        try {
-            await this.config.setDefaultModelId(modelId);
-            return { modelId };
-        } catch (error) {
-            return configFailure(error);
-        }
-    }
 
     @Get("system/config")
     @Header("Cache-Control", "no-store")

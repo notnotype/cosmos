@@ -64,6 +64,9 @@ describe("CollectionPlan backfill 迁移 (ADR-0023 决策 2)", () => {
                 orderBy: { id: "asc" },
                 select: { id: true, configJson: true, connectionId: true },
             });
+            const backfilledRuns = await afterBackfill.$queryRawUnsafe<Array<{ id: string; planId: string | null }>>(
+                `SELECT "id", "planId" FROM "Run" ORDER BY "id" ASC`,
+            );
             await afterBackfill.$disconnect();
 
             // 读取切换之前，来源侧仍是唯一读取方：回填不搬走 media，也不动状态命名空间。
@@ -71,7 +74,8 @@ describe("CollectionPlan backfill 迁移 (ADR-0023 决策 2)", () => {
             expect(JSON.parse(backfilledSources.find((source) => source.id === "source-feed")?.configJson ?? "{}"))
                 .toMatchObject({ media: { images: "metadata_only" } });
             expect(backfilledSources.find((source) => source.id === "source-feed")?.connectionId).toBe("connection-1");
-
+            // 第 50 号迁移会删掉 Run 表，因此紧接 backfill 步验证历史 Run.planId 已回填。
+            expect(backfilledRuns).toEqual([{ id: "run-feed", planId: "plan:source-feed" }]);
             database.deploy(await createMigrationWorkspace(database.root, migrations));
 
             const migrated = database.openClient();
@@ -82,8 +86,10 @@ describe("CollectionPlan backfill 迁移 (ADR-0023 决策 2)", () => {
             });
             const bindings = await migrated.triggerBinding.findMany({ orderBy: { id: "asc" } });
             const checkpoints = await migrated.checkpoint.findMany();
-            const runs = await migrated.run.findMany();
             const workflowRuns = await migrated.workflowRun.findMany();
+            const legacyTables = await migrated.$queryRawUnsafe<Array<{ name: string }>>(
+                `SELECT "name" FROM "sqlite_master" WHERE "type" = 'table' AND "name" IN ('Run', 'Step') ORDER BY "name" ASC`,
+            );
             await migrated.$disconnect();
 
             // 每个既有来源（含墓碑）一个默认计划，id 可推导，便于核对与回滚。
@@ -109,8 +115,8 @@ describe("CollectionPlan backfill 迁移 (ADR-0023 决策 2)", () => {
                 ["trigger-hot", "plan:source-hot"],
             ]);
             expect(checkpoints.map((checkpoint) => checkpoint.planId)).toEqual(["plan:source-feed"]);
-            expect(runs.map((run) => run.planId)).toEqual(["plan:source-feed"]);
             expect(workflowRuns.map((run) => run.planId)).toEqual(["plan:source-feed"]);
+            expect(legacyTables).toEqual([]);
 
             // 全部迁移跑完后的终态：媒体预算归计划，来源配置里的那份已被移除。
             expect(sources.map((source) => source.id)).toEqual(["source-deleted", "source-feed", "source-hot"]);

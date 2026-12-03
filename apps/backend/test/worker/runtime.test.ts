@@ -16,9 +16,9 @@ const logger: LoggerPort = {
 function runtimeOptions(overrides: Partial<WorkerRuntimeOptions> = {}): WorkerRuntimeOptions {
     return {
         repository: { close: vi.fn(async () => undefined) } as never,
-        workflowHost: null,
-        workflowControl: null,
-        worker: { pollOnce: vi.fn(async () => null) } as never,
+        workflowHost: workflowHost(),
+        workflowControl: {} as never,
+        probeWorker: { pollOnce: vi.fn(async () => null) } as never,
         workerAdminServer: null,
         logger,
         closeLogger: vi.fn(async () => undefined),
@@ -28,7 +28,6 @@ function runtimeOptions(overrides: Partial<WorkerRuntimeOptions> = {}): WorkerRu
             shutdownDeadlineMs: 100,
             version: "test",
             workerId: "worker-test",
-            workflowHostEnabled: false,
             workerAdminEnabled: false,
             workerAdminHost: "127.0.0.1",
             workerAdminPort: 0,
@@ -59,7 +58,7 @@ describe("WorkerRuntime", () => {
         const runtime = new WorkerRuntime(options);
 
         await runtime.start();
-        expect(options.worker.pollOnce).toHaveBeenCalledTimes(1);
+        expect(options.probeWorker.pollOnce).toHaveBeenCalledTimes(1);
         await expect(runtime.start()).rejects.toThrow("already started");
         await runtime.requestShutdown("test");
     });
@@ -67,7 +66,7 @@ describe("WorkerRuntime", () => {
     it("keeps later lanes running when an earlier workflow lane fails", async () => {
         const activityPoll = vi.fn(async () => null);
         const completionPoll = vi.fn(async () => null);
-        const legacyPoll = vi.fn(async () => null);
+        const probePoll = vi.fn(async () => null);
         const options = runtimeOptions({
             workflowHost: workflowHost({
                 runLane: { pollOnce: vi.fn(async () => { throw new Error("run failed"); }), abortActive: vi.fn() },
@@ -75,7 +74,7 @@ describe("WorkerRuntime", () => {
                 completionDispatcher: { pollOnce: completionPoll, abortActive: vi.fn() },
             }),
             workflowControl: {} as never,
-            worker: { pollOnce: legacyPoll } as never,
+            probeWorker: { pollOnce: probePoll } as never,
         });
         const runtime = new WorkerRuntime(options);
 
@@ -83,7 +82,7 @@ describe("WorkerRuntime", () => {
 
         expect(activityPoll).toHaveBeenCalledTimes(1);
         expect(completionPoll).toHaveBeenCalledTimes(1);
-        expect(legacyPoll).toHaveBeenCalledTimes(1);
+        expect(probePoll).toHaveBeenCalledTimes(1);
         await runtime.requestShutdown("test");
     });
 
@@ -112,7 +111,7 @@ describe("WorkerRuntime", () => {
         const repository = { close: vi.fn(async () => undefined) };
         const options = runtimeOptions({
             repository: repository as never,
-            worker: { pollOnce } as never,
+            probeWorker: { pollOnce } as never,
             config: { ...runtimeOptions().config, shutdownDeadlineMs: 1_000 },
         });
         const runtime = new WorkerRuntime(options);
@@ -142,7 +141,7 @@ describe("WorkerRuntime", () => {
         });
         const runtime = new WorkerRuntime(options);
         const poll = runtime.pollOnce();
-        await vi.waitFor(() => expect(options.workflowHost?.runLane.pollOnce).toHaveBeenCalled());
+        await vi.waitFor(() => expect(options.workflowHost.runLane.pollOnce).toHaveBeenCalled());
 
         const result = await runtime.requestShutdown("deadline");
 

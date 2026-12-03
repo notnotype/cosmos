@@ -31,7 +31,7 @@ function makeController(
     return withPipes(new SourcesController(
         sourcesPort as never,
         (opts.sourceProbe ?? {}) as never,
-        opts.workflowControl as never,
+        (opts.workflowControl ?? { enqueue: vi.fn() }) as never,
         opts.logger as never,
     ));
 }
@@ -111,14 +111,33 @@ describe("SourcesController source run gating & workflow conflicts", () => {
         expect(error.getResponse()).toMatchObject({ code: "conflict", retryable: false });
     });
 
-    it("bridges a queued Run to the request logger", async () => {
+    it("bridges a queued workflow Run to the request logger", async () => {
         const logger = { info: vi.fn() };
+        const workflowControl = {
+            enqueue: vi.fn().mockResolvedValue({
+                runId: "run-1",
+                idempotencyKey: "run-1",
+                definition: { key: "cosmos.ingest", version: "1", manifestHash: "builtin:cosmos.ingest@1:source-snapshot-v3" },
+                inputSnapshot: {},
+                productRun: { status: "queued", sourceId: "source-1", triggerKind: "manual" },
+                status: "queued",
+                resumeRequired: false,
+                createdAt: "2026-08-08T00:00:00.000Z",
+                updatedAt: "2026-08-08T00:00:00.000Z",
+                startedAt: null,
+                finishedAt: null,
+            }),
+        };
         const controller = makeController({
             getSource: vi.fn().mockResolvedValue(sourceFixture(true)),
-            createQueuedRun: vi.fn().mockResolvedValue({ id: "run-1", sourceId: "source-1", triggerKind: "manual", status: "queued" }),
-        }, { logger });
+        }, { workflowControl, logger });
         await controller.runSource("source-1", "run-1");
-        expect(logger.info).toHaveBeenCalledWith("run.queued", {
+        expect(workflowControl.enqueue).toHaveBeenCalledWith({
+            sourceId: "source-1",
+            triggerKind: "manual",
+            idempotencyKey: "run-1",
+        });
+        expect(logger.info).toHaveBeenCalledWith("workflow.run.queued", {
             runId: "run-1", sourceId: "source-1", triggerKind: "manual", status: "queued",
         });
     });

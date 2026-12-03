@@ -9,9 +9,7 @@ import type {
     ConnectorStateNamespaceSummary,
     CreateConnectionCommand,
     CreateSourceCommand,
-    IngestTriggerKind,
     JobSnapshot,
-    RunSnapshot,
     SourceConfigProbeCommand,
     SourceSnapshot,
     UpdateCollectionPlanCommand,
@@ -35,11 +33,6 @@ export interface SourcesHttpPort {
     createProbeJob(input: { sourceId: string; idempotencyKey?: string }): Promise<JobSnapshot>;
     createConfigProbeJob(input: { command: SourceConfigProbeCommand; idempotencyKey?: string }): Promise<JobSnapshot>;
     getJob(jobId: string): Promise<JobSnapshot | null>;
-    createQueuedRun(input: {
-        sourceId: string;
-        triggerKind: IngestTriggerKind;
-        idempotencyKey?: string;
-    }): Promise<RunSnapshot>;
     listCollectionPlans(): Promise<readonly CollectionPlanSnapshot[]>;
     getCollectionPlan(planId: string): Promise<CollectionPlanSnapshot | null>;
     updateCollectionPlan(planId: string, input: UpdateCollectionPlanCommand): Promise<CollectionPlanSnapshot>;

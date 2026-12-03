@@ -109,14 +109,15 @@ function firstSnapshot(providerId: string) {
 }
 
 describe("system config HTTP contracts", () => {
-    it("reads an empty SQLite configuration as two nulls and preserves legacy GET", async () => {
+    it("reads an empty SQLite configuration as two nulls and returns 404 for removed legacy routes", async () => {
         await withDatabaseApi(async (request) => {
             await expectSuccess(await request(currentRoute), { defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300 });
-            await expectSuccess(await request(legacyRoute), { modelId: null });
+            expect((await request(legacyRoute)).status).toBe(404);
+            expect((await request(legacyRoute, { modelId: "any" })).status).toBe(404);
         });
     });
 
-    it("sets, reads, replaces and clears the default through both route contracts", async () => {
+    it("sets, reads, replaces and clears the default through /system/config", async () => {
         await withDatabaseApi(async (request, prisma) => {
             const { provider, first, second } = await seedModels(prisma);
             await expectSuccess(await request(currentRoute, { defaultModelId: first.id }), { defaultModelId: first.id });
@@ -124,8 +125,7 @@ describe("system config HTTP contracts", () => {
             await expectSuccess(await request(currentRoute), {
                 defaultModelId: first.id, defaultModel: firstSnapshot(provider.id), storyAgentTimeoutSeconds: 900,
             });
-            await expectSuccess(await request(legacyRoute), { modelId: first.id });
-            await expectSuccess(await request(legacyRoute, { modelId: second.id }), { modelId: second.id });
+            await expectSuccess(await request(currentRoute, { defaultModelId: second.id }), { defaultModelId: second.id });
             await expectSuccess(await request(currentRoute), {
                 defaultModelId: second.id, storyAgentTimeoutSeconds: 900,
                 defaultModel: {
@@ -137,24 +137,19 @@ describe("system config HTTP contracts", () => {
             });
             await expectSuccess(await request(`${currentRoute}/?source=test`, { defaultModelId: null }), { defaultModelId: null });
             await expectSuccess(await request(currentRoute), { defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 900 });
-            await expectSuccess(await request(legacyRoute), { modelId: null });
-            await expectSuccess(await request(legacyRoute, { modelId: first.id }), { modelId: first.id });
-            await expectSuccess(await request(legacyRoute, { modelId: null }), { modelId: null });
             expect(await prisma.systemConfig.findUnique({ where: { id: "singleton" } }))
                 .toMatchObject({ defaultModelId: null });
         });
     });
 
-    it("reads a hard-deleted selection safely and rejects missing IDs on both PUT routes", async () => {
+    it("reads a hard-deleted selection safely and rejects missing IDs on PUT /system/config", async () => {
         await withDatabaseApi(async (request, prisma) => {
             const { first } = await seedModels(prisma);
             await expectSuccess(await request(currentRoute, { defaultModelId: first.id }), { defaultModelId: first.id });
             await prisma.configuredModel.delete({ where: { id: first.id } });
             await expectSuccess(await request(currentRoute), { defaultModelId: first.id, defaultModel: null, storyAgentTimeoutSeconds: 300 });
-            await expectSuccess(await request(legacyRoute), { modelId: first.id });
             for (const id of [first.id, "never-existed"]) {
                 await expectError(await request(currentRoute, { defaultModelId: id }), 404, "not_found");
-                await expectError(await request(legacyRoute, { modelId: id }), 404, "not_found");
             }
             expect(await prisma.systemConfig.findUnique({ where: { id: "singleton" } }))
                 .toMatchObject({ defaultModelId: first.id });
@@ -165,10 +160,9 @@ describe("system config HTTP contracts", () => {
     it("rejects a deleting Provider without overwriting the existing selection", async () => {
         await withDatabaseApi(async (request, prisma) => {
             const { provider, first, second } = await seedModels(prisma);
-            await expectSuccess(await request(legacyRoute, { modelId: first.id }), { modelId: first.id });
+            await expectSuccess(await request(currentRoute, { defaultModelId: first.id }), { defaultModelId: first.id });
             await prisma.modelProvider.update({ where: { id: provider.id }, data: { state: "deleting" } });
             await expectError(await request(currentRoute, { defaultModelId: second.id }), 409, "invalid_model_selection");
-            await expectError(await request(legacyRoute, { modelId: second.id }), 409, "invalid_model_selection");
             await expectSuccess(await request(currentRoute), {
                 defaultModelId: first.id, defaultModel: firstSnapshot(provider.id), storyAgentTimeoutSeconds: 300,
             });
@@ -178,8 +172,8 @@ describe("system config HTTP contracts", () => {
 
     it("rejects strict invalid bodies before persisting, including whitespace and control characters", async () => {
         await withDatabaseApi(async (request, prisma) => {
-            const { first } = await seedModels(prisma);
-            await expectSuccess(await request(legacyRoute, { modelId: first.id }), { modelId: first.id });
+            const { provider, first } = await seedModels(prisma);
+            await expectSuccess(await request(currentRoute, { defaultModelId: first.id }), { defaultModelId: first.id });
             const invalidIds: unknown[] = ["", " ", " a", "a ", "a\tb", "a\nb", "a\rb", "a\u0000b", "a\u001fb", "a\u007fb", "x".repeat(201), 0, false, {}, []];
             const invalidBodies: unknown[] = [null, "text", 12, true, [], {}, { other: first.id },
                 { defaultModelId: first.id, unexpected: secret },
@@ -187,10 +181,9 @@ describe("system config HTTP contracts", () => {
             for (const body of invalidBodies) {
                 await expectError(await request(currentRoute, body), 400, "invalid_input");
             }
-            for (const body of [{}, { other: first.id }, { modelId: 0 }, { modelId: false }]) {
-                await expectError(await request(legacyRoute, body), 400, "invalid_input");
-            }
-            await expectSuccess(await request(legacyRoute), { modelId: first.id });
+            await expectSuccess(await request(currentRoute), {
+                defaultModelId: first.id, defaultModel: firstSnapshot(provider.id), storyAgentTimeoutSeconds: 300,
+            });
         });
     });
 
@@ -201,19 +194,13 @@ describe("system config HTTP contracts", () => {
             async getStoryAgentTimeoutSeconds() { return 300; },
             async updateConfig(command, validate) {
                 if (command.defaultModelId !== undefined && command.defaultModelId !== null) validate(await this.getModelSelection(command.defaultModelId));
-                if (command.defaultModelId !== undefined) await this.setDefaultModelId(command.defaultModelId);
+                writes += 1;
             },
             async getSystemConfigWithModel() { return { defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300 }; },
             async getModelSelection(_modelId: string) { return { model: firstSnapshot("missing-provider"), providerState: null }; },
-            async setDefaultModelId(_modelId: string | null) { writes += 1; },
-            async setDefaultModelWithValidation(modelId, validate) {
-                validate(await this.getModelSelection(modelId));
-                await this.setDefaultModelId(modelId);
-            },
         };
         await withApi(new SystemConfigService(repository), async (request) => {
             await expectError(await request(currentRoute, { defaultModelId: "a" }), 409, "invalid_model_selection");
-            await expectError(await request(legacyRoute, { modelId: "a" }), 409, "invalid_model_selection");
         });
         expect(writes).toBe(0);
     });
@@ -225,7 +212,7 @@ describe("system config HTTP contracts", () => {
             async getStoryAgentTimeoutSeconds() { return 300; },
             async updateConfig(command, validate) {
                 if (command.defaultModelId !== undefined && command.defaultModelId !== null) validate(await this.getModelSelection(command.defaultModelId));
-                if (command.defaultModelId !== undefined) await this.setDefaultModelId(command.defaultModelId);
+                if (failure === "write") fail();
             },
             async getSystemConfigWithModel() {
                 if (failure === "read") return fail();
@@ -235,17 +222,10 @@ describe("system config HTTP contracts", () => {
                 if (failure === "selection") return fail();
                 return { model: firstSnapshot("provider"), providerState: "active" };
             },
-            async setDefaultModelId(_modelId: string | null) { if (failure === "write") fail(); },
-            async setDefaultModelWithValidation(modelId, validate) {
-                validate(await this.getModelSelection(modelId));
-                await this.setDefaultModelId(modelId);
-            },
         };
         await withApi(new SystemConfigService(repository), async (request) => {
-            for (const [route, key] of [[currentRoute, "defaultModelId"], [legacyRoute, "modelId"]] as const) {
-                const response = failure === "read" ? await request(route) : await request(route, { [key]: "a" });
-                await expectError(response, 503, "dependency_unavailable");
-            }
+            const response = failure === "read" ? await request(currentRoute) : await request(currentRoute, { defaultModelId: "a" });
+            await expectError(response, 503, "dependency_unavailable");
         });
     });
 });

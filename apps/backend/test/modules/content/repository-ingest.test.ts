@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { expect, it, vi } from "vitest";
 import { createMediaAcquirer, mediaDownloadCapability } from "@cosmos/backend";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../../fixtures/durable-ingest.fixtures.js";
 import type { NormalizedIngestItem } from "@cosmos/backend";
 import { contentBlockSchema } from "@cosmos/api-views";
 import { resolveStorageRoots } from "../../../src/composition/index.js";
@@ -54,13 +54,14 @@ import { PrismaContentQueryRepository } from "../../../src/modules/content/adapt
             };
             const blobWrites = vi.spyOn(repository.blobs, "put");
             let stagedWrites = 0;
-            const service = new IngestionService(repository, () => connector, undefined, undefined, {
-                async put(bytes, options) {
+            const ingestBlobs = {
+                async put(bytes: Uint8Array, options?: { mimeType?: string | null }) {
                     stagedWrites += 1;
                     return repository.blobs.put(bytes, options);
                 },
-            });
-            expect((await service.runSource(source.id)).createdEntryCount).toBe(1);
+                read: (key: string) => repository.blobs.read(key),
+            };
+            expect((await runIngestWorkflowOnce(repository, { sourceId: source.id, connector, ingestBlobs })).createdEntryCount).toBe(1);
             expect(stagedWrites).toBe(2);
             expect(blobWrites).toHaveBeenCalledTimes(2);
             const observation = await prisma.observation.findFirstOrThrow({ where: { sourceInstanceId: source.id } });
@@ -71,8 +72,8 @@ import { PrismaContentQueryRepository } from "../../../src/modules/content/adapt
             expect(await repository.listContentUnchangedItems({ sourceId: source.id, items: [current] })).toEqual([true]);
             current = { ...item, contentSource: { format: "safe-html-input", html: "<img src='https://example.test/a.png'><p>same text</p>" } };
             expect(await repository.listContentUnchangedItems({ sourceId: source.id, items: [current] })).toEqual([false]);
-            expect((await service.runSource(source.id)).revisedEntryCount).toBe(1);
-            expect((await service.runSource(source.id)).revisedEntryCount).toBe(0);
+            expect((await runIngestWorkflowOnce(repository, { sourceId: source.id, connector, ingestBlobs })).revisedEntryCount).toBe(1);
+            expect((await runIngestWorkflowOnce(repository, { sourceId: source.id, connector, ingestBlobs })).revisedEntryCount).toBe(0);
             const entries = await repository.entries({ sourceId: source.id, limit: 20 });
             expect(entries.items).toHaveLength(1);
             expect(entries.items[0].revisionCount).toBe(2);
@@ -217,10 +218,8 @@ import { PrismaContentQueryRepository } from "../../../src/modules/content/adapt
                 };
             },
             };
-            const service = new IngestionService(repository, () => connector);
-
-            const first = await service.runSource(source.id);
-            const second = await service.runSource(source.id);
+            const first = await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
+            const second = await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
 
             expect(first.createdEntryCount).toBe(2);
             expect(first.revisedEntryCount).toBe(0);
@@ -302,8 +301,8 @@ import { PrismaContentQueryRepository } from "../../../src/modules/content/adapt
         });
     });
 
-    it("preflights unchanged items and skips media re-download on legacy runs", async () => {
-        await withRepository("media-skip-legacy-test", async (repository) => {
+    it("preflights unchanged items and skips media re-download on durable runs", async () => {
+        await withRepository("media-skip-durable-test", async (repository) => {
             const source = await createFixtureSource(repository, {
                 name: "Media skip fixture",
                 config: {},
@@ -356,14 +355,11 @@ import { PrismaContentQueryRepository } from "../../../src/modules/content/adapt
                 },
                 resolveHost: async () => ["93.184.216.34"],
             });
-            const service = new IngestionService(
-                repository,
-                () => connector,
-                undefined,
+            const first = await runIngestWorkflowOnce(repository, {
+                sourceId: source.id,
+                connector,
                 mediaAcquirer,
-            );
-
-            const first = await service.runSource(source.id);
+            });
             const unchanged = await repository.listContentUnchangedItems({
                 sourceId: source.id,
                 items: [item],
@@ -381,7 +377,11 @@ import { PrismaContentQueryRepository } from "../../../src/modules/content/adapt
                 sourceId: source.id,
                 items: [changedItem],
             });
-            const second = await service.runSource(source.id);
+            const second = await runIngestWorkflowOnce(repository, {
+                sourceId: source.id,
+                connector,
+                mediaAcquirer,
+            });
 
             expect(first.createdEntryCount).toBe(1);
             expect(second.duplicateObservationCount).toBe(1);

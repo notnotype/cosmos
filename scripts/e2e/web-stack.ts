@@ -36,7 +36,6 @@ async function main(): Promise<void> {
     const baseEnvironment = environmentForStack(process.env, stack, {
         NODE_ENV: "test",
         COSMOS_WORKSPACE_ROOT: repositoryRoot,
-        COSMOS_WORKFLOW_HOST_ENABLED: "true",
         COSMOS_WORKER_ADMIN_ENABLED: "false",
         COSMOS_WORKER_POLL_MS: "50",
         COSMOS_WORKER_LEASE_MS: "30000",

@@ -3,7 +3,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { describe, expect, it } from "vitest";
 
 import type {
-    RunSnapshot,
     SourceConfigProbeCommand,
     SourceExecutionSnapshot,
     SourceProbeResult,
@@ -11,6 +10,7 @@ import type {
 
 import {
     ConnectorRegistry,
+    type IngestConnector,
 } from "@cosmos/plugin-sdk";
 import {
     ConnectorProbeService,
@@ -20,22 +20,11 @@ import {
     createBuiltinManifestCatalog,
 } from "../../../src/modules/catalog/application/catalog.js";
 import {
-    IngestionService,
-} from "../../../src/worker/ingestion-service.js";
-import {
-    IngestionWorker,
-} from "../../../src/worker/ingestion-worker.js";
+    ProbeWorker,
+} from "../../../src/worker/probe-worker.js";
 import type {
     CosmosRepository,
 } from "@cosmos/backend";
-import type {
-    IngestConnector,
-} from "@cosmos/plugin-sdk";
-import type {
-    LoggerContext,
-    LoggerPort,
-} from "@cosmos/plugin-sdk";
-
 import { captureLogger, source } from "../../fixtures/application-test-support.js";
 
 describe("ConnectorProbeService", () => {
@@ -337,13 +326,10 @@ describe("SourceConfigProbeService worker dispatch", () => {
             },
         };
         const repository = {
-            listSources: async () => [],
-            listScheduleTriggers: async () => [],
             claimNextJob: async ({ acceptedKinds }: { acceptedKinds: readonly string[] }) => {
-                expect(acceptedKinds).toEqual(["source-ingest", "source-probe", "source-config-probe"]);
+                expect(acceptedKinds).toEqual(["source-probe", "source-config-probe"]);
                 return {
                     id: "job-3",
-                    runId: null,
                     kind: "source-config-probe",
                     leaseToken: "lease-3",
                     attempts: 1,
@@ -351,11 +337,11 @@ describe("SourceConfigProbeService worker dispatch", () => {
                     payload: { configProbe: command },
                 };
             },
+            renewJobLease: async () => true,
             completeJob: async () => true,
         } as unknown as CosmosRepository;
-        const worker = new IngestionWorker(
+        const worker = new ProbeWorker(
             repository,
-            {} as IngestionService,
             {
                 owner: "worker-1",
                 leaseMs: 60_000,
@@ -366,7 +352,6 @@ describe("SourceConfigProbeService worker dispatch", () => {
 
         await expect(worker.pollOnce()).resolves.toEqual({
             jobId: "job-3",
-            runId: null,
             status: "succeeded",
             attempts: 1,
         });
@@ -381,28 +366,27 @@ describe("SourceConfigProbeService worker dispatch", () => {
     it("fails a config probe job terminally when no probe service is wired", async () => {
         const capture = captureLogger();
         const repository = {
-            listSources: async () => [],
-            listScheduleTriggers: async () => [],
-            claimNextJob: async () => ({
-                id: "job-4",
-                runId: null,
-                kind: "source-config-probe",
-                leaseToken: "lease-4",
-                attempts: 1,
-                maxAttempts: 3,
-                payload: { configProbe: {} },
-            }),
+            claimNextJob: async ({ acceptedKinds }: { acceptedKinds: readonly string[] }) => {
+                expect(acceptedKinds).toEqual(["source-probe", "source-config-probe"]);
+                return {
+                    id: "job-4",
+                    kind: "source-config-probe",
+                    leaseToken: "lease-4",
+                    attempts: 1,
+                    maxAttempts: 3,
+                    payload: { configProbe: {} },
+                };
+            },
+            renewJobLease: async () => true,
             completeJob: async () => true,
         } as unknown as CosmosRepository;
-        const worker = new IngestionWorker(
+        const worker = new ProbeWorker(
             repository,
-            {} as IngestionService,
             { owner: "worker-1", leaseMs: 60_000, logger: capture.logger },
         );
 
         await expect(worker.pollOnce()).resolves.toEqual({
             jobId: "job-4",
-            runId: null,
             status: "failed_terminal",
             attempts: 1,
         });

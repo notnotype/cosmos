@@ -45,9 +45,9 @@ function countQueries(prisma: PrismaClient): {
     };
 }
 
-/** 只留下读两张运行表的查询；Prisma 生成的 SQL 带反引号与 `main.` 前缀，这里统一归一化。 */
+/** 只留下读运行表的查询；Prisma 生成的 SQL 带反引号与 `main.` 前缀，这里统一归一化。 */
 function readRunHistoryQueries(events: readonly QueryEventRecord[]): readonly QueryEventRecord[] {
-    return events.filter((event) => /FROM\s+(?:main\.)?["`]?(?:WorkflowRun|Run)["`]?\b/.test(
+    return events.filter((event) => /FROM\s+(?:main\.)?["`]?(?:WorkflowRun)["`]?\b/.test(
         event.query.replace(/[`"]/g, ""),
     ));
 }
@@ -121,16 +121,6 @@ it("bounds the run rows it reads by the number of plans, not by their history", 
         for (const plan of plans) {
             for (let index = 0; index < plan.historyLength; index += 1) {
                 const createdAt = new Date(Date.UTC(2026, plan.month, 1, 0, index));
-                await prisma.run.create({
-                    data: {
-                        sourceInstanceId: plan.sourceId,
-                        planId: plan.planId,
-                        triggerKind: "manual",
-                        status: "failed",
-                        createdAt,
-                        errorMessage: `legacy-${plan.name}-${index}`,
-                    },
-                });
                 await prisma.workflowRun.create({
                     data: {
                         id: `plan-bounded-${plan.planId}-${index}`,
@@ -152,14 +142,14 @@ it("bounds the run rows it reads by the number of plans, not by their history", 
         watcher.reset();
         const listed = await repository.listCollectionPlans();
         const historyQueries = readRunHistoryQueries(watcher.events);
-        // 每张运行表一次查询，且都不允许把历史整批读回来。
-        expect(historyQueries).toHaveLength(2);
+        // 运行表只查一次，且不允许把历史整批读回来。
+        expect(historyQueries).toHaveLength(1);
         expect(readsUnboundedRunRows(historyQueries)).toEqual([]);
         expect(watcher.events.length).toBeLessThanOrEqual(6);
-        // 行数有界不能靠丢行换：每个计划各自最新的一条仍要被选中（并列时 legacy 胜）。
+        // 行数有界不能靠丢行换：每个计划各自最新的一条仍要被选中。
         for (const plan of plans) {
             const snapshot = listed.find((candidate) => candidate.id === plan.planId)!;
-            expect(snapshot.lastError).toBe(`legacy-${plan.name}-${plan.historyLength - 1}`);
+            expect(snapshot.lastError).toBe(`workflow-${plan.name}-${plan.historyLength - 1}`);
             expect(snapshot.lastRunAt).toBe(
                 new Date(Date.UTC(2026, plan.month, 1, 0, plan.historyLength - 1)).toISOString(),
             );
@@ -169,15 +159,22 @@ it("bounds the run rows it reads by the number of plans, not by their history", 
 
 it("projects every listed plan exactly like the single-plan read", async () => {
     await withRepository("plan-list-projection-parity", async (repository, prisma) => {
+        const now = new Date("2026-03-01T00:00:00.000Z");
         for (const name of ["计划一", "计划二", "计划三"]) {
             const source = await createFixtureSource(repository, { name, config: {} });
-            await prisma.run.create({
+            await prisma.workflowRun.create({
                 data: {
+                    id: `plan-parity-${source.planId}`,
+                    stateJson: "{}",
+                    status: "failed",
                     sourceInstanceId: source.id,
                     planId: source.planId,
-                    triggerKind: "manual",
-                    status: "failed",
                     errorMessage: `only-${name}`,
+                    definitionKey: "cosmos.ingest",
+                    definitionVersion: "1",
+                    manifestHash: "builtin:cosmos.ingest@1",
+                    createdAt: now,
+                    updatedAt: now,
                 },
             });
         }
@@ -208,16 +205,21 @@ it("drops run rows that carry no plan id instead of failing the whole list", asy
                 updatedAt: new Date(Date.UTC(2026, 4, 1)),
             },
         });
-        await prisma.run.create({
+        await prisma.workflowRun.create({
             data: {
+                id: "valid-plan-workflow-run",
+                stateJson: "{}",
+                status: "failed",
                 sourceInstanceId: source.id,
                 planId: source.planId,
-                triggerKind: "manual",
-                status: "failed",
                 errorMessage: "属于该计划",
+                definitionKey: "cosmos.ingest",
+                definitionVersion: "1",
+                manifestHash: "builtin:cosmos.ingest@1",
+                createdAt: new Date(Date.UTC(2026, 4, 2)),
+                updatedAt: new Date(Date.UTC(2026, 4, 2)),
             },
         });
-
         const listed = await repository.listCollectionPlans();
         expect(listed).toHaveLength(1);
         expect(listed[0]!.lastError).toBe("属于该计划");

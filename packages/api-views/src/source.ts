@@ -4,9 +4,6 @@ import {
     sourceDefinitionRefSchema,
     sourceOperationIdSchema,
 } from "./base.js";
-import {
-    runSnapshotSchema,
-} from "./run-control.js";
 
 export {
     connectorDescriptorSchema,
@@ -118,17 +115,6 @@ export const sourceDefinitionPageSchema = z.object({
 export type SourceDefinitionPage = z.infer<typeof sourceDefinitionPageSchema>;
 
 
-export const stepStatusSchema = z.enum([
-    "queued",
-    "running",
-    "succeeded",
-    "failed",
-    "cancelled",
-]);
-
-export type StepStatus = z.infer<typeof stepStatusSchema>;
-
-
 export const jobStatusSchema = z.enum([
     "queued",
     "leased",
@@ -142,7 +128,6 @@ export type JobStatus = z.infer<typeof jobStatusSchema>;
 
 
 export const jobKindSchema = z.enum([
-    "source-ingest",
     "source-probe",
     "source-config-probe",
     "connection-probe",
@@ -352,16 +337,4 @@ export const mediaCleanupRunSnapshotSchema = z.object({
 });
 
 export type MediaCleanupRunSnapshot = z.infer<typeof mediaCleanupRunSnapshotSchema>;
-
-
-export const ingestResultSchema = z.object({
-    run: runSnapshotSchema,
-    createdEntryCount: z.number(),
-    revisedEntryCount: z.number(),
-    duplicateObservationCount: z.number(),
-    errorCode: z.string().nullable().optional(),
-    retryable: z.boolean().optional(),
-});
-
-export type IngestResult = z.infer<typeof ingestResultSchema>;
 

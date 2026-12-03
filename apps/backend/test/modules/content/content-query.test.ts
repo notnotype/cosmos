@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import { ContentQuery } from "@cosmos/backend";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../../fixtures/durable-ingest.fixtures.js";
 import { createFixtureSource, withRepository } from "../../fixtures/storage-index.fixtures.js";
 import { PrismaContentQueryRepository } from "../../../src/modules/content/adapters/content-query-adapter.js";
 
@@ -21,7 +21,7 @@ it("reads the selected pointer and exact history without exposing stored evidenc
                 }], nextCursor: null };
             },
         };
-        await new IngestionService(repository, () => connector).runSource(source.id);
+        await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
         const revision = await prisma.entryRevision.findFirstOrThrow({ include: { currentRepresentation: true } });
         const original = revision.currentRepresentation!;
         const replacement = await prisma.contentRepresentation.create({ data: {

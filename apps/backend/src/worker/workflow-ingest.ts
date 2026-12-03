@@ -379,13 +379,19 @@ export function createIngestActions(options: IngestActionOptions): readonly Regi
                 }
                 let page: Awaited<ReturnType<IngestConnector["fetchItems"]>>;
                 try {
-                    page = await connector.fetchItems({
+                    const fetchPage = async () => connector.fetchItems({
                         source,
                         cursor: parsed.cursor,
                         idempotencyKey: context.idempotencyKey,
                         signal: context.signal,
                         state: await options.connectorState?.(source),
                     });
+                    page = options.logger
+                        ? await options.logger.withContext(
+                            { sourceId: source.id, connectorId: connector.id },
+                            fetchPage,
+                        )
+                        : await fetchPage();
                 } catch (error) {
                     throw mapConnectorError(error, connector.id, "fetch");
                 }

@@ -4,7 +4,6 @@ export interface DomainEventInput {
     type: string;
     aggregateType?: string;
     aggregateId?: string;
-    runId?: string | null;
     workflowRunId?: string | null;
     idempotencyKey?: string | null;
     payload: unknown;

@@ -129,19 +129,13 @@ describe("HookController webhook 入口 (ADR-0024)", () => {
         expect(enqueue).toHaveBeenCalledTimes(WEBHOOK_MAX_REQUESTS_PER_MINUTE);
     });
 
-    it("计划或触发器停用、durable host 未启用时都是 409", async () => {
+    it("计划或触发器停用时返回 409", async () => {
         const disabled = controllerWith({ resolveCollectionPlanWebhookEntry: vi.fn(async () => ({ ...target, planEnabled: false })) }, { enqueue: vi.fn() });
         await expect(disabled.controller.triggerCollectionPlan("tok", "cred", "evt-1", "2", {}))
             .rejects.toBeInstanceOf(ConflictException);
 
         const bindingDisabled = controllerWith({ resolveCollectionPlanWebhookEntry: vi.fn(async () => ({ ...target, bindingEnabled: false })) }, { enqueue: vi.fn() });
         await expect(bindingDisabled.controller.triggerCollectionPlan("tok", "cred", "evt-1", "2", {}))
-            .rejects.toBeInstanceOf(ConflictException);
-
-        // legacy 泳道记不下触发原因，所以没有 durable host 时拒绝而不是降级。
-        // 传 null 而不是 undefined：undefined 会触发 helper 的默认参数。
-        const { controller } = controllerWith({}, null);
-        await expect(controller.triggerCollectionPlan("tok", "cred", "evt-1", "2", {}))
             .rejects.toBeInstanceOf(ConflictException);
     });
 });

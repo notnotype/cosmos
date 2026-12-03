@@ -48,9 +48,8 @@ export class SourcesController {
         private readonly sourcesPort: SourcesHttpPort,
         @Inject(SourceProbeService)
         private readonly sourceProbe: SourceProbeService,
-        @Optional()
         @Inject("COSMOS_WORKFLOW_CONTROL")
-        private readonly workflowControl?: IngestWorkflowControlService,
+        private readonly workflowControl: IngestWorkflowControlService,
         @Optional()
         @Inject("COSMOS_LOGGER")
         private readonly logger?: Logger,
@@ -323,43 +322,29 @@ export class SourcesController {
         }
         const providedKey = idempotencyKey === undefined ? undefined : requireIdempotencyKey(idempotencyKey);
         const key = providedKey ?? `manual:${sourceId}:${randomUUID()}`;
-        if (this.workflowControl) {
-            try {
-                const envelope = await this.workflowControl.enqueue({
-                    sourceId,
-                    triggerKind: "manual",
-                    idempotencyKey: key,
+        try {
+            const envelope = await this.workflowControl.enqueue({
+                sourceId,
+                triggerKind: "manual",
+                idempotencyKey: key,
+            });
+            const result = toPublicWorkflowRun(envelope);
+            this.logger?.info("workflow.run.queued", {
+                runId: result.id,
+                sourceId,
+                triggerKind: result.triggerKind,
+                status: result.status,
+            });
+            return result;
+        } catch (error) {
+            if (error instanceof WorkflowHostConflictError) {
+                throw new ConflictException({
+                    code: "conflict",
+                    message: error.message,
+                    retryable: false,
                 });
-                const result = toPublicWorkflowRun(envelope);
-                this.logger?.info("workflow.run.queued", {
-                    runId: result.id,
-                    sourceId,
-                    triggerKind: result.triggerKind,
-                    status: result.status,
-                });
-                return result;
-            } catch (error) {
-                if (error instanceof WorkflowHostConflictError) {
-                    throw new ConflictException({
-                        code: "conflict",
-                        message: error.message,
-                        retryable: false,
-                    });
-                }
-                throw error;
             }
+            throw error;
         }
-        const run = await this.sourcesPort.createQueuedRun({
-            sourceId,
-            triggerKind: "manual",
-            idempotencyKey: key,
-        });
-        this.logger?.info("run.queued", {
-            runId: run.id,
-            sourceId: run.sourceId ?? sourceId,
-            triggerKind: run.triggerKind,
-            status: run.status,
-        });
-        return run;
     }
 }

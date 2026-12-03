@@ -48,9 +48,9 @@ function countQueries(prisma: PrismaClient): {
     };
 }
 
-/** 只留下读两张运行表的查询；Prisma 生成的 SQL 带反引号与 `main.` 前缀，这里统一归一化。 */
+/** 只留下读运行表的查询；Prisma 生成的 SQL 带反引号与 `main.` 前缀，这里统一归一化。 */
 function readRunHistoryQueries(events: readonly QueryEventRecord[]): readonly QueryEventRecord[] {
-    return events.filter((event) => /FROM\s+(?:main\.)?["`]?(?:WorkflowRun|Run)["`]?\b/.test(
+    return events.filter((event) => /FROM\s+(?:main\.)?["`]?(?:WorkflowRun)["`]?\b/.test(
         event.query.replace(/[`"]/g, ""),
     ));
 }
@@ -95,15 +95,6 @@ it("bounds the run rows it reads by the number of sources, not by their history"
         for (const source of sources) {
             for (let index = 0; index < source.historyLength; index += 1) {
                 const createdAt = new Date(Date.UTC(2026, source.month, 1, 0, index));
-                await prisma.run.create({
-                    data: {
-                        sourceInstanceId: source.id,
-                        triggerKind: "manual",
-                        status: "failed",
-                        createdAt,
-                        errorMessage: `legacy-${source.name}-${index}`,
-                    },
-                });
                 await prisma.workflowRun.create({
                     data: {
                         id: `bounded-${source.id}-${index}`,
@@ -124,14 +115,14 @@ it("bounds the run rows it reads by the number of sources, not by their history"
         watcher.reset();
         const listed = await repository.listSources();
         const historyQueries = readRunHistoryQueries(watcher.events);
-        // 每张运行表一次查询，且都不允许把历史整批读回来。
-        expect(historyQueries).toHaveLength(2);
+        // 运行表只查一次，且不允许把历史整批读回来。
+        expect(historyQueries).toHaveLength(1);
         expect(readsUnboundedRunRows(historyQueries)).toEqual([]);
         expect(watcher.events.length).toBeLessThanOrEqual(6);
-        // 行数有界不能靠丢行换：每个来源各自最新的一条仍要被选中（并列时 legacy 胜）。
+        // 行数有界不能靠丢行换：每个来源各自最新的一条仍要被选中。
         for (const source of sources) {
             const snapshot = listed.find((candidate) => candidate.id === source.id)!;
-            expect(snapshot.lastError).toBe(`legacy-${source.name}-${source.historyLength - 1}`);
+            expect(snapshot.lastError).toBe(`workflow-${source.name}-${source.historyLength - 1}`);
             expect(snapshot.lastRunAt).toBe(new Date(Date.UTC(2026, source.month, 1, 0, source.historyLength - 1)).toISOString());
         }
     }, { clientOptions: { log: [{ emit: "event", level: "query" }] } });
@@ -215,28 +206,20 @@ it("keeps tombstoned sources out of the list projection", async () => {
     });
 });
 
-it("takes the newer run diagnostics across legacy Runs and Workflow Runs", async () => {
+it("takes the latest workflow run diagnostics per source and prefers finishedAt", async () => {
     await withRepository("source-list-projection-runs", async (repository, prisma) => {
         const earlier = new Date("2026-02-01T00:00:00.000Z");
         const later = new Date("2026-02-02T00:00:00.000Z");
-        const legacyWins = await createFixtureSource(repository, { name: "legacy 更新", config: {} });
-        const workflowWins = await createFixtureSource(repository, { name: "workflow 更新", config: {} });
-        await prisma.run.create({
-            data: {
-                sourceInstanceId: legacyWins.id,
-                triggerKind: "manual",
-                status: "failed",
-                createdAt: later,
-                errorMessage: "legacy-failed",
-            },
-        });
+        const finished = new Date("2026-02-03T00:00:00.000Z");
+        const multiRunSource = await createFixtureSource(repository, { name: "多次运行", config: {} });
+        const finishedAtSource = await createFixtureSource(repository, { name: "带完成时间", config: {} });
         await prisma.workflowRun.create({
             data: {
                 id: "workflow-diagnostics-older",
                 stateJson: "{}",
                 status: "failed",
-                sourceInstanceId: legacyWins.id,
-                errorMessage: "workflow-failed",
+                sourceInstanceId: multiRunSource.id,
+                errorMessage: "older-failed",
                 definitionKey: "cosmos.ingest",
                 definitionVersion: "1",
                 manifestHash: "builtin:cosmos.ingest@1",
@@ -244,39 +227,44 @@ it("takes the newer run diagnostics across legacy Runs and Workflow Runs", async
                 updatedAt: earlier,
             },
         });
-        await prisma.run.create({
+        await prisma.workflowRun.create({
             data: {
-                sourceInstanceId: workflowWins.id,
-                triggerKind: "manual",
+                id: "workflow-diagnostics-latest",
+                stateJson: "{}",
                 status: "failed",
-                createdAt: earlier,
-                errorMessage: "legacy-failed",
+                sourceInstanceId: multiRunSource.id,
+                errorMessage: "latest-failed",
+                definitionKey: "cosmos.ingest",
+                definitionVersion: "1",
+                manifestHash: "builtin:cosmos.ingest@1",
+                createdAt: later,
+                updatedAt: later,
             },
         });
         await prisma.workflowRun.create({
             data: {
-                id: "workflow-diagnostics-newer",
+                id: "workflow-diagnostics-finished",
                 stateJson: "{}",
                 status: "failed",
-                sourceInstanceId: workflowWins.id,
+                sourceInstanceId: finishedAtSource.id,
                 errorMessage: "workflow-failed",
                 definitionKey: "cosmos.ingest",
                 definitionVersion: "1",
                 manifestHash: "builtin:cosmos.ingest@1",
                 createdAt: later,
-                finishedAt: later,
-                updatedAt: later,
+                finishedAt: finished,
+                updatedAt: finished,
             },
         });
 
         const listed = await repository.listSources();
-        const legacy = listed.find((source) => source.id === legacyWins.id)!;
-        const workflow = listed.find((source) => source.id === workflowWins.id)!;
-        expect(legacy.lastRunAt).toBe(later.toISOString());
-        expect(legacy.lastError).toBe("legacy-failed");
-        expect(workflow.lastRunAt).toBe(later.toISOString());
-        expect(workflow.lastError).toBe("workflow-failed");
-        // 仍与逐条读一致（诊断合并口径只有一份实现）。
+        const first = listed.find((source) => source.id === multiRunSource.id)!;
+        const second = listed.find((source) => source.id === finishedAtSource.id)!;
+        expect(first.lastRunAt).toBe(later.toISOString());
+        expect(first.lastError).toBe("latest-failed");
+        expect(second.lastRunAt).toBe(finished.toISOString());
+        expect(second.lastError).toBe("workflow-failed");
+        // 仍与逐条读一致（诊断投影口径只有一份实现）。
         for (const snapshot of listed) {
             expect(snapshot).toEqual(await repository.getSource(snapshot.id));
         }

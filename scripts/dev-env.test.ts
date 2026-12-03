@@ -18,7 +18,6 @@ describe("development workspace environment", () => {
             COSMOS_WEB_PORT: "3307",
             COSMOS_WORKER_ADMIN_HOST: "127.0.0.1",
             COSMOS_WORKER_ADMIN_PORT: "9093",
-            COSMOS_WORKFLOW_HOST_ENABLED: "true",
         });
     });
 

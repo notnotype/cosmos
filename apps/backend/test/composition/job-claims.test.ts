@@ -8,15 +8,13 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
                 name: "Queue fixture",
                 config: {},
             });
-            const first = await repository.createQueuedRun({
+            const first = await repository.createProbeJob({
                 sourceId: source.id,
-                triggerKind: "manual",
-                idempotencyKey: "manual-command-1",
+                idempotencyKey: "probe-command-1",
             });
-            const duplicate = await repository.createQueuedRun({
+            const duplicate = await repository.createProbeJob({
                 sourceId: source.id,
-                triggerKind: "manual",
-                idempotencyKey: "manual-command-1",
+                idempotencyKey: "probe-command-1",
             });
 
             expect(duplicate.id).toBe(first.id);
@@ -24,14 +22,14 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
             const originalLease = await repository.claimNextJob({
                 owner: "worker-a",
                 leaseMs: -1,
-                acceptedKinds: ["source-ingest", "source-probe"],
+                acceptedKinds: ["source-probe", "source-config-probe"],
             });
             expect(originalLease?.attempts).toBe(1);
 
             const takeover = await repository.claimNextJob({
                 owner: "worker-b",
                 leaseMs: 60_000,
-                acceptedKinds: ["source-ingest", "source-probe"],
+                acceptedKinds: ["source-probe", "source-config-probe"],
             });
             expect(takeover?.attempts).toBe(2);
 
@@ -51,7 +49,7 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
             const retry = await repository.claimNextJob({
                 owner: "worker-b",
                 leaseMs: 60_000,
-                acceptedKinds: ["source-ingest", "source-probe"],
+                acceptedKinds: ["source-probe", "source-config-probe"],
             });
             expect(retry?.attempts).toBe(3);
             expect(await repository.completeJob({
@@ -68,7 +66,7 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
         });
     });
 
-    it("keeps workflow activity jobs out of legacy claims", async () => {
+    it("keeps workflow activity jobs out of probe claims", async () => {
         await withRepository("accepted-kinds-test", async (repository) => {
             const source = await createFixtureSource(repository, {
                 name: "Accepted kinds fixture",
@@ -82,24 +80,23 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
                     idempotencyKey: "workflow-activity-1",
                 },
             });
-            const run = await repository.createQueuedRun({
+            const probeJob = await repository.createProbeJob({
                 sourceId: source.id,
-                triggerKind: "manual",
             });
 
             await expect(repository.claimNextJob({
-                owner: "legacy-worker",
+                owner: "probe-worker",
                 leaseMs: 60_000,
                 acceptedKinds: [],
             })).resolves.toBeNull();
             const claimed = await repository.claimNextJob({
-                owner: "legacy-worker",
+                owner: "probe-worker",
                 leaseMs: 60_000,
-                acceptedKinds: ["source-ingest", "source-probe"],
+                acceptedKinds: ["source-probe", "source-config-probe"],
             });
 
-            expect(claimed?.kind).toBe("source-ingest");
-            expect(claimed?.runId).toBe(run.id);
+            expect(claimed?.kind).toBe("source-probe");
+            expect(claimed?.id).toBe(probeJob.id);
             expect(await repository.getJob((await repository.prisma.job.findUniqueOrThrow({
                 where: { idempotencyKey: "workflow-activity-1" },
                 select: { id: true },
@@ -114,8 +111,7 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
         const { logger, records } = captureLogger();
         const candidate = {
             id: "job-logging",
-            runId: "run-logging",
-            kind: "source-ingest",
+            kind: "source-probe",
             status: "queued",
             attempts: 0,
             maxAttempts: 3,
@@ -132,9 +128,6 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
                     updateMany: async () => ({ count: 0 }),
                     update: async () => candidate,
                 },
-                run: {
-                    update: async () => undefined,
-                },
                 domainEvent: {
                     create: async () => undefined,
                 },
@@ -148,20 +141,19 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
         await expect(repository.claimNextJob({
             owner: "worker-logging",
             leaseMs: 5_000,
-            acceptedKinds: ["source-ingest", "source-probe"],
+            acceptedKinds: ["source-probe", "source-config-probe"],
         })).resolves.toBeNull();
         candidate.attempts = candidate.maxAttempts;
         await expect(repository.claimNextJob({
             owner: "worker-logging",
             leaseMs: 5_000,
-            acceptedKinds: ["source-ingest", "source-probe"],
+            acceptedKinds: ["source-probe", "source-config-probe"],
         })).resolves.toBeNull();
 
         expect(records).toContainEqual(expect.objectContaining({
             event: "job.claim_rejected",
             level: "debug",
             jobId: "job-logging",
-            runId: "run-logging",
             sourceId: "source-logging",
             reason: "lease_competition",
         }));
@@ -169,7 +161,6 @@ import { captureLogger, createFixtureSource, withRepository } from "../fixtures/
             event: "job.failed_terminal",
             level: "error",
             jobId: "job-logging",
-            runId: "run-logging",
             sourceId: "source-logging",
             errorCode: "max_attempts",
         }));

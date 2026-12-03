@@ -26,7 +26,6 @@ it("finds an envelope by idempotency key and rejects identity changes", async ()
             version: "v1",
             aggregateType: "WorkflowRun",
             aggregateId: first.runId,
-            runId: null,
             workflowRunId: first.runId,
             idempotencyKey: `workflow-run:${first.runId}:queued`,
         });

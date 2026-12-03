@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { SourceRevisionConflictError } from "@cosmos/backend";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../fixtures/durable-ingest.fixtures.js";
 import type { NormalizedIngestItem } from "@cosmos/backend";
 import { PrismaCosmosRepository } from "../../src/composition/index.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
@@ -47,7 +47,7 @@ async function setup(repository: PrismaCosmosRepository): Promise<{
             return { items: [item], nextCursor: null };
         },
     };
-    await new IngestionService(repository, () => connector).runSource(source.id);
+    await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
     const entries = await repository.entries({ sourceId: source.id, limit: 10 });
     expect(entries.items).toHaveLength(1);
     // 来源必须先启用才会进入调度；这里直接断言绑定存在。

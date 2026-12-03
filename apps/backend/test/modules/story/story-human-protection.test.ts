@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../../fixtures/durable-ingest.fixtures.js";
 import type { NormalizedIngestItem } from "@cosmos/backend";
 import { PrismaCosmosRepository } from "../../../src/composition/index.js";
 import { createFixtureSource, withRepository as withSharedRepository } from "../../fixtures/storage-index.fixtures.js";
@@ -79,12 +79,14 @@ async function withRepository(
     await withSharedRepository(name, async (repository) => {
         const source = await createFixtureSource(repository, { name, config: {} });
         let pages: readonly NormalizedIngestItem[] = [];
-        const service = new IngestionService(repository, () => republishableConnector(() => pages));
         await body({
             repository,
             sourceId: source.id,
             run: async () => {
-                await service.runSource(source.id);
+                await runIngestWorkflowOnce(repository, {
+                    sourceId: source.id,
+                    connector: () => republishableConnector(() => pages),
+                });
             },
             setPages: (next) => {
                 pages = next;

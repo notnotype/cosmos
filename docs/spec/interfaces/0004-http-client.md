@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-03（ReadState v1：`ContentClient.feed`/`search` 支持 `readStatus`，`OrganizationClient` 新增 4 个阅读状态方法）。
+2026-12-03（P2 清理：`SystemConfigClient` 移除 `getDefaultModel()`/`setDefaultModel()`，`jobKindSchema` 移除 `"source-ingest"`，删 `stepStatusSchema`/`ingestResultSchema`，`entry-surface.txt` 720→716）。
 
 ## 组件定位
 
@@ -39,10 +39,8 @@ Web 页面读取 Feed/Source/Health、触发 Source 操作或订阅 SSE，或 No
 | --- | --- |
 | `getSystemConfig()` | GET `/api/v1/system/config`；完整响应经 `systemConfigDtoSchema` strict 解析，包含必需的 `storyAgentTimeoutSeconds`（30–1800 整数秒）。 |
 | `updateSystemConfig(input)` | 先用 `updateSystemConfigCommandSchema` strict 解析 `{defaultModelId?, storyAgentTimeoutSeconds?}`（至少一项），PUT 同路径；响应用同一命令 schema 解析已保存字段，不能当完整配置读取。 |
-| `getDefaultModel()` | 旧 GET `/api/v1/config/default-model`；strict `{modelId:string|null}`。 |
-| `setDefaultModel(modelId)` | 旧 PUT 同旧路径，发送 `{modelId}`；解析旧形状确认响应。 |
 
-这些方法不使用 Provider 配置操作的 Idempotency-Key，不发起模型调用，不维护持久状态、不缓存或重试。非 2xx 延续 `CosmosTransportError`；成功响应格式错误仍抛 schema error。重建须覆盖新旧路径/字段名、null 清除、PUT 额外字段在发送前拒绝与响应 shape 不混用；源码及测试见[系统配置客户端](../../../packages/api-views/src/http/client-system-config.ts)与[测试](../../../packages/api-views/test/http/client-system-config.test.ts)。
+这些方法不使用 Provider 配置操作的 Idempotency-Key，不发起模型调用，不维护持久状态、不缓存或重试（原 `getDefaultModel()`/`setDefaultModel()` 已随 `/api/v1/config/default-model` 下线而移除）。非 2xx 延续 `CosmosTransportError`；成功响应格式错误仍抛 schema error。重建须覆盖 null 清除、PUT 额外字段在发送前拒绝与响应 shape 不混用；源码及测试见[系统配置客户端](../../../packages/api-views/src/http/client-system-config.ts)与[测试](../../../packages/api-views/test/http/client-system-config.test.ts)。
 
 ## 模型定价传输当前合同
 

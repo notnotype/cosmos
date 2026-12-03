@@ -7,7 +7,6 @@ import type { StagedIngestBlobs } from "../application/ingest-blob-staging.js";
 
 export type PrepareIngestResult =
     | { kind: "idempotent"; result: PersistIngestItemResult }
-    | { kind: "duplicate_in_run"; result: PersistIngestItemResult }
     | { kind: "unchanged"; result: PersistIngestItemResult }
     | {
         kind: "write";
@@ -25,7 +24,6 @@ export interface ContentIngestPort {
         tx: TransactionContext,
         input: {
             sourceId: string;
-            runId: string | null;
             workflowRunId?: string;
             triggerKind?: IngestTriggerKind;
             ingestCommandId?: string;

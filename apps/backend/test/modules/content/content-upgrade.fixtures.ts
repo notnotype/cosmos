@@ -7,11 +7,17 @@ import { deploySchema, sqliteUrl } from "../../fixtures/storage-index.fixtures.j
 export const firstContentMigration = "20261008120000_content_representation";
 const lastLegacyMigration = "20260924100000_story_revision_producer";
 const factTables = ["SourceInstance", "Entry", "EntryRevision", "Observation", "Story", "StoryRevision", "Asset", "DomainEvent"] as const;
+const droppedLegacyColumns: Partial<Record<(typeof factTables)[number], Record<string, true>>> = {
+    Observation: { runId: true },
+    DomainEvent: { runId: true },
+};
 
 export async function captureLegacyFacts(client: PrismaClient) {
     return Promise.all(factTables.map(async (table) => {
         const columns = await client.$queryRawUnsafe<Array<{ name: string }>>(`PRAGMA table_info("${table}")`);
-        const query = `SELECT ${columns.map(({ name }) => `"${name}"`).join(", ")} FROM "${table}" ORDER BY 1`;
+        const excluded = droppedLegacyColumns[table];
+        const selectedColumns = excluded ? columns.filter(({ name }) => !excluded[name]) : columns;
+        const query = `SELECT ${selectedColumns.map(({ name }) => `"${name}"`).join(", ")} FROM "${table}" ORDER BY 1`;
         return { table, query, rows: await client.$queryRawUnsafe(query) };
     }));
 }

@@ -76,7 +76,7 @@ async function seedDefaultModel(repository: Parameters<Parameters<typeof withRep
             highCacheReadPricePerMillion: null,
         },
     });
-    await repository.core.adapters.systemConfigRepo.setDefaultModelId(model.id);
+    await repository.core.adapters.systemConfigRepo.updateConfig({ defaultModelId: model.id }, () => {});
     return { providerId: provider.id, modelId: model.id };
 }
 
@@ -303,7 +303,7 @@ describe("Worker post-ingest automatic knowledge loop", () => {
 
     it("degrades gracefully without blocking ingest when no default model is configured", async () => {
         await withRepository("workflow-ingest-knowledge-no-model", async (repository) => {
-            await repository.core.adapters.systemConfigRepo.setDefaultModelId(null);
+            await repository.core.adapters.systemConfigRepo.updateConfig({ defaultModelId: null }, () => {});
             const source = await createFixtureSource(repository, "Auto knowledge without default model");
             const currentPlan = await repository.getCollectionPlan(source.planId);
             await repository.updateCollectionPlan(source.planId, {

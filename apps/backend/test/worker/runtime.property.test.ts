@@ -20,7 +20,7 @@ const runIdArbitrary = fc
 function optionsFor(recovered: readonly { runId: string }[], runPoll: ReturnType<typeof vi.fn>) {
     const activityPoll = vi.fn(async () => null);
     const completionPoll = vi.fn(async () => null);
-    const legacyPoll = vi.fn(async () => null);
+    const probePoll = vi.fn(async () => null);
     const repository = { close: vi.fn(async () => undefined) };
     const options: WorkerRuntimeOptions = {
         repository: repository as never,
@@ -31,7 +31,7 @@ function optionsFor(recovered: readonly { runId: string }[], runPoll: ReturnType
             completionDispatcher: { pollOnce: completionPoll, abortActive: vi.fn() },
         } as never,
         workflowControl: {} as never,
-        worker: { pollOnce: legacyPoll } as never,
+        probeWorker: { pollOnce: probePoll } as never,
         workerAdminServer: null,
         logger,
         closeLogger: vi.fn(async () => undefined),
@@ -41,7 +41,6 @@ function optionsFor(recovered: readonly { runId: string }[], runPoll: ReturnType
             shutdownDeadlineMs: 100,
             version: "test",
             workerId: "worker-test",
-            workflowHostEnabled: true,
             workerAdminEnabled: false,
             workerAdminHost: "127.0.0.1",
             workerAdminPort: 0,
@@ -51,7 +50,7 @@ function optionsFor(recovered: readonly { runId: string }[], runPoll: ReturnType
         heartbeat: vi.fn(async () => undefined),
         queueScheduledWorkflowSources: vi.fn(async () => undefined),
     };
-    return { options, activityPoll, completionPoll, legacyPoll };
+    return { options, activityPoll, completionPoll, probePoll };
 }
 
 describe("WorkerRuntime recovery properties", () => {
@@ -61,7 +60,7 @@ describe("WorkerRuntime recovery properties", () => {
                 fc.array(runIdArbitrary.map((runId) => ({ runId })), { minLength: 1, maxLength: 8 }),
                 async (recovered) => {
                     const runPoll = vi.fn(async () => null);
-                    const { options, activityPoll, completionPoll, legacyPoll } = optionsFor(recovered, runPoll);
+                    const { options, activityPoll, completionPoll, probePoll } = optionsFor(recovered, runPoll);
                     const runtime = new WorkerRuntime(options);
 
                     await runtime.pollOnce();
@@ -69,7 +68,7 @@ describe("WorkerRuntime recovery properties", () => {
                     expect(runPoll).toHaveBeenCalledWith({ runId: recovered[0].runId });
                     expect(activityPoll).toHaveBeenCalledTimes(1);
                     expect(completionPoll).toHaveBeenCalledTimes(1);
-                    expect(legacyPoll).toHaveBeenCalledTimes(1);
+                    expect(probePoll).toHaveBeenCalledTimes(1);
                     await runtime.requestShutdown("property-test");
                 },
             ),

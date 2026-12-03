@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { jobKindSchema, type IngestTriggerKind, type JobSnapshot, type RunSnapshot } from "@cosmos/api-views";
-import type { JobLease } from "../../../shared/primitives/index.js";
+import { jobKindSchema, type JobSnapshot } from "@cosmos/api-views";
 import type { Prisma } from "@prisma/client";
 import type { WorkflowAttemptSnapshot } from "../../../shared/primitives/index.js";
 import { isUniqueConstraintError, parseJson, requirePrismaTx, type TransactionContext } from "../../../shared/storage/index.js";
@@ -22,7 +21,6 @@ export async function appendDomainEventRaw(
         payloadJson: JSON.stringify(input.payload),
         aggregateType: input.aggregateType,
         aggregateId: input.aggregateId,
-        runId: input.runId ?? null,
         workflowRunId: input.workflowRunId ?? null,
         idempotencyKey: input.idempotencyKey ?? null,
     };
@@ -84,32 +82,6 @@ export class PrismaDomainEventWriter implements DomainEventWriterPort {
         });
         return existing ?? null;
     }
-}
-
-export async function assertJobLease(
-    tx: Prisma.TransactionClient,
-    runId: string,
-    lease: JobLease,
-): Promise<void> {
-    const job = await tx.job.findFirst({
-        where: {
-            id: lease.jobId,
-            runId,
-            leaseToken: lease.leaseToken,
-            status: "leased",
-        },
-    });
-    if (!job) {
-        throw new Error("Job lease lost.");
-    }
-}
-
-export async function assertJobLeaseInTx(
-    tx: TransactionContext,
-    runId: string,
-    lease: JobLease,
-): Promise<void> {
-    await assertJobLease(requirePrismaTx(tx), runId, lease);
 }
 
 export async function assertWorkflowActionFence(
@@ -272,33 +244,6 @@ export function readPayloadSourceId(payloadJson: string | null): string | null {
     }
 }
 
-export async function resolvePlanId(
-    tx: Prisma.TransactionClient,
-    sourceId: string,
-): Promise<string | null> {
-    const plan = await tx.collectionPlan.findUnique({
-        where: { sourceId },
-        select: { id: true },
-    });
-    return plan?.id ?? null;
-}
-
-export function toRunSnapshot(run: Prisma.RunGetPayload<{}>): RunSnapshot {
-    return {
-        id: run.id,
-        sourceId: run.sourceInstanceId,
-        triggerKind: run.triggerKind as IngestTriggerKind,
-        status: run.status as "queued" | "running" | "succeeded" | "failed" | "cancelled",
-        createdAt: run.createdAt.toISOString(),
-        startedAt: run.startedAt?.toISOString() ?? null,
-        finishedAt: run.finishedAt?.toISOString() ?? null,
-        itemCount: run.itemCount,
-        createdEntryCount: run.createdEntryCount,
-        revisedEntryCount: run.revisedEntryCount,
-        error: run.errorMessage,
-    };
-}
-
 export function toJobSnapshot(
     job: Prisma.JobGetPayload<{}>,
     isStoryAgent = false,
@@ -318,7 +263,7 @@ export function toJobSnapshot(
         id: job.id,
         kind: jobKindSchema.parse(job.kind),
         sourceId,
-        runId: job.runId,
+        runId: job.workflowRunId ?? null,
         status: job.status as JobSnapshot["status"],
         attempts: job.attempts,
         maxAttempts: job.maxAttempts,

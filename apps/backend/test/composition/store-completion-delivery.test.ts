@@ -412,7 +412,7 @@ it("rejects delivery with a stale Run lease or stale Kernel state", async () => 
     });
 });
 
-it("requeues and dead-letters completion leases without touching legacy Jobs", async () => {
+it("requeues and dead-letters completion leases without touching probe Jobs", async () => {
     await withTestDatabase("workflow-host", async (database) => {
         const store = createStore(database);
         const run = await createRunningRun(store, "workflow-run-completion", "activity");
@@ -465,35 +465,16 @@ it("requeues and dead-letters completion leases without touching legacy Jobs", a
             error: "permanent",
         })).toBe(true);
 
-        const source = await store.prisma.sourceInstance.create({
+        const probeJob = await store.prisma.job.create({
             data: {
-                name: "legacy",
-                kind: "rss",
-                sourceDefinitionRef: "source.rss@1",
-                operationId: "fetch",
-                configJson: "{}",
-                enabled: true,
-                revision: 1,
-            },
-        });
-        const legacyRun = await store.prisma.run.create({
-            data: {
-                sourceInstanceId: source.id,
-                triggerKind: "manual",
+                kind: "source-probe",
                 status: "queued",
-            },
-        });
-        const legacyJob = await store.prisma.job.create({
-            data: {
-                runId: legacyRun.id,
-                kind: "source-ingest",
-                status: "queued",
-                idempotencyKey: `legacy:${legacyRun.id}`,
+                idempotencyKey: "probe:no-run",
             },
         });
         expect(await store.claimActivityJob({ owner: "activity", leaseMs: 1000 })).toBeNull();
-        expect(await store.prisma.job.findUnique({ where: { id: legacyJob.id } }))
-            .toMatchObject({ kind: "source-ingest", status: "queued" });
+        expect(await store.prisma.job.findUnique({ where: { id: probeJob.id } }))
+            .toMatchObject({ kind: "source-probe", status: "queued" });
     });
 });
 

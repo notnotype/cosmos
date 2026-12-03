@@ -1,9 +1,10 @@
 import { dirname, basename, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import type { IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../apps/backend/src/worker/ingestion-service.js";
+import { createWorkflowHost } from "../../apps/backend/src/worker/workflow-host.js";
+import { createIngestActions, createIngestWorkflowDefinition } from "../../apps/backend/src/worker/workflow-ingest.js";
 import { contentBlockSchema } from "@cosmos/api-views";
-import { PrismaCosmosRepository } from "@cosmos/backend";
+import { IngestWorkflowControlService, PrismaCosmosRepository } from "@cosmos/backend";
 import { databaseUrl, repositoryRoot, type IsolatedStackRoot } from "./helpers.js";
 
 export const degradationSource = "Reading degradation seed";
@@ -39,7 +40,47 @@ export async function seedReadingDegradation(stack: IsolatedStackRoot): Promise<
                 })), nextCursor: null };
             },
         };
-        await new IngestionService(repository, () => connector).runSource(source.id);
+        const host = createWorkflowHost({
+            prisma: repository.prisma,
+            blobs: repository.blobs,
+            definitions: [createIngestWorkflowDefinition()],
+            actions: createIngestActions({
+                resolveConnector: () => connector,
+                blobs: repository.blobs,
+                domain: repository,
+                unchangedItems: repository,
+            }),
+            owner: "reading-degradation-seed",
+            leaseMs: 60_000,
+        });
+        const control = new IngestWorkflowControlService({
+            store: host.store,
+            getSourceExecutionSnapshot: async (sourceId: string) => (await repository.getSource(sourceId)) ?? null,
+            getCheckpointSnapshot: (planId: string) => repository.getCheckpointSnapshot(planId),
+        });
+        const queued = await control.enqueue({
+            sourceId: source.id,
+            triggerKind: "manual",
+            idempotencyKey: `reading-degradation-seed:${source.id}`,
+        });
+        let completed = false;
+        for (let iteration = 0; iteration < 120; iteration += 1) {
+            await host.runLane.pollOnce({ runId: queued.runId });
+            await host.activityWorker.pollOnce();
+            await host.completionDispatcher.pollOnce();
+            const envelope = await host.store.loadWorkflowEnvelope(queued.runId);
+            if (envelope?.status === "completed") {
+                completed = true;
+                break;
+            }
+            if (envelope && (envelope.status === "failed" || envelope.status === "cancelled")) {
+                const state = await host.backend.loadRun(queued.runId);
+                throw new Error(`Reading degradation seed workflow ${envelope.status}: ${state?.error ?? envelope.status}`);
+            }
+        }
+        if (!completed) {
+            throw new Error(`Reading degradation seed workflow ${queued.runId} did not complete within 120 iterations.`);
+        }
         await repository.updateCollectionPlan(source.planId, { enabled: false, baseRevisionId: enabled.revisionId });
         await prisma.$transaction(async (tx) => {
             const revisions = await tx.entryRevision.findMany({ include: { currentRepresentation: true } });

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { ContentCommands, ContentQuery, StoryAgent, type ContentDraft } from "@cosmos/backend";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../../fixtures/durable-ingest.fixtures.js";
 
 import { createFixtureSource, withRepository } from "../../fixtures/storage-index.fixtures.js";
 import { PrismaContentQueryRepository } from "../../../src/modules/content/adapters/content-query-adapter.js";
@@ -36,7 +36,7 @@ async function withContent(body: (context: {
                 rawPayload: "PRIVATE-SYNTHETIC-EVIDENCE", assets: [],
                 contentSource: { format: "plain-text", text: sourceText } }], nextCursor: null }; },
         };
-        await new IngestionService(repository, () => connector).runSource(source.id);
+        await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
         const revision = await prisma.entryRevision.findFirstOrThrow({ include: { entry: true } });
         const store = new PrismaContentRebuildRepository(prisma, repository.blobs);
         const commit = async (draft: ContentDraft) => {
@@ -46,7 +46,7 @@ async function withContent(body: (context: {
                 expectedLocked: state.locked, draft, actorId: "synthetic-parser-upgrade" });
         };
         await body({ repository, prisma, revisionId: revision.id, entryId: revision.entryId,
-            evolveSource: async () => { sourceText = "New source revision body"; await new IngestionService(repository, () => connector).runSource(source.id); },
+            evolveSource: async () => { sourceText = "New source revision body"; await runIngestWorkflowOnce(repository, { sourceId: source.id, connector }); },
             storyId: revision.entry.storyId!, query: new ContentQuery(new PrismaContentQueryRepository(prisma)), commit });
     });
 }

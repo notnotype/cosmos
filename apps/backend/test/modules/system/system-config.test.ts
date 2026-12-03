@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 
 import { PrismaClient } from "@prisma/client";
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import { describe, test, expect, beforeEach, afterEach, afterAll } from "vitest";
 
+import { materializeDatabase, releaseSchemaTemplates } from "@cosmos/backend";
 import { PrismaSystemConfigRepository } from "../../../src/modules/system/adapters/system-config-repository.js";
 
 const migrationUrl = new URL(
@@ -22,20 +23,8 @@ let temporaryRoot: string | undefined;
 beforeEach(async () => {
     temporaryRoot = join(temporaryParent, randomUUID());
     await mkdir(temporaryRoot, { recursive: true });
-    const dbUrl = `file:${join(temporaryRoot, "test.sqlite").replaceAll("\\", "/")}`;
-    // Run raw DDL on a single-connection client so pooled connections never hold pre-ALTER SQLite schema metadata.
-    const setupPrisma = new PrismaClient({ datasources: { db: { url: `${dbUrl}?connection_limit=1` } } });
-    try {
-        const priorMigration = await readFile(migrationUrl, "utf8");
-        const originalTable = priorMigration.match(/^CREATE TABLE "SystemConfig" \([\s\S]*?^\);/m)?.[0];
-        if (originalTable === undefined) throw new Error("SystemConfig CREATE TABLE statement is missing from the Task 41 migration.");
-        await setupPrisma.$executeRawUnsafe("PRAGMA foreign_keys = ON");
-        await setupPrisma.$executeRawUnsafe(originalTable);
-        const timeoutMigration = await readFile(new URL("../../../prisma/migrations/20261112090000_task_42_story_agent_timeout/migration.sql", import.meta.url), "utf8");
-        await setupPrisma.$executeRawUnsafe(timeoutMigration);
-    } finally {
-        await setupPrisma.$disconnect();
-    }
+    const databasePath = await materializeDatabase(temporaryRoot);
+    const dbUrl = `file:${databasePath.replaceAll("\\", "/")}`;
     prisma = new PrismaClient({
         datasources: { db: { url: dbUrl } },
     });
@@ -56,6 +45,10 @@ afterEach(async () => {
             temporaryRoot = undefined;
         }
     }
+});
+
+afterAll(async () => {
+    await releaseSchemaTemplates();
 });
 
 describe("PrismaSystemConfigRepository", () => {
@@ -102,16 +95,16 @@ describe("PrismaSystemConfigRepository", () => {
     });
 
     test("updates timeout independently from the default model", async () => {
-        await repository.setDefaultModelId("model-a");
+        await repository.updateConfig({ defaultModelId: "model-a" }, () => {});
         await repository.updateConfig({ storyAgentTimeoutSeconds: 900 }, () => {});
         expect(await prisma.systemConfig.findUniqueOrThrow({ where: { id: "singleton" } }))
             .toMatchObject({ defaultModelId: "model-a", storyAgentTimeoutSeconds: 900 });
-        await repository.setDefaultModelId("model-b");
+        await repository.updateConfig({ defaultModelId: "model-b" }, () => {});
         expect(await repository.getStoryAgentTimeoutSeconds()).toBe(900);
     });
     test("concurrent first writes keep exactly one singleton and a complete winning value", async () => {
         const values = ["model-a", "model-b", null, "model-c"];
-        await Promise.all(values.map((value) => repository.setDefaultModelId(value)));
+        await Promise.all(values.map((value) => repository.updateConfig({ defaultModelId: value }, () => {})));
         const rows = await prisma.systemConfig.findMany();
         expect(rows).toHaveLength(1);
         expect(rows[0]?.id).toBe("singleton");
@@ -131,7 +124,7 @@ describe("PrismaSystemConfigRepository", () => {
     test("persists the default model and reads it through another repository instance", async () => {
         await repository.ensureSingleton();
 
-        await repository.setDefaultModelId("model-a");
+        await repository.updateConfig({ defaultModelId: "model-a" }, () => {});
 
         expect(await prisma.systemConfig.findUniqueOrThrow({ where: { id: "singleton" } }))
             .toMatchObject({ defaultModelId: "model-a" });
@@ -140,18 +133,18 @@ describe("PrismaSystemConfigRepository", () => {
     });
 
     test("replaces an existing default model", async () => {
-        await repository.setDefaultModelId("model-a");
+        await repository.updateConfig({ defaultModelId: "model-a" }, () => {});
 
-        await repository.setDefaultModelId("model-b");
+        await repository.updateConfig({ defaultModelId: "model-b" }, () => {});
 
         expect(await repository.getDefaultModelId()).toBe("model-b");
         expect(await prisma.systemConfig.count()).toBe(1);
     });
 
     test("clears the stored default model with null without deleting the singleton", async () => {
-        await repository.setDefaultModelId("model-a");
+        await repository.updateConfig({ defaultModelId: "model-a" }, () => {});
 
-        await repository.setDefaultModelId(null);
+        await repository.updateConfig({ defaultModelId: null }, () => {});
 
         expect(await repository.getDefaultModelId()).toBeNull();
         expect(await prisma.systemConfig.findMany()).toEqual([
@@ -195,7 +188,7 @@ describe("PrismaSystemConfigRepository", () => {
     test("automatically creates the singleton before writing a default model", async () => {
         expect(await prisma.systemConfig.count()).toBe(0);
 
-        await repository.setDefaultModelId("model-a");
+        await repository.updateConfig({ defaultModelId: "model-a" }, () => {});
 
         expect(await prisma.systemConfig.findMany()).toEqual([
             expect.objectContaining({ id: "singleton", defaultModelId: "model-a" }),
@@ -205,7 +198,7 @@ describe("PrismaSystemConfigRepository", () => {
     test("automatically creates the singleton when the first write is null", async () => {
         expect(await prisma.systemConfig.count()).toBe(0);
 
-        await repository.setDefaultModelId(null);
+        await repository.updateConfig({ defaultModelId: null }, () => {});
 
         expect(await prisma.systemConfig.findMany()).toEqual([
             expect.objectContaining({ id: "singleton", defaultModelId: null }),

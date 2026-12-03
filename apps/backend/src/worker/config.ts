@@ -6,13 +6,14 @@ export interface WorkerRuntimeConfig {
     shutdownDeadlineMs: number;
     version: string;
     workerId: string;
-    workflowHostEnabled: boolean;
     workerAdminEnabled: boolean;
     workerAdminHost: string;
     workerAdminPort: number;
     workerAdminToken: string | null;
 }
 
+// `COSMOS_WORKFLOW_HOST_ENABLED` 已随旧采集路径退役：部署环境若仍残留该变量将自动忽略，
+// 不阻断启动。
 // 旧部署 profile（`COSMOS_AGENT_ENABLED` 等）已随 `agent.invoke@1` 退出：Worker 不再读这些
 // 变量，升级后的部署即使还留着它们也照常启动。模型与凭证改由调用时的 Connection 解析。
 export function parseWorkerRuntimeConfig(
@@ -34,7 +35,6 @@ export function parseWorkerRuntimeConfig(
         ),
         version: environment.COSMOS_VERSION?.trim() || "0.1.0",
         workerId: environment.COSMOS_WORKER_ID?.trim() || hostname(),
-        workflowHostEnabled: environment.COSMOS_WORKFLOW_HOST_ENABLED !== "false",
         workerAdminEnabled: environment.COSMOS_WORKER_ADMIN_ENABLED !== "false",
         workerAdminHost: environment.COSMOS_WORKER_ADMIN_HOST?.trim() || "127.0.0.1",
         workerAdminPort: normalizeAdminPort(

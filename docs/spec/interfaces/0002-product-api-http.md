@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-03（ReadState v1：`OrganizeController` 新增 4 条 `/api/v1/read-states*` 路由、`feed`/`search` 4 态过滤、Merge/Split 迁移与用户数据导出）。
+2026-12-03（P2 双轨清理：下线 `GET/PUT /api/v1/config/default-model` 路由，`POST /sources/:id/runs` 仅走 `cosmos.ingest@1`，`GET /runs/:runId` 仅查 `WorkflowRun`；ReadState v1：`OrganizeController` 4 条 `/api/v1/read-states*` 路由）。
 
 ## 组件定位
 
@@ -61,12 +61,12 @@ CapabilitiesResponse 和 AttemptSnapshot/AttemptPage。本文件是这些 HTTP �
 | --- | --- |
 | `GET /api/v1/system/config` | 200 完整 `{defaultModelId, defaultModel, storyAgentTimeoutSeconds}`；超时默认 300、整数范围 30–1800 秒；模型未设置为双 null；模型已删除时保留原默认 ID、`defaultModel:null`。模型快照不含凭证，未知价格字段省略。 |
 | `PUT /api/v1/system/config` | strict `{defaultModelId?:string\|null, storyAgentTimeoutSeconds?:number}`，至少一个字段。非空 ID 长 1–200，不接受前后空白及控制字符；null 清除模型。超时为 30–1800 整数秒。省略字段保持不变，组合更新原子提交；200 仅返回本次保存字段，不返回完整模型。 |
-| `GET /api/v1/config/default-model` | 旧端点保留，200 `{modelId:string\|null}`。 |
-| `PUT /api/v1/config/default-model` | 旧输入 `{modelId:string\|null}`、200 `{modelId}`；与新端点共用模型存在性与 Provider active 校验，旧入口不升级为新 strict DTO。 |
+| `GET /api/v1/config/default-model` | 已下线（404，登记于 `POST_TASK44_REMOVED_ROUTES`），改用 `GET /api/v1/system/config`。 |
+| `PUT /api/v1/config/default-model` | 已下线（404，登记于 `POST_TASK44_REMOVED_ROUTES`），改用 `PUT /api/v1/system/config`。 |
 | `POST /api/v1/stories/:storyId/agent-candidates` | strict `{task,sources?,modelId?}` 与必需 Idempotency-Key；不再接收 connectionId，省略 modelId 使用系统默认。202 `StoryAgentGeneration`。 |
 | `GET /api/v1/stories/:storyId/agent-generations/:runId` | `runId/storyId/task/status/candidateId/errorCode`，无 connectionId；状态与候选费用补充见 [费用合同](../../../docs/api/0008-story-content-representation.md#task-42-费用合同已冻结并验收)。 |
 
-配置四条路由均 no-store。新输入非法为 400 `invalid_input`，选中模型不存在为 404 `not_found`，Provider 缺失或非 active 为 409 `invalid_model_selection`，未知依赖异常为 503 `dependency_unavailable`；错误只带安全 code/message，不回显底层异常。非空模型选择、Provider 检查与 singleton upsert 在同一写事务内，删除先完成则后续设置拒绝；设置先完成后仍允许删除，读取保留悬空 ID 并返回 null 模型，不承诺永不失效。清除用 upsert 写 null，不触发生成或外呼。
+系统配置两条路由（`GET/PUT /api/v1/system/config`）均 no-store。新输入非法为 400 `invalid_input`，选中模型不存在为 404 `not_found`，Provider 缺失或非 active 为 409 `invalid_model_selection`，未知依赖异常为 503 `dependency_unavailable`；错误只带安全 code/message，不回显底层异常。非空模型选择、Provider 检查与 singleton upsert 在同一写事务内，删除先完成则后续设置拒绝；设置先完成后仍允许删除，读取保留悬空 ID 并返回 null 模型，不承诺永不失效。清除用 upsert 写 null，不触发生成或外呼。
 
 Story 新生成在创建任务前读取系统超时秒数并转换为 `prepared.input.budget.maxDurationMs`，冻结到新 Workflow 输入快照；配置变化不改旧任务/幂等重放。该时限仅作用于每次模型调用尝试，自动重试与退避会增加任务总耗时。新生成检查显式模型或系统默认模型存在且 Provider 为 active；未设置、模型已失效或 Provider 不可用时返回 409 `conflict`、`retryable:false`，消息引导设置可用默认模型，不创建 Run。既有幂等请求先返回原结果，不因之后默认配置失效而重复创建或拒绝读取。校验不读取凭证、不调用 Provider，也不锁定省略 modelId 的请求；Worker 仍在执行时解析默认模型，因此不承诺校验与执行间配置不会改变。其它输入和来源的 `invalid_state` 保持 400。实现及回归见 [生成控制](../../../apps/backend/src/modules/story/application/story-agent-workflow-control.ts)、[API 行为测试](../../../apps/backend/test/modules/content/content.controller.test.ts)与 [Story 浏览器流程](../../../apps/web/test/browser/story-agent-generation.spec.ts)。
 
@@ -94,7 +94,7 @@ Story 失败查询从相同 Story Workflow Run 下终态失败的 Activity Job �
 
 ### Story Job 与 Attempt 安全读补充
 
-本节优先于封口分册中的通用错误原文规则。`GET /runs/:runId/jobs`、`GET /jobs/:jobId`、`GET /jobs/:jobId/attempts` 与 `GET /attempts/:attemptId` 对 `cosmos.story-agent` 只输出失败码白名单与固定安全消息，未知/缺失码为 `generation_failed`，取消无错误；Story Job `result` 始终为空，内部持久诊断不经这些路径公开。无法证明所属 Workflow 的孤立 Activity 不返回原始错误/结果，无父 Job 的 Attempt 列表为空、单项为 404。其它已识别的 Workflow 和 legacy Job 保持原诊断合同。
+本节优先于封口分册中的通用错误原文规则。`GET /runs/:runId/jobs`、`GET /jobs/:jobId`、`GET /jobs/:jobId/attempts` 与 `GET /attempts/:attemptId` 对 `cosmos.story-agent` 只输出失败码白名单与固定安全消息，未知/缺失码为 `generation_failed`，取消无错误；Story Job `result` 始终为空，内部持久诊断不经这些路径公开。无法证明所属 Workflow 的孤立 Activity 不返回原始错误/结果，无父 Job 的 Attempt 列表为空、单项为 404。其它已识别的 Workflow 与 Probe Job 保持原诊断合同。
 
 ## Phase 3 产物与 Agent 生成控制闭环路由补充
 

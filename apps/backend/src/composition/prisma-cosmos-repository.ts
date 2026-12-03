@@ -64,14 +64,9 @@ export class PrismaCosmosRepository implements CosmosRepository, StoryDeepReadSt
     importConnectorState: CosmosRepository["importConnectorState"] = (...a) => this.core.adapters.connectorStateExport.importConnectorState(...a);
 
     // workflow
-    createRun: CosmosRepository["createRun"] = (...a) => this.core.adapters.runs.createRun(...a);
-    createQueuedRun: CosmosRepository["createQueuedRun"] = (...a) => this.core.adapters.runs.createQueuedRun(...a);
     createProbeJob: CosmosRepository["createProbeJob"] = (...a) => this.core.adapters.runs.createProbeJob(...a);
     createConfigProbeJob: CosmosRepository["createConfigProbeJob"] = (...a) => this.core.adapters.runs.createConfigProbeJob(...a);
     createConnectionProbeJob: CosmosRepository["createConnectionProbeJob"] = (...a) => this.core.adapters.runs.createConnectionProbeJob(...a);
-    startRun: CosmosRepository["startRun"] = (...a) => this.core.adapters.runs.startRun(...a);
-    completeRun: CosmosRepository["completeRun"] = (...a) => this.core.adapters.runs.completeRun(...a);
-    getRun: CosmosRepository["getRun"] = (...a) => this.core.adapters.runs.getRun(...a);
     getJob: CosmosRepository["getJob"] = (...a) => this.core.adapters.runs.getJob(...a);
     listRunJobs: CosmosRepository["listRunJobs"] = (...a) => this.core.adapters.runs.listRunJobs(...a);
     listWorkflowAttempts: CosmosRepository["listWorkflowAttempts"] = (...a) => this.core.adapters.jobClaims.listWorkflowAttempts(...a);
@@ -79,14 +74,12 @@ export class PrismaCosmosRepository implements CosmosRepository, StoryDeepReadSt
     claimNextJob: CosmosRepository["claimNextJob"] = (...a) => this.core.adapters.jobClaims.claimNextJob(...a);
     renewJobLease: CosmosRepository["renewJobLease"] = (...a) => this.core.adapters.jobClaims.renewJobLease(...a);
     completeJob: CosmosRepository["completeJob"] = (...a) => this.core.adapters.jobClaims.completeJob(...a);
-    resetRunForRetry: CosmosRepository["resetRunForRetry"] = (...a) => this.core.adapters.jobClaims.resetRunForRetry(...a);
     touchWorkerHeartbeat: CosmosRepository["touchWorkerHeartbeat"] = (...a) => this.core.adapters.jobClaims.touchWorkerHeartbeat(...a);
     latestEventSequence: CosmosRepository["latestEventSequence"] = (...a) => this.core.adapters.eventsHealth.latestEventSequence(...a);
     events: CosmosRepository["events"] = (...a) => this.core.adapters.eventsHealth.events(...a);
     health: CosmosRepository["health"] = (...a) => this.core.adapters.eventsHealth.health(...a);
 
     // ingest orchestration + content
-    persistIngestItem: CosmosRepository["persistIngestItem"] = (...a) => this.core.services.ingestOrchestrator.persistIngestItem(...a);
     persistWorkflowIngestItem: CosmosRepository["persistWorkflowIngestItem"] = (...a) => this.core.services.ingestOrchestrator.persistWorkflowIngestItem(...a);
     listContentUnchangedItems: CosmosRepository["listContentUnchangedItems"] = (...a) => this.core.adapters.contentMedia.listContentUnchangedItems(...a);
     listRetryableMediaAssets: CosmosRepository["listRetryableMediaAssets"] = (...a) => this.core.adapters.contentMedia.listRetryableMediaAssets(...a);

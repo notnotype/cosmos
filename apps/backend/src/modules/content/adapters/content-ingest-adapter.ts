@@ -32,7 +32,6 @@ export class PrismaContentIngestAdapter implements ContentIngestPort, EntryStory
         tx: TransactionContext,
         input: {
             sourceId: string;
-            runId: string | null;
             workflowRunId?: string;
             triggerKind?: IngestTriggerKind;
             ingestCommandId?: string;
@@ -73,26 +72,6 @@ export class PrismaContentIngestAdapter implements ContentIngestPort, EntryStory
             };
         }
 
-        const existingObservation = input.runId === null
-            ? null
-            : await db.observation.findFirst({
-                where: {
-                    sourceInstanceId: input.sourceId,
-                    runId: input.runId,
-                    externalKey,
-                },
-            });
-        if (existingObservation) {
-            return {
-                kind: "duplicate_in_run",
-                result: {
-                    createdEntry: false,
-                    revisedEntry: false,
-                    duplicateObservation: true,
-                },
-            };
-        }
-
         const existingEntry = await db.entry.findUnique({
             where: {
                 sourceInstanceId_canonicalExternalId: {
@@ -105,7 +84,6 @@ export class PrismaContentIngestAdapter implements ContentIngestPort, EntryStory
         const observation = await db.observation.create({
             data: {
                 sourceInstanceId: input.sourceId,
-                runId: input.runId,
                 workflowRunId: input.workflowRunId ?? null,
                 ingestCommandId: input.ingestCommandId ?? null,
                 ingestResultJson: null,

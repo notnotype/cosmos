@@ -7,21 +7,21 @@ import type { DomainEventWriterPort } from "../../workflow/index.js";
 import {
     firstRunPerSource,
     latestRunRowsPerSource,
-    mergeRunDiagnostics,
     projectSourceSnapshot,
     requireSourceManifest,
+    toRunDiagnostics,
     type SourceRunDiagnostics,
 } from "./source-projection.js";
 
 export async function loadLatestRunDiagnostics(
-    db: Pick<Prisma.TransactionClient, "run" | "workflowRun">,
+    db: Pick<Prisma.TransactionClient, "workflowRun">,
     where: { sourceInstanceId: string } | { planId: string },
 ): Promise<SourceRunDiagnostics | null> {
-    const [latestRun, latestWorkflowRun] = await Promise.all([
-        db.run.findFirst({ where, orderBy: { createdAt: "desc" } }),
-        db.workflowRun.findFirst({ where, orderBy: { createdAt: "desc" } }),
-    ]);
-    return mergeRunDiagnostics(latestRun, latestWorkflowRun);
+    const latestWorkflowRun = await db.workflowRun.findFirst({
+        where,
+        orderBy: { createdAt: "desc" },
+    });
+    return toRunDiagnostics(latestWorkflowRun);
 }
 
 export class PrismaSourcesAdapter {
@@ -103,16 +103,14 @@ export class PrismaSourcesAdapter {
             return [];
         }
         const sourceIds = sources.map((source) => source.id);
-        const [plans, legacyRuns, workflowRuns] = await Promise.all([
+        const [plans, workflowRuns] = await Promise.all([
             this.prisma.collectionPlan.findMany({
                 where: { sourceId: { in: sourceIds } },
                 include: { triggerBindings: true, connection: true },
             }),
-            latestRunRowsPerSource(this.prisma, "Run", sourceIds),
-            latestRunRowsPerSource(this.prisma, "WorkflowRun", sourceIds),
+            latestRunRowsPerSource(this.prisma, sourceIds),
         ]);
         const planBySource = new Map(plans.map((plan) => [plan.sourceId, plan]));
-        const legacyBySource = firstRunPerSource(legacyRuns);
         const workflowBySource = firstRunPerSource(workflowRuns);
         return sources.map((source) => {
             const manifest = requireSourceManifest(this.catalog, source);
@@ -124,10 +122,7 @@ export class PrismaSourcesAdapter {
                 source,
                 manifest,
                 plan,
-                latest: mergeRunDiagnostics(
-                    legacyBySource.get(source.id) ?? null,
-                    workflowBySource.get(source.id) ?? null,
-                ),
+                latest: toRunDiagnostics(workflowBySource.get(source.id) ?? null),
             });
         });
     }

@@ -45,6 +45,11 @@ const POST_TASK44_ADDED_ROUTES = [
     "POST /api/v1/read-states/batch",
 ] as const;
 
+const POST_TASK44_REMOVED_ROUTES = [
+    "GET /api/v1/config/default-model",
+    "PUT /api/v1/config/default-model",
+] as const;
+
 interface CollectedRoute {
     controller: string;
     verb: string;
@@ -138,15 +143,21 @@ describe("AppModule full API route table (160 routes zero-diff guard)", () => {
     const baseline = JSON.parse(readFileSync(PHASE0_ROUTES_SNAPSHOT, "utf8")) as BaselineSnapshot;
     const { controllers, routes } = collectAppModuleRoutes();
     const actualKeys = routes.map((route) => `${route.verb} ${route.publicPath}`);
-    const expectedKeys = baseline.routes.map((route) => route.key);
+    const removedSet = new Set<string>(POST_TASK44_REMOVED_ROUTES);
+    const expectedKeys = baseline.routes.map((route) => route.key).filter((key) => !removedSet.has(key));
 
-    it("retains the frozen Phase 0 160-route baseline and matches explicit post-Task-44 additions with zero diff", () => {
+    it("retains the frozen Phase 0 160-route baseline and matches explicit post-Task-44 additions/removals with zero diff", () => {
         const actualSet = new Set(actualKeys);
+        for (const key of POST_TASK44_REMOVED_ROUTES) {
+            expect(actualSet.has(key)).toBe(false);
+        }
         for (const key of expectedKeys) {
             expect(actualSet.has(key)).toBe(true);
         }
         const combinedExpected = [...expectedKeys, ...POST_TASK44_ADDED_ROUTES];
-        expect(actualKeys).toHaveLength(baseline.summary.totalRoutes + POST_TASK44_ADDED_ROUTES.length);
+        expect(actualKeys).toHaveLength(
+            baseline.summary.totalRoutes - POST_TASK44_REMOVED_ROUTES.length + POST_TASK44_ADDED_ROUTES.length,
+        );
         expect([...actualKeys].sort()).toEqual([...combinedExpected].sort());
     });
 

@@ -60,7 +60,7 @@ describe("Workflow envelope transaction helper", () => {
         const events = await client.domainEvent.findMany({ where: { workflowRunId: request.runId } });
         expect(events).toHaveLength(1);
         expect(events[0]).toMatchObject({ type: "run.queued.v1", version: "v1", aggregateType: "WorkflowRun",
-            aggregateId: request.runId, workflowRunId: request.runId, runId: null, idempotencyKey: `workflow-run:${request.runId}:queued` });
+            aggregateId: request.runId, workflowRunId: request.runId, idempotencyKey: `workflow-run:${request.runId}:queued` });
         expect(JSON.parse(events[0]!.payloadJson)).toEqual({ runId: request.runId, sourceId: "synthetic-source", triggerKind: "manual" });
         expect(await client.workflowRun.findUnique({ where: { id: "ignored-replay-id" } })).toBeNull();
     });

@@ -4,11 +4,11 @@
 
 ## 最后更新
 
-2026-08-16
+2026-12-03（P2 双轨清理：更新空目录错误文本 `EMPTY_CATALOG_MESSAGE`，移除已退役 `COSMOS_WORKFLOW_HOST_ENABLED` 提及）
 
 ## 组件定位
 
-`apps/worker/src/workflow-host.ts` 中的 `createWorkflowHost` 是 Worker 进程内 durable workflow host 的组合根。
+`apps/backend/src/worker/workflow-host.ts` 中的 `createWorkflowHost` 是 Worker 进程内 durable workflow host 的组合根。
 
 它负责：
 
@@ -61,7 +61,7 @@ Worker 传入非空 definitions、Action catalog 以及 backend/values 等依赖
 固定错误文本为：
 
 ```text
-COSMOS_WORKFLOW_HOST_ENABLED is reserved until this Worker registers its executable Workflow definitions and Actions; refusing to start an empty durable host.
+Durable workflow host requires at least one registered Workflow definition and Action; refusing to start an empty host.
 ```
 
 ## 输入
@@ -163,7 +163,7 @@ COSMOS_WORKFLOW_HOST_ENABLED is reserved until this Worker registers its executa
 当任一 catalog 为空时，组件必须抛出以下固定错误：
 
 ```text
-COSMOS_WORKFLOW_HOST_ENABLED is reserved until this Worker registers its executable Workflow definitions and Actions; refusing to start an empty durable host.
+Durable workflow host requires at least one registered Workflow definition and Action; refusing to start an empty host.
 ```
 
 约束如下：
@@ -265,7 +265,7 @@ Action retry policy 只能来自 `ActionRegistry.descriptors()` 中 descriptor �
 
 ## 实现与测试锚点
 
-- `apps/worker/src/workflow-host.ts`
+- `apps/backend/src/worker/workflow-host.ts`
   - `WorkflowHostCompositionOptions`
   - `createWorkflowHost`
   - 空 catalog 前置拒绝
@@ -273,12 +273,12 @@ Action retry policy 只能来自 `ActionRegistry.descriptors()` 中 descriptor �
   - Action descriptor retry policy 映射
   - 共享 lane options
   - host 输出对象
-- `apps/worker/src/workflow-host.test.ts`
+- `apps/backend/test/worker/workflow-host.test.ts`
   - 空 definition catalog 拒绝
   - 空 Action catalog 拒绝
   - 共享 backend、store、value store、registry 和 lane 实例测试
   - Action retry policy 组装测试
-- `apps/worker/src/workflow-ingest.parity.test.ts` 与 `apps/worker/src/workflow-ingest.media.test.ts`（共享装置 `workflow-ingest.fixtures.ts`）
+- `apps/backend/test/worker/workflow-ingest.parity.test.ts` 与 `apps/backend/test/worker/workflow-ingest.media.test.ts`（共享装置 `workflow-ingest.fixtures.ts`）
   - composition 使用场景
 
 ## 非目标/边界

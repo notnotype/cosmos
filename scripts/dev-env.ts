@@ -24,8 +24,6 @@ export function createWorkspaceDevEnvironment(
 
     return {
         ...serviceEnvironment,
-        COSMOS_WORKFLOW_HOST_ENABLED:
-            environment.COSMOS_WORKFLOW_HOST_ENABLED ?? "true",
         COSMOS_WORKSPACE_ROOT: rootDirectory,
         COSMOS_DATA_ROOT: resolve(
             rootDirectory,

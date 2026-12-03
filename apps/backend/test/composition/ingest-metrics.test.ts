@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { type IngestConnector } from "@cosmos/plugin-sdk";
-import { IngestionService } from "../../src/worker/ingestion-service.js";
+import { runIngestWorkflowOnce } from "../fixtures/durable-ingest.fixtures.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
 
 /**
@@ -72,12 +72,10 @@ it("refreshes metrics without creating a revision and keeps publisher ids nullab
                 };
             },
         };
-        const service = new IngestionService(repository, () => connector);
-
-        const first = await service.runSource(source.id);
+        const first = await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
         likes = 2;
         exactPublishedAt = true;
-        const second = await service.runSource(source.id);
+        const second = await runIngestWorkflowOnce(repository, { sourceId: source.id, connector });
 
         expect(first.createdEntryCount).toBe(1);
         expect(second.revisedEntryCount).toBe(0);

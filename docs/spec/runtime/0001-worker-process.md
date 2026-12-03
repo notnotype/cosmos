@@ -9,21 +9,21 @@
 
 ## 最后更新
 
-2026-08-18
+2026-12-03（P2 双轨清理：退役 `IngestionWorker`/`IngestionService` 与 `COSMOS_WORKFLOW_HOST_ENABLED`，改为无条件 Durable Workflow Host + 独立 `ProbeWorker` `"probe"` 泳道）
 
 ## 组件定位
 
-Worker 进程是 Cosmos 后台执行入口。它负责初始化 Repository、创建摄取服务与 legacy worker、按配置组合 Workflow Host、按固定顺序轮询四条 lane、维护 WorkerHeartbeat，并装配可选 Worker Admin。
+Worker 进程是 Cosmos 后台执行入口。它负责初始化 Repository、构造无条件启用的 Durable Workflow Host 与独立轻量 `ProbeWorker`、按固定顺序轮询工作流与 `"probe"` 泳道、维护 `WorkerHeartbeat`，并装配可选 Worker Admin。
 
 Workflow Host 的 durable 合同见 [`application/0007-workflow-host-contract.md`](../application/0007-workflow-host-contract.md)，Action 合同见 [`application/0003-action-registry.md`](../application/0003-action-registry.md)。
 
 ### 在系统中的位置与作用
 
-它是 Cosmos 的后台 Worker 进程入口，负责把 Repository、Connector runtime、legacy worker、Workflow Host 和可选 Admin 组合成持续轮询的进程。
+它是 Cosmos 的后台 Worker 进程入口，负责把 Repository、Connector runtime、Workflow Host、`ProbeWorker` 和可选 Admin 组合成持续轮询的进程。
 
 ### 解决的问题
 
-它统一初始化后台依赖、按固定顺序推进 legacy/workflow lane、维护 heartbeat，并在停止时收拢进程资源，而不是让每条 lane 自己管理主循环。
+它统一初始化后台依赖、按固定顺序推进 `workflow-*` 与 `probe` 泳道、维护 heartbeat，并在停止时收拢进程资源，而不是让每条 lane 自己管理主循环。
 
 ### 使用方式
 
@@ -31,31 +31,32 @@ Worker main 读取配置并启动本进程；进程创建 host 后按周期轮�
 
 ### 典型情景
 
-需要持续执行 legacy ingestion 或 durable Workflow、检查 Worker 存活，或在本地启动后台处理进程时，选择该入口。
+需要持续执行 durable Workflow（采集、理解、生成、清理）与连通性探测（`source-probe`/`source-config-probe`/`connection-probe`）、检查 Worker 存活，或在本地启动后台处理进程时，选择该入口。
 
 ## 概念与定义
 
 - **workerId**：`COSMOS_WORKER_ID` 经 `trim` 后非空时采用其值，否则采用主机名。
 - **instanceId**：`${hostname}:${process.pid}`，用于当前进程的 owner 身份。
-- **Workflow Host**：由 `createWorkflowHost` 创建的工作流运行宿主，默认启用。
-- **legacy worker**：`IngestionWorker`。Host 启用时仍参与 legacy lane，但其 `schedule` 关闭；Host 禁用时 `schedule` 开启。
-- **lane**：一次 poll 中独立处理的一类队列。Host 启用时顺序为 `workflow-run`、`workflow-activity`、`workflow-completion`、`legacy`。
+- **Workflow Host**：由 `createWorkflowHost` 创建的工作流运行宿主，无条件启用。
+- **ProbeWorker**：独立轻量探测轮询器，只在 `"probe"` 泳道认领 `source-probe`、`source-config-probe` 和（接线时）`connection-probe` 持久 `Job`，不含采集或调度逻辑。
+- **lane**：一次 poll 中独立处理的一类队列。先执行 `workflow-schedule` 调度扫描（不计入 Admin tracked lane），再依次执行 `workflow-run`、`workflow-activity`、`workflow-completion`、`probe`。
 - **heartbeat**：写入 `WorkerHeartbeat` 的进程生命周期状态，不等同于 runtime Attempt。
 - **scheduled source**：`enabled` 且存在 `scheduleIntervalMs` 的 Source；Source 的 canonical 定义见 [`contracts/0001-public-contracts.md`](../contracts/0001-public-contracts.md)。
 - **调度桶与幂等键**：`bucket=floor(nowMs/interval)`，键为 `schedule:${source.id}:${bucket}`。
 
 ## 外部行为
 
-启动前先调用 `parseWorkerRuntimeConfig`，在构造 Repository、Connector、Workflow Host、Worker 或 Admin 之前 fail-fast 校验数值配置。校验通过后依次执行 `repository.initialize()`、`heartbeat(starting)`、构造摄取/探针/legacy worker，按开关构造 Workflow Host 和 control service，启动 Admin（若启用），记录 `worker.started`，写 `heartbeat(ready)`，执行一次初始 poll 后再创建 `setInterval(pollMs)`。
+启动前先调用 `parseWorkerRuntimeConfig`，在构造 Repository、Connector、Workflow Host、`ProbeWorker` 或 Admin 之前 fail-fast 校验数值配置。校验通过后依次执行 `core.initialize()`、`heartbeat(starting)`、构造探针服务、`createWorkflowHost`、`IngestWorkflowControlService`、`createScheduleQueue` 与 `ProbeWorker`，启动 Admin（若启用，固定注册 `workflow-run`/`workflow-activity`/`workflow-completion`/`probe` 四条 lane、4 项 `genericCapabilities` 与 `limits: { maxConcurrency: 4 }`），记录 `worker.started`，写 `heartbeat(ready)`，执行一次初始 poll 后再创建 `setInterval(pollMs)`。
 
-Host 启用时，一个 poll 周期严格执行：
+一个 poll 周期严格执行：
 
-1. workflow-run：逐个扫描 scheduled source；单个 enqueue 失败只记录并继续。随后优先从 `store.listRunsForRecovery({ limit: 1 })` 取得候选并按 `runId` poll，否则普通扫描；
-2. workflow-activity；
-3. workflow-completion；
-4. legacy worker。
+1. `workflow-schedule`（不计入 Admin `beginPoll`/`endPoll`）：扫描 scheduled triggers 并入队到期采集；单个 enqueue 失败只记录并继续。
+2. `workflow-run`：优先从 `store.listRunsForRecovery({ limit: 1 })` 取得候选并按 `runId` poll，否则普通扫描；
+3. `workflow-activity`；
+4. `workflow-completion`；
+5. `probe`：调用 `probeWorker.pollOnce()`。
 
-Host 禁用时只执行 legacy lane。每个 lane 都由 Admin 的 `beginPoll`/`endPoll` 包住；异常也必须结束 lane 记录，某 lane 失败不能跳过后续 lane。成功结果调用 `recordClaim`，周期结束异步发起 `heartbeat(ready)`。同一时间只允许一个 poll。
+`workflow-run`/`workflow-activity`/`workflow-completion`/`probe` 四条 lane 都由 Admin 的 `beginPoll`/`endPoll` 包住；异常也必须结束 lane 记录，某 lane 失败不能跳过后续 lane。成功结果调用 `recordClaim`，四条中有任意产出时记录 `worker.poll.completed`（含 `probeStatus`），周期结束异步发起 `heartbeat(ready)`。同一时间只允许一个 poll。
 
 调度扫描只对 enabled 且到达间隔的 Source enqueue，使用 `schedule:<sourceId>:<floor(nowMs / interval)>` 幂等键；重复键、快照复用和冲突由 control/store owner 处理。
 
@@ -70,18 +71,19 @@ Host 禁用时只执行 legacy lane。每个 lane 都由 Admin 的 `beginPoll`/`
 | `COSMOS_WORKER_SHUTDOWN_DEADLINE_MS` | `30000` 毫秒，安全整数 `0..86400000` |
 | `COSMOS_VERSION` | `0.1.0` |
 | `COSMOS_WORKER_ID` | trim 后非空使用，否则 hostname |
-| `COSMOS_WORKFLOW_HOST_ENABLED` | 只有精确字符串 `false` 禁用，其他值启用 |
 | `COSMOS_WORKER_ADMIN_ENABLED` | 只有精确字符串 `false` 禁用，其他值启用 |
 | `COSMOS_WORKER_ADMIN_HOST` | `127.0.0.1` |
 | `COSMOS_WORKER_ADMIN_PORT` | `9091`，整数 `0..65535`；`0` 允许动态端口 |
 | `COSMOS_WORKER_ADMIN_TOKEN` | trim 后非空才启用 exact Bearer 授权 |
+
+> `COSMOS_WORKFLOW_HOST_ENABLED` 已随旧采集路径退役；环境中残留该变量会被静默忽略，不阻断启动。
 
 Repository 提供可领取工作、Source 调度字段和 `health()`；Admin drain、进程信号和 shutdown deadline 是其它停止输入。
 
 ## 输出
 
 - `WorkerHeartbeat` 的 `starting`、`ready`、`stopped` 记录。
-- Workflow/legacy lane 的 claim 和 ingest enqueue。
+- `workflow-*` / `probe` lane 的 claim、执行与 scheduled ingest enqueue。
 - Admin health、capabilities、status、metrics 和 drain 输出。
 - Workflow Activity 成功 claim 后登记 `${jobId}:attempt:${attempt}` 的 runtime Attempt（当前单 poll 的 `slot=0`），finally 在所有执行/异常路径注销；Attempt 回调异常只记录 warning。
 - `worker.started`、`worker.poll.completed`、`workflow_run_execution_finished`、`worker.job_finished`、`worker.poll_failed`、`worker.heartbeat_failed`、`worker.shutdown.timed_out` 等结构化日志。
@@ -89,7 +91,7 @@ Repository 提供可领取工作、Source 调度字段和 `health()`；Admin dra
 
 ## 状态与持久化
 
-进程内维护 `WorkerRuntime` 的 `polling`、`shuttingDown`、timer、当前 poll、Host/control/legacy/Admin 实例。heartbeat 持久写 `WorkerHeartbeat`；工作流、Job、Completion、Blob 和领域数据由各自 storage owner 持有。调度幂等键交给 control/store，不由 main 维护跨进程索引。
+进程内维护 `WorkerRuntime` 的 `polling`、`shuttingDown`、timer、当前 poll、Host/control/`ProbeWorker`/Admin 实例。heartbeat 持久写 `WorkerHeartbeat`；工作流、Job、Completion、Blob 和领域数据由各自 storage owner 持有。调度幂等键交给 control/store，不由 main 维护跨进程索引。
 
 Activity runtime Attempt 是内存中的当前执行登记，字段包含 `attemptId`、`jobId`、`runId`、`actionRef`、`lane`、`slot`、`startedAt`、`leaseExpiresAt`、`cancellationRequested`，不包含 lease token；Attempt 的公开历史仍由 Domain Event lifecycle 投影。shutdown 等待该登记，不能从 poll 或 heartbeat 猜造 identity。
 
@@ -99,7 +101,7 @@ Activity runtime Attempt 是内存中的当前执行登记，字段包含 `attem
 |---|---|---|
 | 未初始化 | bootstrap | 先校验配置；非法数值在任何依赖构造前抛错 |
 | starting | 组合完成 | 记录 started，写 ready |
-| ready | poll 允许 | 进入单轮 polling，按 recovery-priority 的 lane 顺序执行 |
+| ready | poll 允许 | 进入单轮 polling，按 `workflow-schedule` → `workflow-run` → `workflow-activity` → `workflow-completion` → `probe` 顺序执行 |
 | polling | 完成或异常 | 清理 lane 状态，异步写 ready |
 | ready/polling | SIGINT、SIGTERM 或 Admin drain | 设置 shuttingDown，清 interval，停止接收新 poll |
 | shuttingDown | poll 与 Attempt 在 deadline 内清空且资源关闭成功 | heartbeat stopped、关闭 Admin、markStopped、关闭 Repository/logger，退出 0 |
@@ -111,26 +113,26 @@ Activity runtime Attempt 是内存中的当前执行登记，字段包含 `attem
 
 ## 副作用
 
-数据库初始化与 heartbeat 写入；构造 Host、Action 和 Connector 运行依赖；领取四 lane 工作；scheduled enqueue；Attempt register/finish；Admin 监听；周期定时器；结构化日志；shutdown 关闭 Admin、Repository、logger 并设置退出码。
+数据库初始化与 heartbeat 写入；构造 Host、Action、Connector 与 `ProbeWorker` 运行依赖；领取四条 tracked lane 工作；scheduled enqueue；Attempt register/finish；Admin 监听；周期定时器；结构化日志；shutdown 关闭 Admin、Repository、logger 并设置退出码。
 
 ## 错误与降级
 
-非法 `COSMOS_WORKER_POLL_MS`、`COSMOS_WORKER_LEASE_MS` 或 `COSMOS_WORKER_SHUTDOWN_DEADLINE_MS` 在初始化任何依赖之前抛固定前缀错误。poll 重入、shutdown 或 Admin 不可接收工作时直接跳过；lane 异常会记录失败且仍调用 `endPoll`，并继续后续 lane。Host 精确禁用时降级为 legacy-only；Admin 精确禁用时不启动 Admin。deadline 到达不能伪装成成功 drain；错误 shutdown 记录 `worker.stop_failed` 并以 1 退出；bootstrap 失败执行 best-effort cleanup。
+非法 `COSMOS_WORKER_POLL_MS`、`COSMOS_WORKER_LEASE_MS` 或 `COSMOS_WORKER_SHUTDOWN_DEADLINE_MS` 在初始化任何依赖之前抛固定前缀错误。poll 重入、shutdown 或 Admin 不可接收工作时直接跳过；lane 异常会记录失败且仍调用 `endPoll`，并继续后续 lane。Admin 精确禁用时不启动 Admin；Host 无条件启用。deadline 到达不能伪装成成功 drain；错误 shutdown 记录 `worker.stop_failed` 并以 1 退出；bootstrap 失败执行 best-effort cleanup。
 
 ## 依赖
 
-`PrismaCosmosRepository`、内建 connector registry、`IngestionService`、`ConnectorProbeService`、`IngestionWorker`、`createWorkflowHost`、`IngestWorkflowControlService`、Worker Admin、Worker logger、主机名/PID、Node timer 和 process exit。
+`PrismaCosmosRepository`、内建 connector registry、`ConnectorProbeService`、`SourceConfigProbeService`、`ConnectionProbeService`、`ProbeWorker`、`createWorkflowHost`、`IngestWorkflowControlService`、`createScheduleQueue`、Worker Admin、Worker logger、主机名/PID、Node timer 和 process exit。
 
 ## 配置
 
-Worker 默认 Host 和 Admin 均启用；poll/lease 为 `30000/120000`；shutdown deadline 默认 `30000`，范围 `0..86400000`；Admin 默认 `127.0.0.1:9091`，配置 `0` 时由操作系统分配动态端口。`COSMOS_WORKER_POLL_MS` 与 `COSMOS_WORKER_LEASE_MS` 必须为安全正整数；deadline 必须为安全整数且在上述范围内。非法值在依赖构造前 fail-fast，错误前缀分别为 `COSMOS_WORKER_POLL_MS must be a positive integer.`、`COSMOS_WORKER_LEASE_MS must be a positive integer.`、`COSMOS_WORKER_SHUTDOWN_DEADLINE_MS must be an integer between 0 and 86400000.`。Admin token 为空时无 token callback，非空时 exact `Authorization: Bearer <trimmed>`；端口非法会在启动前抛错。`COSMOS_WORKSPACE_ROOT` 默认当前工作目录并传给 connector registry；其余存储/log 配置由对应 owner 解析。
+Worker 无条件启用 Durable Workflow Host，默认启用 Admin；poll/lease 为 `30000/120000`；shutdown deadline 默认 `30000`，范围 `0..86400000`；Admin 默认 `127.0.0.1:9091`，配置 `0` 时由操作系统分配动态端口。`COSMOS_WORKFLOW_HOST_ENABLED` 已退役（残留值静默忽略）。`COSMOS_WORKER_POLL_MS` 与 `COSMOS_WORKER_LEASE_MS` 必须为安全正整数；deadline 必须为安全整数且在上述范围内。非法值在依赖构造前 fail-fast，错误前缀分别为 `COSMOS_WORKER_POLL_MS must be a positive integer.`、`COSMOS_WORKER_LEASE_MS must be a positive integer.`、`COSMOS_WORKER_SHUTDOWN_DEADLINE_MS must be an integer between 0 and 86400000.`。Admin token 为空时无 token callback，非空时 exact `Authorization: Bearer <trimmed>`；端口非法会在启动前抛错。`COSMOS_WORKSPACE_ROOT` 默认当前工作目录并传给 connector registry；其余存储/log 配置由对应 owner 解析。
 
 ## 重建验收
 
-1. 给定未设置覆盖变量，观察 `30000/120000/30000` 的 poll、lease、shutdown deadline，版本 `0.1.0`、Admin `127.0.0.1:9091`，且不发生默认 Host/Admin 禁用。
+1. 给定未设置覆盖变量，观察 `30000/120000/30000` 的 poll、lease、shutdown deadline，版本 `0.1.0`、Admin `127.0.0.1:9091`，且不发生默认 Admin 禁用或 Host 跳过。
 2. 给定非法 poll、lease 或 deadline，观察在 Repository/Connector/Host/Admin 构造前以对应固定前缀抛错，且不发生副作用。
-3. 给定开关值为 `false`，观察对应组件不创建；给定 `FALSE`、`0` 或空值，观察组件仍按启用路径创建，且不发生宽松布尔解析。
-4. 给定 Host 启用，观察 poll 顺序严格为 run→activity→completion→legacy；恢复候选存在时 run lane 先按 runId 领取，且不发生 lane 重排。
+3. 给定 `COSMOS_WORKER_ADMIN_ENABLED=false`，观察 Admin 不创建；给定 `FALSE`、`0` 或空值，观察 Admin 仍创建；给定残留 `COSMOS_WORKFLOW_HOST_ENABLED=false`，观察其被忽略且 Host 照常启动。
+4. 给定一次 `pollOnce`，观察顺序严格为 `workflow-schedule` → `workflow-run` → `workflow-activity` → `workflow-completion` → `probe`；恢复候选存在时 `workflow-run` 先按 `runId` 领取，且不发生 lane 重排。
 5. 给定 scheduled source 已到间隔，观察 enqueue key 为 `schedule:sourceId:floor(nowMs/interval)`；Source A enqueue 失败时 Source B 和后续 lanes 仍执行。
 6. 给定 poll 重入、shutdown 或 Admin 不接收，观察不开始第二轮，且不发生并行领取。
 7. 给定 Activity claim 成功，观察 Attempt 注册与 finally finish 成对，Attempt slot 为 `0` 且不包含 token；回调异常只形成 warning。
@@ -141,15 +143,15 @@ Worker 默认 Host 和 Admin 均启用；poll/lease 为 `30000/120000`；shutdow
 
 ## 实现与测试锚点
 
-- `apps/worker/src/config.ts`：数值配置解析和 fail-fast 校验。
-- `apps/worker/src/runtime.ts`：单飞 poll、recovery priority、四 lane 隔离、shutdown deadline、Attempt 等待和 force cancellation。
-- `apps/worker/src/main.ts`：环境读取、heartbeat、scheduled enqueue、bootstrap、Admin 组合和信号入口。
-- `apps/worker/src/runtime.test.ts`、`apps/worker/src/runtime.property.test.ts`、`apps/worker/src/config.test.ts`：配置、lane 隔离、recovery、shutdown deadline 和 property 行为。
-- `e2e/ingest.e2e.test.ts`、`e2e/worker-admin.e2e.test.ts`、`e2e/recovery.e2e.test.ts`、`e2e/scheduling.e2e.test.ts`：真实 dist/API/Worker/SQLite 的四个 Node E2E；浏览器入口见 [`docs/testing/README.md`](../../testing/README.md)。
+- `apps/backend/src/worker/config.ts`：数值配置解析、fail-fast 校验与已退役开关忽略。
+- `apps/backend/src/worker/runtime.ts`：单飞 poll、recovery priority、lane 隔离、shutdown deadline、Attempt 等待和 force cancellation。
+- `apps/backend/src/composition/worker.ts`：环境读取、heartbeat、scheduled enqueue、bootstrap、Admin、`ProbeWorker` 与信号入口。
+- `apps/backend/test/worker/runtime.test.ts`、`apps/backend/test/worker/runtime.property.test.ts`、`apps/backend/test/worker/config.test.ts`：配置、lane 隔离、recovery、shutdown deadline 和 property 行为。
+- `apps/backend/test/e2e/ingest.e2e.test.ts`、`apps/backend/test/e2e/worker-admin.e2e.test.ts`、`apps/backend/test/e2e/recovery.e2e.test.ts`、`apps/backend/test/e2e/scheduling.e2e.test.ts`：真实 dist/API/Worker/SQLite 的 Node E2E；浏览器入口见 [`docs/testing/README.md`](../../testing/README.md)。
 
 ## 非目标/边界
 
-- legacy lane 仍存在；本规格不替代 legacy worker 规格。
+- `ProbeWorker` 仅消费 3 类探测 Job，详细合同见 [ProbeWorker 规范](../application/0002-legacy-ingestion-worker.md)。
 - Admin disabled 路径没有 Admin 运维面。
 - 当前已通过四个 Node E2E 和 Playwright browser E2E 的本地证据；未证明长时间双 Worker 压力/fencing、Docker Compose 部署或真实 RSS/Bilibili/OpenCLI 来源。
 - Docker 只通过显式 `bun run test:docker` 验收；当前 Docker CLI 缺失，未运行。真实来源只通过显式 `bun run test:real:rss`、`bun run test:real:aihot`、`bun run test:real:bilibili` 验收；当前缺少对应变量或外部前置，未运行。

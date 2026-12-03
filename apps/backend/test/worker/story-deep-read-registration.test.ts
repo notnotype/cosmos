@@ -11,7 +11,6 @@ import {
 const state = vi.hoisted(() => ({
     host: vi.fn(),
     start: vi.fn(async () => undefined),
-    enabled: true,
     publish: vi.fn(async () => {
         throw new Error("publication is not part of registration");
     }),
@@ -52,7 +51,6 @@ vi.mock("../../src/composition/prisma-cosmos-repository.js", () => ({
 }));
 vi.mock("../../src/worker/config.js", () => ({
     parseWorkerRuntimeConfig: () => ({
-        workflowHostEnabled: state.enabled,
         workerAdminEnabled: false,
         workerId: "registration-test",
         leaseMs: 60000,
@@ -87,7 +85,7 @@ afterEach(() => {
     vi.unstubAllEnvs();
 });
 
-it("registers deep read and fenced publication alongside the existing Story Agent only in the host branch", async () => {
+it("registers deep read and fenced publication alongside the existing Story Agent", async () => {
     vi.stubEnv("COSMOS_DATA_ROOT", resolve(".agent/tmp/task43-s2a-worker-registration"));
     vi.spyOn(process, "once").mockReturnValue(process);
     await import("../../src/entries/worker.js");
@@ -107,11 +105,4 @@ it("registers deep read and fenced publication alongside the existing Story Agen
     expect(actions.resolve("knowledge.enqueue-post-ingest@1")).toBeDefined();
     expect(createStoryDeepReadWorkflowDefinition().requiredActionRefs.every((ref) => actions.resolve(ref))).toBe(true);
     expect(state.publish).not.toHaveBeenCalled();
-    vi.resetModules();
-    state.host.mockClear();
-    state.start.mockClear();
-    state.enabled = false;
-    await import("../../src/entries/worker.js");
-    await vi.waitFor(() => expect(state.start).toHaveBeenCalledOnce());
-    expect(state.host).not.toHaveBeenCalled();
 });

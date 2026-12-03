@@ -30,8 +30,7 @@ import { IngestWorkflowControlService } from "../modules/workflow/index.js";
 import { createWorkerAgentInvocationV2Action } from "../worker/agent-action-v2.js";
 import { createWorkerAdminServer, type ComponentHealth, type WorkerAdminServer } from "../worker/admin/index.js";
 import { parseWorkerRuntimeConfig } from "../worker/config.js";
-import { IngestionService } from "../worker/ingestion-service.js";
-import { IngestionWorker } from "../worker/ingestion-worker.js";
+import { ProbeWorker } from "../worker/probe-worker.js";
 import { createProxyFetch, describeProxyConfig } from "../worker/proxy-fetch.js";
 import { WorkerRuntime } from "../worker/runtime.js";
 import { createScheduleQueue } from "../worker/scheduling.js";
@@ -135,13 +134,6 @@ export async function runBackendWorker(): Promise<void> {
     try {
         await core.initialize();
         await heartbeat("starting");
-        const ingestion = new IngestionService(
-            repository,
-            (source) => connectors.resolve(source),
-            logger,
-            mediaAcquirer,
-            core.storage.blobs,
-        );
         const probe = new ConnectorProbeService(
             repository,
             (source) => connectors.resolve(source),
@@ -170,87 +162,77 @@ export async function runBackendWorker(): Promise<void> {
             undefined,
             logger,
         );
-        const workflowHost = config.workflowHostEnabled
-            ? createWorkflowHost({
-                prisma: core.storage.prisma,
-                blobs: core.storage.blobs,
-                definitions: [
-                    createIngestWorkflowDefinition(),
-                    createMediaCleanupWorkflowDefinition(),
-                    createStoryAgentWorkflowDefinition(),
-                    createStoryDeepReadWorkflowDefinition(),
-                    createWorkspaceSynthesisWorkflowDefinition(),
-                ],
-                actions: [
-                    createWorkerAgentInvocationV2Action({
-                        models: new PrismaAgentModelResolver(
-                            core.storage.prisma,
-                            core.adapters.systemConfigRepo,
-                        ),
-                        secrets: core.storage.secrets,
-                    }),
-                    ...createIngestActions({
-                        resolveConnector: (source) => connectors.resolve(source),
-                        blobs: core.storage.blobs,
-                        domain: repository,
-                        unchangedItems: repository,
-                        mediaAcquirer,
-                        mediaRetrier: mediaAcquirer,
-                        retryCandidates: repository,
-                        connectorState: (source) =>
-                            resolveConnectorStateHandle(connectorStateStore, catalog, source, logger),
-                        knowledgeEnqueuer: core.services.postIngestKnowledge,
-                        logger,
-                    }),
-                    ...createMediaCleanupActions({ domain: repository, logger }),
-                    createStoryAgentSaveAction(core.adapters.storyAgentCandidateRepo),
-                    createStoryDeepReadPublishAction(repository),
-                    createWorkspaceArtifactPublishAction(core.adapters.workspaceSynthesis),
-                ],
-                owner: instanceId,
-                workerId: config.workerId,
-                leaseMs: config.leaseMs,
-                logger,
-                onAttemptStarted: (attempt) => workerAdminServer?.service.registerAttempt({
-                    ...attempt,
-                    lane: "workflow-activity",
+        const workflowHost = createWorkflowHost({
+            prisma: core.storage.prisma,
+            blobs: core.storage.blobs,
+            definitions: [
+                createIngestWorkflowDefinition(),
+                createMediaCleanupWorkflowDefinition(),
+                createStoryAgentWorkflowDefinition(),
+                createStoryDeepReadWorkflowDefinition(),
+                createWorkspaceSynthesisWorkflowDefinition(),
+            ],
+            actions: [
+                createWorkerAgentInvocationV2Action({
+                    models: new PrismaAgentModelResolver(
+                        core.storage.prisma,
+                        core.adapters.systemConfigRepo,
+                    ),
+                    secrets: core.storage.secrets,
                 }),
-                onAttemptFinished: (attemptId) => workerAdminServer?.service.finishAttempt(attemptId),
-            })
-            : null;
-
-        const workflowControl = workflowHost
-            ? new IngestWorkflowControlService({
-                store: workflowHost.store,
-                getSourceExecutionSnapshot: async (sourceId) => (await repository.getSource(sourceId)) ?? null,
-                getCheckpointSnapshot: (planId) => repository.getCheckpointSnapshot(planId),
-            })
-            : null;
-        const scheduleQueue = workflowControl
-            ? createScheduleQueue({
-                listScheduleTriggers: () => repository.listScheduleTriggers(),
-                queue: workflowControl,
-                logger,
-            })
-            : null;
-        const worker = new IngestionWorker(repository, ingestion, {
+                ...createIngestActions({
+                    resolveConnector: (source) => connectors.resolve(source),
+                    blobs: core.storage.blobs,
+                    domain: repository,
+                    unchangedItems: repository,
+                    mediaAcquirer,
+                    mediaRetrier: mediaAcquirer,
+                    retryCandidates: repository,
+                    connectorState: (source) =>
+                        resolveConnectorStateHandle(connectorStateStore, catalog, source, logger),
+                    knowledgeEnqueuer: core.services.postIngestKnowledge,
+                    logger,
+                }),
+                ...createMediaCleanupActions({ domain: repository, logger }),
+                createStoryAgentSaveAction(core.adapters.storyAgentCandidateRepo),
+                createStoryDeepReadPublishAction(repository),
+                createWorkspaceArtifactPublishAction(core.adapters.workspaceSynthesis),
+            ],
+            owner: instanceId,
+            workerId: config.workerId,
+            leaseMs: config.leaseMs,
+            logger,
+            onAttemptStarted: (attempt) => workerAdminServer?.service.registerAttempt({
+                ...attempt,
+                lane: "workflow-activity",
+            }),
+            onAttemptFinished: (attemptId) => workerAdminServer?.service.finishAttempt(attemptId),
+        });
+        const workflowControl = new IngestWorkflowControlService({
+            store: workflowHost.store,
+            getSourceExecutionSnapshot: async (sourceId) => (await repository.getSource(sourceId)) ?? null,
+            getCheckpointSnapshot: (planId) => repository.getCheckpointSnapshot(planId),
+        });
+        const scheduleQueue = createScheduleQueue({
+            listScheduleTriggers: () => repository.listScheduleTriggers(),
+            queue: workflowControl,
+            logger,
+        });
+        const probeWorker = new ProbeWorker(repository, {
             owner: instanceId,
             leaseMs: config.leaseMs,
             probe,
             configProbe,
             connectionProbe,
-            schedule: workflowHost === null,
             logger,
         });
         const executableActionRefs = new Set(
-            workflowHost?.actions.descriptors().map((descriptor) => descriptor.ref) ?? [],
+            workflowHost.actions.descriptors().map((descriptor) => descriptor.ref),
         );
-        const workflowEvidence = workflowHost
-            ? catalog.listWorkflowDefinitions().map((definition) => ({
-                ref: definition.ref,
-                manifestHash: definition.manifestHash,
-            }))
-            : [];
+        const workflowEvidence = catalog.listWorkflowDefinitions().map((definition) => ({
+            ref: definition.ref,
+            manifestHash: definition.manifestHash,
+        }));
         const actionEvidence = catalog.listActionDefinitions()
             .filter((definition) => executableActionRefs.has(definition.ref))
             .map((definition) => ({
@@ -269,12 +251,8 @@ export async function runBackendWorker(): Promise<void> {
             return {
                 migration: toWorkerComponentHealth(health.migrationStatus, checkedAt),
                 taskStore: storage,
-                definitionCatalog: workflowHost
-                    ? workerComponent("ready", checkedAt)
-                    : workerComponent("disabled", checkedAt),
-                actionRegistry: workflowHost
-                    ? workerComponent("ready", checkedAt)
-                    : workerComponent("disabled", checkedAt),
+                definitionCatalog: workerComponent("ready", checkedAt),
+                actionRegistry: workerComponent("ready", checkedAt),
                 connectorRegistry: workerComponent("ready", checkedAt),
                 valueStore: storage,
             } satisfies Record<string, ComponentHealth>;
@@ -291,22 +269,18 @@ export async function runBackendWorker(): Promise<void> {
                 authorize: config.workerAdminToken
                     ? (request) => request.headers.authorization === `Bearer ${config.workerAdminToken}`
                     : undefined,
-                lanes: workflowHost
-                    ? [
-                        { lane: "workflow-run" },
-                        { lane: "workflow-activity" },
-                        { lane: "workflow-completion" },
-                        { lane: "legacy" },
-                    ]
-                    : [{ lane: "legacy" }],
+                lanes: [
+                    { lane: "workflow-run" },
+                    { lane: "workflow-activity" },
+                    { lane: "workflow-completion" },
+                    { lane: "probe" },
+                ],
                 health: adminComponentHealth,
-                genericCapabilities: workflowHost
-                    ? ["source:read", "connector:execute", "workflow:execute", "library:write"]
-                    : ["source:read", "connector:execute"],
+                genericCapabilities: ["source:read", "connector:execute", "workflow:execute", "library:write"],
                 workflowEvidence,
                 actionEvidence,
                 connectorEvidence,
-                limits: { maxConcurrency: workflowHost ? 4 : 1 },
+                limits: { maxConcurrency: 4 },
                 onDrain: async () => {
                     await runtime?.requestShutdown("ADMIN_DRAIN");
                 },
@@ -328,14 +302,14 @@ export async function runBackendWorker(): Promise<void> {
             repository,
             workflowHost,
             workflowControl,
-            worker,
+            probeWorker,
             workerAdminServer,
             logger,
             closeLogger: () => logger.close(),
             config,
             instanceId,
             heartbeat,
-            queueScheduledWorkflowSources: scheduleQueue ?? (async () => undefined),
+            queueScheduledWorkflowSources: scheduleQueue,
             activeAttemptCount: () => workerAdminServer?.service.status().activeAttemptCount ?? 0,
         });
 
@@ -343,8 +317,7 @@ export async function runBackendWorker(): Promise<void> {
             intervalMs: config.pollMs,
             leaseMs: config.leaseMs,
             mode: process.env.NODE_ENV ?? "development",
-            workflowHostEnabled: config.workflowHostEnabled,
-            workflowActionRefs: workflowHost?.actions.descriptors().map((descriptor) => descriptor.ref) ?? [],
+            workflowActionRefs: workflowHost.actions.descriptors().map((descriptor) => descriptor.ref),
         });
         const stopForSignal = (reason: string): void => {
             void runtime?.requestShutdown(reason).then((result) => {

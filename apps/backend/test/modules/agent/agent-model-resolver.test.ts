@@ -89,7 +89,7 @@ describe("PrismaAgentModelResolver", () => {
             const resolver = new PrismaAgentModelResolver(repository.prisma, systemConfig);
 
             await expect(resolver.resolve(null)).resolves.toBeNull();
-            await systemConfig.setDefaultModelId(modelId);
+            await systemConfig.updateConfig({ defaultModelId: modelId }, () => {});
             await expect(resolver.resolve(null)).resolves.toMatchObject({ modelId: "namespace/agent-model" });
         });
     });

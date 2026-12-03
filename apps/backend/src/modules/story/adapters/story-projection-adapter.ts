@@ -14,7 +14,6 @@ export class PrismaStoryProjectionAdapter implements StoryProjectionWriterPort {
             entryId: string;
             revisionId: string;
             existingStoryId: string | null;
-            runId: string | null;
             workflowRunId?: string;
             item: NormalizedIngestItem;
         },
@@ -48,7 +47,6 @@ export class PrismaStoryProjectionAdapter implements StoryProjectionWriterPort {
                     type: "story.representation_projection_skipped.v1",
                     aggregateType: "Story",
                     aggregateId: storyId,
-                    runId: input.runId,
                     workflowRunId: input.workflowRunId ?? null,
                     payload: {
                         storyId,

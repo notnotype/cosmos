@@ -16,8 +16,8 @@
 | --- | --- | --- | --- |
 | GET `/system/config` | 无 | `{defaultModelId,defaultModel}` | 已实现；设置页详情、Story 预估 |
 | PUT `/system/config` | strict `{defaultModelId:string\|null}` | `{defaultModelId}` | 已实现；保存/清除默认模型 |
-| GET `/config/default-model` | 无 | `{modelId:string\|null}` | 旧读取保留 |
-| PUT `/config/default-model` | `{modelId:string\|null}` | `{modelId}` | 旧写入保留，共用选择有效性校验 |
+| GET `/config/default-model` | — | 已下线（404） | P2 清理已移除，改用 `GET /system/config` |
+| PUT `/config/default-model` | — | 已下线（404） | P2 清理已移除，改用 `PUT /system/config` |
 
 模型快照、价格兼容与费用字段见[公共合同](../spec/contracts/0001-public-contracts.md#模型定价与调用费用当前合同)。删除默认模型保留 ID、详情为 null；新 Story 请求入队前验证显式/默认模型存在且 Provider active，否则 409 且不建任务；幂等重放返回既有结果。设置页在配置无效时阻止生成。`storyAgentTimeoutSeconds` 默认 300 秒、范围 30–1800，新 Invocation 冻结单次尝试预算；Generation 和 Story Workflow Job/Attempt 查询仅公开固定错误码与安全消息，不返回原始错误或 Job result。字段、状态码及错误映射以 [Product API HTTP spec](../spec/interfaces/0002-product-api-http.md#task-42-当前合同补充)、[Web spec](../spec/interfaces/0005-web-client.md#task-42-当前合同补充)及 [ADR-0033](../adr/0033-story-agent-timeout-and-error-codes.md) 为准。`getSystemConfig` / `updateSystemConfig` 分别解析完整 GET 与已保存字段；删除/设置竞争仍可能形成失效默认值，详见下文凭证与恢复边界。Story 费用的目标及运行证据见 [Story API](0008-story-content-representation.md#task-42-费用合同已冻结并验收)和 [Task 42](../../.agents/tasks/42-default-model-ui-api/README.md)。
 

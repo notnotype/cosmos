@@ -9,10 +9,8 @@ export interface SystemConfigReader {
 
 export interface SystemConfigRepository extends SystemConfigReader {
     updateConfig(command: UpdateSystemConfigCommand, validateModel: (selection: { model: ConfiguredModelSnapshot; providerState: string | null } | null) => void): Promise<void>;
-    setDefaultModelId(modelId: string | null): Promise<void>;
     getSystemConfigWithModel(): Promise<SystemConfigDto>;
     getModelSelection(modelId: string): Promise<{ model: ConfiguredModelSnapshot; providerState: string | null } | null>;
-    setDefaultModelWithValidation(modelId: string, validate: (selection: { model: ConfiguredModelSnapshot; providerState: string | null } | null) => void): Promise<void>;
 }
 
 const modelIdSchema = z.string().trim().min(1).max(200);
@@ -44,25 +42,6 @@ export class SystemConfigService {
             throw Object.assign(new Error("Invalid model ID."), { code: "invalid_input" });
         }
         await this.repository.updateConfig(parsed.data, (selection) => this.validateModelSelection(selection));
-    }
-
-    async setDefaultModel(modelId: string | null): Promise<void> {
-        const parsed = updateSystemConfigCommandSchema.safeParse({ defaultModelId: modelId });
-        if (!parsed.success) {
-            throw Object.assign(new Error("Invalid model ID."), { code: "invalid_input" });
-        }
-        await this.setDefaultModelId(modelId);
-    }
-
-    async setDefaultModelId(modelId: string | null): Promise<void> {
-        if (modelId !== null && !modelIdSchema.safeParse(modelId).success) {
-            throw Object.assign(new Error("Invalid model ID."), { code: "invalid_input" });
-        }
-        if (modelId === null) {
-            await this.repository.setDefaultModelId(null);
-            return;
-        }
-        await this.repository.setDefaultModelWithValidation(modelId, (selection) => this.validateModelSelection(selection));
     }
 
     private validateModelSelection(selection: { model: ConfiguredModelSnapshot; providerState: string | null } | null): void {

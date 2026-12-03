@@ -1,8 +1,7 @@
-import type { JobSnapshot, RunSnapshot } from "@cosmos/api-views";
+import type { JobSnapshot } from "@cosmos/api-views";
 import type { WorkflowAttemptSnapshot } from "../../../shared/primitives/index.js";
 
 export interface WorkflowRunsHttpPort {
-    getRun(runId: string): Promise<RunSnapshot | null>;
     listRunJobs(runId: string): Promise<readonly JobSnapshot[]>;
     getJob(jobId: string): Promise<JobSnapshot | null>;
     listWorkflowAttempts(jobId: string): Promise<readonly WorkflowAttemptSnapshot[]>;

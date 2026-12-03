@@ -59,7 +59,7 @@ it("configures an isolated model that the current worker resolver can load witho
             id: "task40-default-model", providerId: "task40-acceptance-provider", modelId: "synthetic-default-model",
             name: "Isolated default model", contextWindow: 8_192, maxOutputTokens: 512,
         } });
-        await new PrismaSystemConfigRepository(repository.prisma).setDefaultModelId(fallback.id);
+        await new PrismaSystemConfigRepository(repository.prisma).updateConfig({ defaultModelId: fallback.id }, () => {});
         await expect(configured.models.resolve(null)).resolves.toMatchObject({ modelId: fallback.modelId });
         await expect(configured.models.resolve(configured.modelId)).resolves.toMatchObject({ modelId: acceptancePlan.model });
         await expect(configured.models.resolve("missing-model")).resolves.toBeNull();

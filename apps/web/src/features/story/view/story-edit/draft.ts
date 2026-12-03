@@ -77,6 +77,8 @@ export type Props = {
     onPinToBoard?: () => Promise<void>;
     onToggleFavorite?: () => Promise<void>;
     togglingFavorite?: boolean;
+    submitToggleReadState?: () => Promise<void>;
+    togglingReadState?: boolean;
     /** 打开拆分家族里的后继 Story（历史壳的「已拆分为 N 条」列表）。 */
     onOpenRelatedStory?: (storyId: string) => Promise<void>;
     /**

@@ -4,6 +4,7 @@ import type {
     BoardBlock,
     BoardDetail,
     CollectionSummary,
+    ReadStatusFilter,
     SavedView,
 } from "@cosmos/api-views";
 
@@ -13,7 +14,15 @@ import { Input } from "@/shared/ui/input";
 import { Separator } from "@/shared/ui/separator";
 
 import { BLOCK_TYPE_OPTIONS, blockLimit, blockTypeLabel, configString } from "./shared";
+import { messages } from "@/shared/copy/messages";
 import type { BoardCommands } from "./types";
+
+const READ_STATUS_OPTIONS: readonly ReadStatusFilter[] = [
+    "unread_or_updated",
+    "unread",
+    "updated",
+    "read",
+];
 
 
 export function SectionEditor({
@@ -100,6 +109,7 @@ export function BlockEditor({
     const [limit, setLimit] = useState(String(blockLimit(block, 20)));
     const savedViewId = configString(block, "savedViewId") ?? "";
     const collectionId = configString(block, "collectionId") ?? "";
+    const feedReadStatus = configString(block, "readStatus") ?? "";
 
     const submitLimit = (): void => {
         const parsed = Number(limit);
@@ -189,31 +199,58 @@ export function BlockEditor({
                 </label>
             </div>
             {block.type === "feed" ? (
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                    绑定视图
-                    <select
-                        aria-label="绑定保存视图"
-                        className="h-7 rounded-lg border border-input bg-background px-1 text-xs"
-                        value={savedViewId}
-                        onChange={(event) => {
-                            const next = event.target.value;
-                            const config: Record<string, unknown> = { ...block.config, limit: blockLimit(block, 20) };
-                            if (next === "") {
-                                delete config.savedViewId;
-                            } else {
-                                config.savedViewId = next;
-                            }
-                            void commands.updateBlockConfig(block.id, config);
-                        }}
-                    >
-                        <option value="">全部内容（不绑定）</option>
-                        {savedViews.map((view) => (
-                            <option key={view.id} value={view.id}>
-                                {view.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        绑定视图
+                        <select
+                            aria-label="绑定保存视图"
+                            className="h-7 rounded-lg border border-input bg-background px-1 text-xs"
+                            value={savedViewId}
+                            onChange={(event) => {
+                                const next = event.target.value;
+                                const config: Record<string, unknown> = { ...block.config, limit: blockLimit(block, 20) };
+                                if (next === "") {
+                                    delete config.savedViewId;
+                                } else {
+                                    config.savedViewId = next;
+                                }
+                                void commands.updateBlockConfig(block.id, config);
+                            }}
+                        >
+                            <option value="">全部内容（不绑定）</option>
+                            {savedViews.map((view) => (
+                                <option key={view.id} value={view.id}>
+                                    {view.name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {messages.home.blocks.feedReadStatusLabel}
+                        <select
+                            aria-label={messages.home.blocks.feedReadStatusLabel}
+                            className="h-7 rounded-lg border border-input bg-background px-1 text-xs"
+                            value={feedReadStatus}
+                            onChange={(event) => {
+                                const next = event.target.value;
+                                const config: Record<string, unknown> = { ...block.config, limit: blockLimit(block, 20) };
+                                if (next === "") {
+                                    delete config.readStatus;
+                                } else {
+                                    config.readStatus = next;
+                                }
+                                void commands.updateBlockConfig(block.id, config);
+                            }}
+                        >
+                            <option value="">{messages.home.blocks.feedReadStatusDefault}</option>
+                            {READ_STATUS_OPTIONS.map((option) => (
+                                <option key={option} value={option}>
+                                    {messages.readState.filters[option]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
             ) : null}
             {block.type === "collection" ? (
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -255,6 +292,7 @@ export function AddBlockForm({
 }) {
     const [type, setType] = useState<string>("feed");
     const [savedViewId, setSavedViewId] = useState("");
+    const [feedReadStatus, setFeedReadStatus] = useState("");
     const [collectionId, setCollectionId] = useState("");
     return (
         <div className="flex flex-wrap items-center gap-2">
@@ -271,19 +309,34 @@ export function AddBlockForm({
                 ))}
             </select>
             {type === "feed" ? (
-                <select
-                    aria-label="新增区块绑定视图"
-                    className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
-                    value={savedViewId}
-                    onChange={(event) => setSavedViewId(event.target.value)}
-                >
-                    <option value="">全部内容（不绑定）</option>
-                    {savedViews.map((view) => (
-                        <option key={view.id} value={view.id}>
-                            {view.name}
-                        </option>
-                    ))}
-                </select>
+                <>
+                    <select
+                        aria-label="新增区块绑定视图"
+                        className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+                        value={savedViewId}
+                        onChange={(event) => setSavedViewId(event.target.value)}
+                    >
+                        <option value="">全部内容（不绑定）</option>
+                        {savedViews.map((view) => (
+                            <option key={view.id} value={view.id}>
+                                {view.name}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        aria-label={messages.home.blocks.feedReadStatusLabel}
+                        className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+                        value={feedReadStatus}
+                        onChange={(event) => setFeedReadStatus(event.target.value)}
+                    >
+                        <option value="">{messages.home.blocks.feedReadStatusDefault}</option>
+                        {READ_STATUS_OPTIONS.map((option) => (
+                            <option key={option} value={option}>
+                                {messages.readState.filters[option]}
+                            </option>
+                        ))}
+                    </select>
+                </>
             ) : null}
             {type === "collection" ? (
                 <select
@@ -310,10 +363,14 @@ export function AddBlockForm({
                     if (type === "feed" && savedViewId !== "") {
                         config.savedViewId = savedViewId;
                     }
+                    if (type === "feed" && feedReadStatus !== "") {
+                        config.readStatus = feedReadStatus;
+                    }
                     if (type === "collection" && collectionId !== "") {
                         config.collectionId = collectionId;
                     }
                     setSavedViewId("");
+                    setFeedReadStatus("");
                     setCollectionId("");
                     void commands.createBlock(sectionId, type, config);
                 }}

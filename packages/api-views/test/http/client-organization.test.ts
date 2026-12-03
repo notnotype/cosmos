@@ -251,4 +251,71 @@ describe("HttpCosmosClient 用户组织", () => {
         expect(searchUrl).toContain("labelIds=label-a%2Clabel-b");
         expect(searchUrl).toContain("topicIds=topic-a");
     });
+
+    it("calls read-state endpoints (list/markRead/markUnread/batch)", async () => {
+        const requests: Array<{ url: string; init?: RequestInit }> = [];
+        const snapshot = {
+            storyId: "story-a",
+            status: "read",
+            lastSeenRevisionId: "rev-a",
+            updatedSinceLastSeen: false,
+            lastSeenAt: "2026-12-02T00:00:00.000Z",
+        };
+        const unreadSnapshot = {
+            storyId: "story-a",
+            status: "unread",
+            lastSeenRevisionId: null,
+            updatedSinceLastSeen: false,
+            lastSeenAt: null,
+        };
+        const client = new HttpCosmosClient({
+            baseUrl: "http://localhost:4310",
+            fetch: async (input, init) => {
+                requests.push({ url: String(input), init });
+                const url = String(input);
+                let body: unknown;
+                if (url.includes("/api/v1/read-states/removals")) {
+                    body = unreadSnapshot;
+                } else if (url.includes("/api/v1/read-states/batch")) {
+                    body = { items: [snapshot], updatedCount: 1 };
+                } else if (url.endsWith("/api/v1/read-states") && init?.method === "POST") {
+                    body = snapshot;
+                } else if (url.includes("/api/v1/read-states")) {
+                    body = { items: [snapshot] };
+                } else {
+                    throw new Error(`Unexpected request: ${url}`);
+                }
+                return new Response(JSON.stringify(body), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                });
+            },
+        });
+
+        const listedAll = await client.listReadStates();
+        expect(listedAll.items).toEqual([snapshot]);
+        expect(requests[0]?.url).toBe("http://localhost:4310/api/v1/read-states");
+
+        const listedFiltered = await client.listReadStates({ storyIds: ["story-a", "story-b"] });
+        expect(listedFiltered.items).toEqual([snapshot]);
+        expect(requests[1]?.url).toBe("http://localhost:4310/api/v1/read-states?storyIds=story-a%2Cstory-b");
+
+        const markedRead = await client.markStoryRead({ storyId: "story-a", revisionId: "rev-a" });
+        expect(markedRead).toEqual(snapshot);
+        expect(requests[2]?.url).toBe("http://localhost:4310/api/v1/read-states");
+        expect(JSON.parse(String(requests[2]?.init?.body))).toEqual({
+            storyId: "story-a",
+            revisionId: "rev-a",
+        });
+
+        const markedUnread = await client.markStoryUnread({ storyId: "story-a" });
+        expect(markedUnread).toEqual(unreadSnapshot);
+        expect(requests[3]?.url).toBe("http://localhost:4310/api/v1/read-states/removals");
+        expect(JSON.parse(String(requests[3]?.init?.body))).toEqual({ storyId: "story-a" });
+
+        const batched = await client.batchMarkStoriesRead({ storyIds: ["story-a"] });
+        expect(batched).toEqual({ items: [snapshot], updatedCount: 1 });
+        expect(requests[4]?.url).toBe("http://localhost:4310/api/v1/read-states/batch");
+        expect(JSON.parse(String(requests[4]?.init?.body))).toEqual({ storyIds: ["story-a"] });
+    });
 });

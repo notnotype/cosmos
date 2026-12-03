@@ -26,6 +26,8 @@ type	AssetErrorCode
 type	AssetSnapshot
 type	AssetStatus
 type	BackupSnapshot
+type	BatchMarkStoriesReadCommand
+type	BatchMarkStoriesReadResult
 type	BilibiliSourceConfig
 type	BlobRef
 type	BlockType
@@ -116,6 +118,7 @@ type	EventEnvelope
 type	EventSnapshot
 type	EvidenceRefContract
 type	ExecutionPlacement
+type	ExportedStoryReadState
 type	FavoriteCommand
 type	FavoriteItem
 type	FavoriteList
@@ -123,6 +126,7 @@ type	FavoriteTargetType
 type	FeedBlockConfig
 type	FeedItem
 type	FeedPage
+type	FeedQuery
 type	FixtureRssSourceConfig
 type	HealthResponse
 type	HttpCosmosClientOptions
@@ -151,6 +155,8 @@ type	LinkEntryStoryCommand
 type	LinkStoryEntityCommand
 type	ListWorkspacesQuery
 type	ManifestHash
+type	MarkStoryReadCommand
+type	MarkStoryUnreadCommand
 type	MediaCleanupCommand
 type	MediaCleanupEntry
 type	MediaCleanupReport
@@ -185,6 +191,9 @@ type	PublicAssetSnapshot
 type	Publisher
 type	PublisherKind
 type	PublisherMetrics
+type	ReadStateList
+type	ReadStateListQuery
+type	ReadStatusFilter
 type	RecoverRunCommand
 type	RemoveEntityAliasCommand
 type	RemoveEntityRelationCommand
@@ -265,6 +274,8 @@ type	StoryDetail
 type	StoryEntitySummary
 type	StoryEvidence
 type	StoryKeyFact
+type	StoryReadStateSnapshot
+type	StoryReadStatus
 type	StorySplitSuccessor
 type	StorySubtype
 type	StorySubtypePage
@@ -368,6 +379,8 @@ value	assetErrorCodes
 value	assetSnapshotSchema
 value	assetStatusSchema
 value	backupSnapshotSchema
+value	batchMarkStoriesReadCommandSchema
+value	batchMarkStoriesReadResultSchema
 value	bilibiliSearchSourceConfigSchema
 value	bilibiliSourceConfigSchema
 value	blobRefSchema
@@ -466,12 +479,14 @@ value	eventSnapshotSchema
 value	evidenceRefSchema
 value	evidenceStatusSchema
 value	executionPlacementSchema
+value	exportedStoryReadStateSchema
 value	favoriteCommandSchema
 value	favoriteItemSchema
 value	favoriteListSchema
 value	favoriteTargetTypeSchema
 value	feedItemSchema
 value	feedPageSchema
+value	feedQuerySchema
 value	fixtureRssSourceConfigSchema
 value	getSourceConfigurationSchema
 value	healthResponseSchema
@@ -502,6 +517,8 @@ value	linkEntryStoryCommandSchema
 value	linkStoryEntityCommandSchema
 value	listWorkspacesQuerySchema
 value	manifestHashSchema
+value	markStoryReadCommandSchema
+value	markStoryUnreadCommandSchema
 value	mediaCleanupCommandSchema
 value	mediaCleanupEntrySchema
 value	mediaCleanupReportSchema
@@ -540,6 +557,9 @@ value	publicAssetSnapshotSchema
 value	publisherKindSchema
 value	publisherMetricsSchema
 value	publisherSchema
+value	readStateListQuerySchema
+value	readStateListSchema
+value	readStatusFilterSchema
 value	recoverRunCommandSchema
 value	removeEntityAliasCommandSchema
 value	removeEntityRelationCommandSchema
@@ -622,6 +642,8 @@ value	storyDetailSchema
 value	storyEntitySummarySchema
 value	storyEvidenceSchema
 value	storyKeyFactSchema
+value	storyReadStateSnapshotSchema
+value	storyReadStatusSchema
 value	storySplitSuccessorMaxCount
 value	storySplitSuccessorMinCount
 value	storySplitSuccessorSchema

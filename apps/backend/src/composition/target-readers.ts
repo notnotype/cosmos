@@ -276,6 +276,64 @@ export function createCompositionTargetReaders(deps: {
             })
             .sort((left, right) => `${left.targetType}:${left.targetId}`.localeCompare(`${right.targetType}:${right.targetId}`));
     }
+    async function resolveStoryCurrentRevisionId(
+        storyId: string,
+    ): Promise<{ storyId: string; currentRevisionId: string | null } | null> {
+        const canonical = await resolveCanonicalStoryId(storyId);
+        if (!canonical) {
+            return null;
+        }
+        const story = await prisma.story.findUnique({
+            where: { id: canonical },
+            select: { id: true, currentRevisionId: true },
+        });
+        if (!story) {
+            return null;
+        }
+        return {
+            storyId: story.id,
+            currentRevisionId: story.currentRevisionId,
+        };
+    }
+
+    async function resolveStoryCurrentRevisionIds(
+        storyIds: readonly string[],
+    ): Promise<Map<string, { storyId: string; currentRevisionId: string | null }>> {
+        const uniqueInputIds = [...new Set(storyIds)];
+        if (uniqueInputIds.length === 0) {
+            return new Map();
+        }
+        const canonicalEntries = await Promise.all(
+            uniqueInputIds.map(async (inputId) => [inputId, await resolveCanonicalStoryId(inputId)] as const),
+        );
+        const canonicalIds = [
+            ...new Set(canonicalEntries.flatMap(([, canonicalId]) => (canonicalId ? [canonicalId] : []))),
+        ];
+        if (canonicalIds.length === 0) {
+            return new Map();
+        }
+        const stories = await prisma.story.findMany({
+            where: { id: { in: canonicalIds } },
+            select: { id: true, currentRevisionId: true },
+        });
+        const storyById = new Map(stories.map((story) => [story.id, story]));
+        const result = new Map<string, { storyId: string; currentRevisionId: string | null }>();
+        for (const [inputId, canonicalId] of canonicalEntries) {
+            if (!canonicalId) {
+                continue;
+            }
+            const story = storyById.get(canonicalId);
+            if (!story) {
+                continue;
+            }
+            result.set(inputId, {
+                storyId: story.id,
+                currentRevisionId: story.currentRevisionId,
+            });
+        }
+        return result;
+    }
+
 
     return {
         boardTargetReader: {
@@ -289,6 +347,8 @@ export function createCompositionTargetReaders(deps: {
         },
         organizeTargetReader: {
             resolveCanonicalStoryId,
+            resolveStoryCurrentRevisionId,
+            resolveStoryCurrentRevisionIds,
             resolveTargetId,
             resolveTargetTitles,
         },

@@ -13,6 +13,7 @@ import {
     type TemporalValue,
 } from "@cosmos/api-views";
 import type { PrismaClient } from "@prisma/client";
+import { toStoryReadStateSnapshot } from "../../../shared/primitives/index.js";
 import { parseJson } from "../../../shared/storage/index.js";
 import { entryRelationIndexByEntry, exactTemporalValue, toAssetSnapshot } from "../../content/index.js";
 
@@ -175,7 +176,7 @@ export class PrismaStoryReadAdapter {
         // User-organization state for this Story: attached labels and the
         // lightweight favorite flag (ADR-0009). Queried separately because
         // LabelAssignment/Favorite carry polymorphic targets, not Story FKs.
-        const [labelAssignments, favorite, evidenceLinks, topicMemberships] = await Promise.all([
+        const [labelAssignments, favorite, evidenceLinks, topicMemberships, readStateRow] = await Promise.all([
             this.prisma.labelAssignment.findMany({
                 where: { targetType: "story", targetId: canonicalId },
                 include: { label: { select: { id: true, name: true } } },
@@ -209,6 +210,9 @@ export class PrismaStoryReadAdapter {
                     currentRevision: { select: { role: true } },
                     topic: { include: { currentRevision: { select: { title: true } } } },
                 },
+            }),
+            this.prisma.storyReadState.findUnique({
+                where: { storyId: canonicalId },
             }),
         ]);
         return {
@@ -253,6 +257,7 @@ export class PrismaStoryReadAdapter {
                 name: assignment.label.name,
             })),
             favorited: favorite !== null,
+            readState: toStoryReadStateSnapshot(story.id, story.currentRevision.id, readStateRow),
             evidence: evidenceLinks.map((link) => ({
                 entryId: link.entryId,
                 sourceId: link.entry.sourceInstance.id,

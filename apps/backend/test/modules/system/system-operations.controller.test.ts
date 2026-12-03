@@ -13,6 +13,7 @@ const payload: UserDataExport = {
         savedViews: 0,
         boards: 0,
         spotlightPlacements: 0,
+        readStates: 0,
         targets: 1,
     },
     data: {
@@ -31,6 +32,7 @@ const payload: UserDataExport = {
         savedViews: [],
         boards: [],
         spotlightPlacements: [],
+        readStates: [],
         targets: [{ targetType: "story", targetId: "story-a", title: "Story a", webUrl: null }],
     },
 };

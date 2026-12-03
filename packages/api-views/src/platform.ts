@@ -13,6 +13,7 @@ import {
     boardDetailSchema,
     spotlightPlacementSchema,
 } from "./board.js";
+import { exportedStoryReadStateSchema } from "./read-state.js";
 
 export const storageStatsSchema = z.object({
     databaseBytes: z.number().int().nonnegative(),
@@ -75,6 +76,7 @@ export const userDataExportSchema = z.object({
         savedViews: z.number().int().nonnegative(),
         boards: z.number().int().nonnegative(),
         spotlightPlacements: z.number().int().nonnegative(),
+        readStates: z.number().int().nonnegative().optional(),
         targets: z.number().int().nonnegative(),
     }).strict(),
     data: z.object({
@@ -85,6 +87,7 @@ export const userDataExportSchema = z.object({
         savedViews: savedViewSchema.array(),
         boards: boardDetailSchema.array(),
         spotlightPlacements: spotlightPlacementSchema.array(),
+        readStates: exportedStoryReadStateSchema.array().optional(),
         targets: userDataExportTargetSchema.array(),
     }).strict(),
 }).strict();

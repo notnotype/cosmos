@@ -21,7 +21,7 @@ import { createTopicCoalescer } from "./live-coalesce";
 
 export type StreamState = "connecting" | "connected" | "unavailable";
 
-export type LiveTopic = "library" | "automation" | "stories" | "artifacts" | "candidates" | "workspaces";
+export type LiveTopic = "library" | "automation" | "stories" | "artifacts" | "candidates" | "workspaces" | "read-states";
 
 const COALESCE_MS = 300;
 
@@ -49,6 +49,10 @@ const TOPIC_BY_EVENT: Readonly<Record<string, LiveTopic>> = {
     "workspace.deleted.v1": "workspaces",
     "workspace.interaction_updated.v1": "workspaces",
     "workspace.revision_published.v1": "workspaces",
+    "read_state.marked_read.v1": "read-states",
+    "read_state.marked_unread.v1": "read-states",
+    "read_state.batch_marked_read.v1": "read-states",
+    "read_state.merged.v1": "read-states",
 };
 
 type LiveContextValue = {

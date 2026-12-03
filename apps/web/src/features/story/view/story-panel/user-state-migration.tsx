@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 import type { StoryUserStateSnapshot } from "@/features/story/model/story-user-state";
 import { Button } from "@/shared/ui/button";
+import { messages } from "@/shared/copy/messages";
 
 
 const emptySelection = {
     favorite: false,
+    readState: false,
     labelIds: [] as string[],
     collectionIds: [] as string[],
     annotationIds: [] as string[],
@@ -89,6 +91,7 @@ export function StoryUserStateMigrationSection({ busy, onLoadSource, onMigrate, 
     const targetOptions = family.filter((member) => member.storyId !== sourceStoryId);
     const summary = [
         selection.favorite ? "收藏 1" : null,
+        selection.readState ? messages.readState.migrationSummary : null,
         selection.labelIds.length > 0 ? `标签 ${selection.labelIds.length}` : null,
         selection.collectionIds.length > 0 ? `收藏夹 ${selection.collectionIds.length}` : null,
         selection.annotationIds.length > 0 ? `批注 ${selection.annotationIds.length}` : null,
@@ -98,7 +101,8 @@ export function StoryUserStateMigrationSection({ busy, onLoadSource, onMigrate, 
     ].filter((part): part is string => part !== null);
     const selectedCount = selection.labelIds.length + selection.collectionIds.length
         + selection.annotationIds.length + selection.spotlightPlacementIds.length
-        + (selection.favorite ? 1 : 0);
+        + (selection.favorite ? 1 : 0)
+        + (selection.readState ? 1 : 0);
 
     const submit = async (): Promise<void> => {
         if (!targetStoryId || targetStoryId === sourceStoryId) {
@@ -124,7 +128,7 @@ export function StoryUserStateMigrationSection({ busy, onLoadSource, onMigrate, 
         setSelection(emptySelection);
     };
 
-    const toggle = (key: keyof Omit<typeof emptySelection, "favorite">, id: string): void => {
+    const toggle = (key: keyof Omit<typeof emptySelection, "favorite" | "readState">, id: string): void => {
         setSelection((current) => {
             const ids = current[key];
             return {
@@ -215,6 +219,23 @@ export function StoryUserStateMigrationSection({ busy, onLoadSource, onMigrate, 
                                 }}
                             />
                             收藏
+                        </label>
+                    )}
+                    {source.readState === true && (
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                aria-label={messages.readState.migrationLabel}
+                                disabled={busy}
+                                checked={selection.readState}
+                                onChange={(event) => {
+                                    setSelection((current) => ({
+                                        ...current,
+                                        readState: event.target.checked,
+                                    }));
+                                }}
+                            />
+                            {messages.readState.migrationLabel}
                         </label>
                     )}
                     {source.labels.map((label) => (

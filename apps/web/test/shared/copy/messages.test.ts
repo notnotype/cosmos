@@ -34,6 +34,7 @@ describe("集中文案模块", () => {
             "notices",
             "organize",
             "pages",
+            "readState",
             "reading",
             "shell",
             "workspaces",

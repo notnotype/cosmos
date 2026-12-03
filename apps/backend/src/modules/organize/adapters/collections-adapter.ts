@@ -1,6 +1,11 @@
 import type { CollectionDetail, CollectionList, CollectionSummary, FavoriteList } from "@cosmos/api-views";
 import type { PrismaClient } from "@prisma/client";
-import { CollectionNotFoundError, StoryNotFoundError, type FavoriteTargetType } from "../../../shared/primitives/index.js";
+import {
+    CollectionNotFoundError,
+    StoryNotFoundError,
+    toStoryReadStateSnapshot,
+    type FavoriteTargetType,
+} from "../../../shared/primitives/index.js";
 import { appendDomainEventRaw } from "../../workflow/index.js";
 import type { OrganizeTargetReaderPort } from "../ports/organize.port.js";
 
@@ -22,10 +27,20 @@ export class PrismaCollectionsAdapter {
             orderBy: { createdAt: "asc" },
             include: {
                 story: {
-                    include: { currentRevision: { select: { title: true } } },
+                    select: {
+                        currentRevisionId: true,
+                        currentRevision: { select: { title: true } },
+                    },
                 },
             },
         });
+        const storyIds = items.map((item) => item.storyId);
+        const readStates = storyIds.length > 0
+            ? await this.prisma.storyReadState.findMany({
+                where: { storyId: { in: storyIds } },
+            })
+            : [];
+        const readStateByStoryId = new Map(readStates.map((row) => [row.storyId, row]));
         return {
             id: collection.id,
             name: collection.name,
@@ -36,6 +51,11 @@ export class PrismaCollectionsAdapter {
                 storyId: item.storyId,
                 title: item.story.currentRevision?.title ?? "",
                 addedAt: item.createdAt.toISOString(),
+                readState: toStoryReadStateSnapshot(
+                    item.storyId,
+                    item.story.currentRevisionId,
+                    readStateByStoryId.get(item.storyId) ?? null,
+                ),
             })),
         };
     }

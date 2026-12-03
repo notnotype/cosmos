@@ -800,8 +800,22 @@ model SavedView {
   publishedBefore String?
   labelIdsJson    String
   topicIdsJson    String
+  readStatus      String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+}
+
+// Per-story global read marker (ADR-0009 style FK-free user state so deleting
+// or merging stories never silently drops exportable history).
+model StoryReadState {
+  id                 String   @id @default(cuid())
+  storyId            String   @unique
+  lastSeenRevisionId String
+  lastSeenAt         DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([lastSeenRevisionId])
 }
 
 // Configurable dashboard root. Multi-board entity with one application-seeded

@@ -342,6 +342,95 @@ describe("Story user-state migration", () => {
             expect((await repository.story("story-shell"))?.favorited).toBe(true);
         });
     });
+
+    it("migrates readState to successor as updated, supports undo, dedupes target state, and rejects missing source readState", async () => {
+        await withRepositoryFixture(async (repository, prisma) => {
+            const family = await seedSplitFamily(repository, prisma);
+
+            // Missing source readState must fail with conflict and write no event.
+            await expect(repository.migrateStoryUserState({
+                sourceStoryId: "story-shell",
+                targetStoryId: family.successorAId,
+                favorite: false,
+                readState: true,
+                labelIds: [],
+                collectionIds: [],
+                annotationIds: [],
+                spotlightPlacementIds: [],
+            })).rejects.toThrow(StoryUserStateMigrationConflictError);
+            expect(await prisma.domainEvent.count({
+                where: { type: "story.user_state_migrated.v1" },
+            })).toBe(0);
+
+            // Mark shell read on its own revision, then migrate readState to successor A.
+            await repository.markStoryRead({ storyId: "story-shell" });
+            const moved = await repository.migrateStoryUserState({
+                sourceStoryId: "story-shell",
+                targetStoryId: family.successorAId,
+                favorite: false,
+                readState: true,
+                labelIds: [],
+                collectionIds: [],
+                annotationIds: [],
+                spotlightPlacementIds: [],
+                actor: "user",
+                reason: "迁移阅读记录到主后继",
+            });
+            expect(moved.readState).toEqual({ moved: 1, deduped: 0 });
+
+            // Successor A inherits the shell's lastSeenRevisionId, so against its own
+            // newer revision it projects as "updated" rather than losing history.
+            const successorAfterMove = await repository.story(family.successorAId);
+            expect(successorAfterMove?.readState).toMatchObject({
+                storyId: family.successorAId,
+                status: "updated",
+                lastSeenRevisionId: "rev-story-shell",
+                updatedSinceLastSeen: true,
+            });
+            const shellAfterMove = await repository.story("story-shell");
+            expect(shellAfterMove?.readState).toMatchObject({
+                storyId: "story-shell",
+                status: "unread",
+                lastSeenRevisionId: null,
+            });
+
+            // Reverse direction acts as undo.
+            const undone = await repository.migrateStoryUserState({
+                sourceStoryId: family.successorAId,
+                targetStoryId: "story-shell",
+                favorite: false,
+                readState: true,
+                labelIds: [],
+                collectionIds: [],
+                annotationIds: [],
+                spotlightPlacementIds: [],
+            });
+            expect(undone.readState).toEqual({ moved: 1, deduped: 0 });
+            expect((await repository.story("story-shell"))?.readState?.status).toBe("read");
+            expect((await repository.story(family.successorAId))?.readState?.status).toBe("unread");
+
+            // When target already has a readState, target's row wins and source row is deduped.
+            await repository.markStoryRead({ storyId: family.successorAId });
+            const deduped = await repository.migrateStoryUserState({
+                sourceStoryId: "story-shell",
+                targetStoryId: family.successorAId,
+                favorite: false,
+                readState: true,
+                labelIds: [],
+                collectionIds: [],
+                annotationIds: [],
+                spotlightPlacementIds: [],
+            });
+            expect(deduped.readState).toEqual({ moved: 0, deduped: 1 });
+            expect((await repository.story(family.successorAId))?.readState).toMatchObject({
+                status: "read",
+                lastSeenRevisionId: successorAfterMove!.story.revisionId,
+            });
+            expect(await prisma.storyReadState.count({
+                where: { storyId: "story-shell" },
+            })).toBe(0);
+        });
+    });
 });
 
 /** 本文件的场景包装：共享生命周期之上把用例正文交回给调用点。 */

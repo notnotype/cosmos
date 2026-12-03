@@ -1,13 +1,15 @@
 import {
     useCallback,
+    useEffect,
     useRef,
     useState,
 } from "react";
 import {
     type FeedItem,
-    type SourceSnapshot,
     type SavedView,
     type SearchQuery,
+    type SourceSnapshot,
+    type StoryReadStateSnapshot,
 } from "@cosmos/api-views";
 import {
     client,
@@ -63,6 +65,14 @@ export function useFeedWorkspace(
     const sourceList = useGuardedList(setSources);
     const [savedViewName, setSavedViewName] = useState("");
     const [loadingMore, setLoadingMore] = useState(false);
+    const feedRef = useRef<readonly FeedItem[]>([]);
+    useEffect(() => {
+        feedRef.current = feed;
+    }, [feed]);
+    const [togglingStoryIds, setTogglingStoryIds] = useState<ReadonlySet<string>>(() => new Set());
+    const togglingStoryIdsRef = useRef<Set<string>>(new Set());
+    const [markingPageRead, setMarkingPageRead] = useState(false);
+    const markingPageReadRef = useRef(false);
     const refresh = useCallback(async (): Promise<void> => {
         const generation = searchGeneration.current;
         // 用户可变列表的版本必须在**发起抓取之前**取：落地时若用户已经改过，这批快照就是旧的。
@@ -139,8 +149,8 @@ export function useFeedWorkspace(
         }
         const values = searchForm.getValues();
         ctx.setError(null);
-        // SavedView 合同只有关键词/来源/时间/分类/Topic（LIB-005 的「状态」等条件属 Phase 4），
-        // 带了存不下的条件就拒绝保存，而不是让条件被静默丢掉。
+        // SavedView 合同支持关键词/来源/时间/分类/Topic/阅读状态；
+        // 带了作者/媒体类型/录入状态等存不下的条件就拒绝保存，而不是让条件被静默丢掉。
         const unsupported: (string | null)[] = [
             values.author?.trim() ? messages.notices.feed.fieldLabels.author : null,
             values.contentKind ? messages.notices.feed.fieldLabels.contentKind : null,
@@ -161,6 +171,7 @@ export function useFeedWorkspace(
                     publishedBefore: toBoundaryIso(values.publishedBefore, true) ?? null,
                     labelIds: values.labelIds,
                     topicIds: values.topicIds,
+                    readStatus: values.readStatus || null,
                 },
             });
             setSavedViewName("");
@@ -180,6 +191,7 @@ export function useFeedWorkspace(
             publishedBefore: toDateInputValue(view.publishedBefore),
             labelIds: view.labelIds,
             topicIds: view.topicIds,
+            readStatus: view.readStatus ?? "",
             // 视图存不下这三个条件（LIB-005，Phase 4），套用时显式清空，
             // 否则表单会残留上一次搜索的作者/媒体筛选。
             author: "",
@@ -195,6 +207,7 @@ export function useFeedWorkspace(
                 publishedBefore: view.publishedBefore ?? undefined,
                 labelIds: view.labelIds.join(",") || undefined,
                 topicIds: view.topicIds.join(",") || undefined,
+                readStatus: view.readStatus ?? undefined,
                 limit: 20,
             };
             const generation = beginSearch(query);
@@ -255,6 +268,81 @@ export function useFeedWorkspace(
         }
     };
 
+    const toggleItemReadState = useCallback(async (storyId: string, nextRead: boolean): Promise<void> => {
+        if (togglingStoryIdsRef.current.has(storyId)) {
+            return;
+        }
+        togglingStoryIdsRef.current.add(storyId);
+        setTogglingStoryIds(new Set(togglingStoryIdsRef.current));
+        ctx.setError(null);
+        try {
+            const snapshot = nextRead
+                ? await client.markStoryRead({ storyId })
+                : await client.markStoryUnread({ storyId });
+            setFeed((current) =>
+                current.map((item) => (item.storyId === storyId ? { ...item, readState: snapshot } : item)),
+            );
+            const currentSearch = activeSearchRef.current;
+            if (currentSearch?.readStatus) {
+                const generation = searchGeneration.current;
+                const result = await client.search(currentSearch);
+                if (isSearchWriteCurrent(generation)) {
+                    setFeed(result.items);
+                    setNextCursor(result.nextCursor);
+                }
+            }
+            ctx.setNotice(nextRead ? messages.notices.story.markedRead : messages.notices.story.markedUnread);
+        } catch (caught) {
+            ctx.setError(readError(caught));
+        } finally {
+            togglingStoryIdsRef.current.delete(storyId);
+            setTogglingStoryIds(new Set(togglingStoryIdsRef.current));
+        }
+    }, [isSearchWriteCurrent]);
+
+    const markCurrentPageRead = useCallback(async (): Promise<void> => {
+        const storyIds = [
+            ...new Set(
+                feedRef.current
+                    .filter((item) => item.readState?.status !== "read")
+                    .map((item) => item.storyId),
+            ),
+        ];
+        if (storyIds.length === 0 || markingPageReadRef.current) {
+            return;
+        }
+        markingPageReadRef.current = true;
+        setMarkingPageRead(true);
+        ctx.setError(null);
+        try {
+            const result = await client.batchMarkStoriesRead({ storyIds });
+            const byStoryId = new Map<string, StoryReadStateSnapshot>(
+                result.items.map((item) => [item.storyId, item]),
+            );
+            setFeed((current) =>
+                current.map((item) => {
+                    const next = byStoryId.get(item.storyId);
+                    return next ? { ...item, readState: next } : item;
+                }),
+            );
+            const currentSearch = activeSearchRef.current;
+            if (currentSearch?.readStatus) {
+                const generation = searchGeneration.current;
+                const refreshed = await client.search(currentSearch);
+                if (isSearchWriteCurrent(generation)) {
+                    setFeed(refreshed.items);
+                    setNextCursor(refreshed.nextCursor);
+                }
+            }
+            ctx.setNotice(messages.notices.feed.batchMarkedRead(result.updatedCount));
+        } catch (caught) {
+            ctx.setError(readError(caught));
+        } finally {
+            markingPageReadRef.current = false;
+            setMarkingPageRead(false);
+        }
+    }, [isSearchWriteCurrent]);
+
 
     return {
         activeSearch,
@@ -265,6 +353,8 @@ export function useFeedWorkspace(
         feed,
         isSearchWriteCurrent,
         loadMore,
+        markCurrentPageRead,
+        markingPageRead,
         loadingMore,
         nextCursor,
         refresh,
@@ -275,5 +365,7 @@ export function useFeedWorkspace(
         setFeed,
         setNextCursor,
         setSavedViewName,
+        toggleItemReadState,
+        togglingStoryIds,
     };
 }

@@ -10,6 +10,7 @@ import { useNoticeToast } from "@/shared/shell/use-notice-toast";
 import { useStoryWorkspace } from "@/features/story";
 import { useTopicWorkspace } from "@/features/topics";
 
+import { useLiveTopic } from "@/shared/shell/live-provider";
 import { PageBanners } from "@/shared/shell/page-banners";
 import { Button } from "@/shared/ui/button";
 import { messages } from "@/shared/copy/messages";
@@ -60,6 +61,10 @@ export function TopicDetail({ topicId }: { topicId: string }) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void read();
     }, [read]);
+
+    useLiveTopic("read-states", () => {
+        void read();
+    });
 
     const actions = createTopicDetailActions({ reload: read, setError, topic, topicApi });
 

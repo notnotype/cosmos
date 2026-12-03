@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-02（Workspace v1：新增 `WorkspacesClient` 11 个工作区方法并接入 `HttpCosmosClient`）。
+2026-12-03（ReadState v1：`ContentClient.feed`/`search` 支持 `readStatus`，`OrganizationClient` 新增 4 个阅读状态方法）。
 
 ## 组件定位
 
@@ -114,8 +114,8 @@ options 注入。EventSource 默认从 globalThis 读取；运行时没有 Event
 | `testSource(sourceId,idempotencyKey?)` | `POST /api/v1/sources/:encodedId/test` | 可选 `idempotency-key`（≤300 字符） | `JobSnapshot` |
 | `triggerSource(sourceId,{idempotencyKey?})` | `POST /api/v1/sources/:encodedId/runs` | 可选 `idempotency-key`（≤300 字符）；未启用 Source 返回 409 | `RunSnapshot` |
 | `getJob(jobId)` | `GET /api/v1/jobs/:encodedId` | path encoded | `JobSnapshot` |
-| `feed({cursor?,limit?})` | `GET /api/v1/feed` | URLSearchParams；只在 truthy 时发送 cursor/limit | `FeedPage` |
-| `search(query)` | `GET /api/v1/search` | text/sourceId/date/cursor/limit 按 truthy 发送 | `SearchPage` |
+| `feed({cursor?,limit?,readStatus?})` | `GET /api/v1/feed` | URLSearchParams；只在 truthy 时发送 cursor/limit/readStatus | `FeedPage` |
+| `search(query)` | `GET /api/v1/search` | text/sourceId/date/readStatus/cursor/limit 按 truthy 发送 | `SearchPage` |
 | `story(storyId)` | `GET /api/v1/stories/:encodedId` | path encoded | `StoryDetail` |
 | `entries(query?)` | `GET /api/v1/entries` | sourceId/cursor/limit 按 truthy 发送 | `EntryPage` |
 | `entry(entryId)` | `GET /api/v1/entries/:encodedId` | path encoded | `EntryDetail` |
@@ -148,6 +148,7 @@ Phase 2 编排方法（同一 transport 形态：先 parse 命令 schema，再 P
 | `listFavorites` / `setFavorite` / `unsetFavorite` | `GET /api/v1/favorites`、`POST /favorites`、`/favorites/removals` | `FavoriteList`、`UserOrganizationAck` |
 | `listAnnotations(query)` / `createAnnotation` / `updateAnnotation` / `deleteAnnotation` | `GET /api/v1/annotations`、`POST /annotations`、`PATCH /annotations/:encodedId`、`POST /annotations/:encodedId/removals` | `AnnotationList`、`Annotation`、`UserOrganizationAck` |
 | `listSavedViews` / `createSavedView` / `updateSavedView` / `deleteSavedView` | `GET /api/v1/saved-views`、`POST /saved-views`、`PATCH /saved-views/:encodedId`、`POST /saved-views/:encodedId/removals` | `SavedViewList`、`SavedView`、`UserOrganizationAck` |
+| `listReadStates(storyIds?)` / `markStoryRead` / `markStoryUnread` / `batchMarkStoriesRead` | `GET /api/v1/read-states`、`POST /read-states`、`/removals`、`/batch` | `ReadStateList`、`StoryReadStateSnapshot`、`UserOrganizationAck`、`BatchMarkStoriesReadResult` |
 | `listBoards` / `getBoard` / `ensureDefaultBoard` | `GET /api/v1/boards`、`/boards/:encodedId`、`POST /boards/ensure-default` | `BoardList`、`BoardDetail` |
 | `createBoard` / `updateBoard` / `deleteBoard` | `POST /api/v1/boards`、`PATCH /boards/:encodedId`、`POST /boards/:encodedId/removals` | `BoardDetail`、`BoardCommandAck` |
 | `createBoardSection` / `updateBoardSection` / `deleteBoardSection` | `POST /api/v1/board-sections`、`PATCH /board-sections/:encodedId`、`POST /board-sections/:encodedId/removals` | `BoardDetail`、`BoardCommandAck` |

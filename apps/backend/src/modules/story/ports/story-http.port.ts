@@ -51,6 +51,7 @@ export interface StoryHttpPort {
         sourceStoryId: string;
         targetStoryId: string;
         favorite: boolean;
+        readState?: boolean;
         labelIds: readonly string[];
         collectionIds: readonly string[];
         annotationIds: readonly string[];

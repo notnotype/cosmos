@@ -92,6 +92,7 @@ export const organize = {
         conditionTo: (date: string) => `到 ${date}`,
         conditionLabels: (count: number) => `${count} 个标签`,
         conditionTopics: (count: number) => `${count} 个话题`,
+        conditionReadStatus: (label: string) => `阅读状态：${label}`,
         noConditions: "没有条件（等同全部内容）",
     },
     artifacts: {

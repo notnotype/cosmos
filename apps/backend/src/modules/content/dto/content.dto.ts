@@ -3,6 +3,7 @@ import {
     contentRebuildCommandSchema,
     contentSelectionCommandSchema,
     entryListQuerySchema,
+    feedQuerySchema,
     linkEntryRelationCommandSchema,
     mediaCleanupCommandSchema,
     searchQuerySchema,
@@ -17,7 +18,9 @@ import { SchemaPipe } from "../../../shared/http/index.js";
 export type ContentRebuildCommand = z.output<typeof contentRebuildCommandSchema>;
 export type ContentSelectionCommand = z.output<typeof contentSelectionCommandSchema>;
 export type EntryListQuery = z.output<typeof entryListQuerySchema>;
+export type FeedQuery = z.output<typeof feedQuerySchema>;
 
+export const feedQueryPipe = new SchemaPipe<FeedQuery>(feedQuerySchema);
 export const searchQueryPipe = new SchemaPipe<SearchQuery>(searchQuerySchema);
 export const entryListQueryPipe = new SchemaPipe<EntryListQuery>(entryListQuerySchema);
 export const contentRebuildPipe = new SchemaPipe<ContentRebuildCommand>(contentRebuildCommandSchema, {

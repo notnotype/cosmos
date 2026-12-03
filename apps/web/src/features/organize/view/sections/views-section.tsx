@@ -119,5 +119,12 @@ function describeConditions(view: SavedView): string {
     if (view.topicIds.length > 0) {
         parts.push(messages.organize.views.conditionTopics(view.topicIds.length));
     }
+    if (view.readStatus) {
+        parts.push(
+            messages.organize.views.conditionReadStatus(
+                messages.readState.filters[view.readStatus],
+            ),
+        );
+    }
     return parts.length === 0 ? messages.organize.views.noConditions : parts.join(" · ");
 }

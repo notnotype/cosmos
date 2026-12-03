@@ -34,6 +34,8 @@ type Props = {
     onDeleteAnnotation?: (annotationId: string) => Promise<void>;
     onPinToBoard?: () => Promise<void>;
     onToggleFavorite?: () => Promise<void>;
+    submitToggleReadState?: () => Promise<void>;
+    togglingReadState?: boolean;
 };
 
 export function StoryMarkingEditor({
@@ -52,6 +54,8 @@ export function StoryMarkingEditor({
     onDeleteAnnotation,
     onPinToBoard,
     onToggleFavorite,
+    submitToggleReadState,
+    togglingReadState = false,
 }: Props) {
     /** 收藏请求进行中：按钮据此禁用，避免连点产生两条 toggle。 */
     const [togglingFavorite, setTogglingFavorite] = useState(false);
@@ -106,6 +110,8 @@ export function StoryMarkingEditor({
                 ? runAction(() => onUpdateAnnotation(annotationId, input))
                 : Promise.resolve()}
             togglingFavorite={togglingFavorite}
+            submitToggleReadState={submitToggleReadState ? () => runAction(submitToggleReadState) : undefined}
+            togglingReadState={togglingReadState}
         />
     );
 }

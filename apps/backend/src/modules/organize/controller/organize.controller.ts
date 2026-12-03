@@ -4,6 +4,7 @@ import { mapDomainCommandError } from "../../../shared/http/index.js";
 import type { OrganizeHttpPort } from "../ports/organize-http.port.js";
 import {
     annotationTargetQueryPipe,
+    batchMarkStoriesReadPipe,
     collectionItemPipe,
     createAnnotationPipe,
     createCollectionPipe,
@@ -11,11 +12,15 @@ import {
     createSavedViewPipe,
     favoritePipe,
     labelAssignmentPipe,
+    markStoryReadPipe,
+    markStoryUnreadPipe,
+    readStateListQueryPipe,
     updateAnnotationPipe,
     updateCollectionPipe,
     updateLabelPipe,
     updateSavedViewPipe,
     type AnnotationTargetQuery,
+    type BatchMarkStoriesReadCommand,
     type CollectionItemCommand,
     type CreateAnnotationCommand,
     type CreateCollectionCommand,
@@ -23,6 +28,9 @@ import {
     type CreateSavedViewCommand,
     type FavoriteCommand,
     type LabelAssignmentCommand,
+    type MarkStoryReadCommand,
+    type MarkStoryUnreadCommand,
+    type ReadStateListQuery,
     type UpdateAnnotationCommand,
     type UpdateCollectionCommand,
     type UpdateLabelCommand,
@@ -328,6 +336,56 @@ export class OrganizeController {
         try {
             await this.organize.deleteSavedView(savedViewId);
             return { ok: true, id: savedViewId, action: "saved_view.deleted" };
+        } catch (error) {
+            mapDomainCommandError(error);
+        }
+    }
+
+    @Get("read-states")
+    async listReadStates(@Query(readStateListQueryPipe) query: ReadStateListQuery) {
+        try {
+            if (query.storyIds !== undefined) {
+                const storyIds = query.storyIds
+                    .split(",")
+                    .map((id) => id.trim())
+                    .filter((id) => id.length > 0);
+                return await this.organize.listReadStates({ storyIds });
+            }
+            return await this.organize.listReadStates({});
+        } catch (error) {
+            mapDomainCommandError(error);
+        }
+    }
+
+    @Post("read-states")
+    async markStoryRead(@Body(markStoryReadPipe) parsed: MarkStoryReadCommand) {
+        try {
+            return await this.organize.markStoryRead({
+                storyId: parsed.storyId,
+                revisionId: parsed.revisionId,
+            });
+        } catch (error) {
+            mapDomainCommandError(error);
+        }
+    }
+
+    @Post("read-states/removals")
+    async markStoryUnread(@Body(markStoryUnreadPipe) parsed: MarkStoryUnreadCommand) {
+        try {
+            return await this.organize.markStoryUnread({
+                storyId: parsed.storyId,
+            });
+        } catch (error) {
+            mapDomainCommandError(error);
+        }
+    }
+
+    @Post("read-states/batch")
+    async batchMarkStoriesRead(@Body(batchMarkStoriesReadPipe) parsed: BatchMarkStoriesReadCommand) {
+        try {
+            return await this.organize.batchMarkStoriesRead({
+                storyIds: parsed.storyIds,
+            });
         } catch (error) {
             mapDomainCommandError(error);
         }

@@ -1,6 +1,7 @@
 import type {
     Annotation,
     AnnotationList,
+    BatchMarkStoriesReadResult,
     CollectionDetail,
     CollectionList,
     CollectionSummary,
@@ -8,8 +9,11 @@ import type {
     LabelDetail,
     LabelItem,
     LabelList,
+    ReadStateList,
+    ReadStatusFilter,
     SavedView,
     SavedViewList,
+    StoryReadStateSnapshot,
 } from "@cosmos/api-views";
 import type { FavoriteTargetType, TargetType } from "../../../shared/primitives/index.js";
 
@@ -20,6 +24,7 @@ export interface SavedViewConditionsInput {
     publishedBefore?: string | null;
     labelIds?: readonly string[] | null;
     topicIds?: readonly string[] | null;
+    readStatus?: ReadStatusFilter | null;
 }
 
 export interface OrganizeHttpPort {
@@ -61,4 +66,8 @@ export interface OrganizeHttpPort {
     createSavedView(input: { name: string; conditions: SavedViewConditionsInput }): Promise<SavedView>;
     updateSavedView(input: { savedViewId: string; name: string; conditions: SavedViewConditionsInput }): Promise<SavedView | null>;
     deleteSavedView(savedViewId: string): Promise<void>;
+    listReadStates(input?: { storyIds?: readonly string[] }): Promise<ReadStateList>;
+    markStoryRead(input: { storyId: string; revisionId?: string }): Promise<StoryReadStateSnapshot>;
+    markStoryUnread(input: { storyId: string }): Promise<StoryReadStateSnapshot>;
+    batchMarkStoriesRead(input: { storyIds: readonly string[] }): Promise<BatchMarkStoriesReadResult>;
 }

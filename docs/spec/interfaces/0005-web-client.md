@@ -9,7 +9,7 @@ Task 35 的前端重做；含 Phase 1 采集链路、Phase 2 组织/看板浏览
 
 ## 最后更新
 
-2026-12-02（Workspace v1：新增 `/workspaces` 与 `/workspaces/[id]` 一级路由、侧栏 10 项导航、看板 `workspace-list` 区块与 Spotlight `workspace` 支持）。
+2026-12-03（ReadState v1：全页面阅读状态徽标、`/stories/[id]` 自动已读与更新提示、`/library` 过滤与批量已读、看板/专题/整理页联动及 `"read-states"` SSE 主题）。
 
 ## 组件定位
 
@@ -135,11 +135,19 @@ Story 失败使用稳定错误码映射固定中文指导：超时、凭证、�
 - **首页看板与热点扩展**：`apps/web/src/features/board/view/board-view/workspace-list-block.tsx` 提供 `workspace-list`（「工作区」）区块；热点区块（`spotlight`）识别 `targetType === "workspace"` 并渲染工作区徽标，两者均点击跳转 `/workspaces/:id`。
 - **验证锚点**：`apps/web/test/features/workspaces/`、`apps/web/test/features/board/view/workspace-list-block.test.ts` 与浏览器端到端 `apps/web/test/browser/{workspace-loop,layout-and-budget,home-board}.spec.ts`。
 
+## ReadState v1 Web 行为补充
+
+- **集中文案、共享徽标与实时主题**：新增集中文案 `apps/web/src/shared/copy/areas/read-state.ts`（0 禁用词）与共享组件 `apps/web/src/shared/shell/read-state-badge.tsx`（`ReadStateBadge`）；`LiveProvider` 新增 `"read-states"` SSE 主题，映射 `read_state.marked_read.v1` / `read_state.marked_unread.v1` / `read_state.batch_marked_read.v1` / `read_state.merged.v1`。
+- **Story 阅读页（`/stories/[id]`）**：打开时按 `story.id` 仅自动将当前修订标为已读一次（页内手动标为未读或 SSE 刷新后不会反弹回已读）；若以 `updated` 状态打开则展示修订更新同步提示；收藏按钮旁提供手动「标为已读/未读」切换按钮，用户状态迁移面板新增可选 `readState` 复选框。
+- **信息库与检索（`/library`）**：新增 4 态阅读状态筛选下拉与筛选 chip、支持在 `SavedView` 中保存/应用 `readStatus`、提供「本页全部标为已读」批量操作按钮、每张卡片展示 `ReadStateBadge` 与快捷切换，并订阅 `"read-states"` 主题自动刷新。
+- **首页看板（`/`）、专题（`/topics/[id]`）与整理页（`/organize`）**：看板 `feed` 区块支持直接配置或继承 `SavedView.readStatus` 并渲染 `ReadStateBadge`（`hideWhenRead`），`collection` 区块渲染 `ReadStateBadge`（`hideWhenRead`）并随 `"read-states"` 刷新；专题详情成员提供可点击链接与 `ReadStateBadge`；整理页 `SavedView` 条件摘要展示 `readStatus` 且展开的收藏夹随 `"read-states"` 刷新。
+- **验证锚点**：Playwright 浏览器规范 `apps/web/test/browser/{read-state-loop,story-reading,home-board,source-lifecycle-and-search-filters,user-data-export}.spec.ts`。
+
 ## 非目标/边界
 
 - 当前页面只开放 RSS 配置；不宣称浏览器端可配置 Bilibili/OpenCLI、Secret、
   Connection、Plugin、Workflow definition 或 arbitrary Action。
-- 不实现用户认证、授权、跨用户隔离、interaction/read-state（含“未读”过滤）、文件上传、
+- 不实现用户认证、授权、跨用户隔离、文件上传、
   offline cache、service worker 或通知中心。
 - Schema 驱动表单只消费 manifest 中 string/integer 字段并按已知字段名渲染展示文案；
   其它类型的配置字段、多 operation 选择和 catalog 变更的实时刷新不在当前 UI。

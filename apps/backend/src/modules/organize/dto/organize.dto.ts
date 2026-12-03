@@ -1,5 +1,6 @@
 import {
     annotationTargetQuerySchema,
+    batchMarkStoriesReadCommandSchema,
     collectionItemCommandSchema,
     createAnnotationCommandSchema,
     createCollectionCommandSchema,
@@ -7,11 +8,15 @@ import {
     createSavedViewCommandSchema,
     favoriteCommandSchema,
     labelAssignmentCommandSchema,
+    markStoryReadCommandSchema,
+    markStoryUnreadCommandSchema,
+    readStateListQuerySchema,
     updateAnnotationCommandSchema,
     updateCollectionCommandSchema,
     updateLabelCommandSchema,
     updateSavedViewCommandSchema,
     type AnnotationTargetQuery,
+    type BatchMarkStoriesReadCommand,
     type CollectionItemCommand,
     type CreateAnnotationCommand,
     type CreateCollectionCommand,
@@ -19,6 +24,9 @@ import {
     type CreateSavedViewCommand,
     type FavoriteCommand,
     type LabelAssignmentCommand,
+    type MarkStoryReadCommand,
+    type MarkStoryUnreadCommand,
+    type ReadStateListQuery,
     type UpdateAnnotationCommand,
     type UpdateCollectionCommand,
     type UpdateLabelCommand,
@@ -38,9 +46,14 @@ export const createAnnotationPipe = new SchemaPipe<CreateAnnotationCommand>(crea
 export const updateAnnotationPipe = new SchemaPipe<UpdateAnnotationCommand>(updateAnnotationCommandSchema);
 export const createSavedViewPipe = new SchemaPipe<CreateSavedViewCommand>(createSavedViewCommandSchema);
 export const updateSavedViewPipe = new SchemaPipe<UpdateSavedViewCommand>(updateSavedViewCommandSchema);
+export const readStateListQueryPipe = new SchemaPipe<ReadStateListQuery>(readStateListQuerySchema);
+export const markStoryReadPipe = new SchemaPipe<MarkStoryReadCommand>(markStoryReadCommandSchema);
+export const markStoryUnreadPipe = new SchemaPipe<MarkStoryUnreadCommand>(markStoryUnreadCommandSchema);
+export const batchMarkStoriesReadPipe = new SchemaPipe<BatchMarkStoriesReadCommand>(batchMarkStoriesReadCommandSchema);
 
 export type {
     AnnotationTargetQuery,
+    BatchMarkStoriesReadCommand,
     CollectionItemCommand,
     CreateAnnotationCommand,
     CreateCollectionCommand,
@@ -48,6 +61,9 @@ export type {
     CreateSavedViewCommand,
     FavoriteCommand,
     LabelAssignmentCommand,
+    MarkStoryReadCommand,
+    MarkStoryUnreadCommand,
+    ReadStateListQuery,
     UpdateAnnotationCommand,
     UpdateCollectionCommand,
     UpdateLabelCommand,

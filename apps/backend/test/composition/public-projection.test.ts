@@ -118,7 +118,7 @@ const readRoutes: Array<{ route: string; call: () => Promise<unknown> }> = [
         route: "GET /feed",
         call: () => withPipes(new ContentController({
             feed: vi.fn().mockResolvedValue({ items: [feedItemFixture()], nextCursor: null }),
-        } as never)).feed(undefined, undefined),
+        } as never)).feed({} as never),
     },
     {
         route: "GET /search",
@@ -167,7 +167,7 @@ describe("Product API public projection", () => {
     it("keeps every public asset field of GET /feed", async () => {
         const result = await withPipes(new ContentController({
             feed: vi.fn().mockResolvedValue({ items: [feedItemFixture()], nextCursor: null }),
-        } as never)).feed(undefined, undefined);
+        } as never)).feed({} as never);
         const items = (result as { items: Array<{ assets: Array<Record<string, unknown>> }> }).items;
         expect(items[0]!.assets[0]).toEqual({
             id: "asset-1",

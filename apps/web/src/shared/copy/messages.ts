@@ -7,6 +7,7 @@ import { notices } from "@/shared/copy/areas/notices";
 import { organize } from "@/shared/copy/areas/organize";
 import { pages } from "@/shared/copy/areas/pages";
 import { reading } from "@/shared/copy/areas/reading";
+import { readState } from "@/shared/copy/areas/read-state";
 import { shell } from "@/shared/copy/areas/shell";
 import { workspaces } from "@/shared/copy/areas/workspaces";
 
@@ -34,6 +35,7 @@ export const messages = {
     organize,
     automation,
     reading,
+    readState,
     notices,
     workspaces,
 } as const;

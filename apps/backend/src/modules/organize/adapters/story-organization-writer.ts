@@ -136,12 +136,52 @@ export class PrismaStoryOrganizationWriter implements StoryOrganizationWriterPor
                 data: { targetId: input.canonicalStoryId },
             });
         }
+
+        const obsoleteReadState = await db.storyReadState.findUnique({
+            where: { storyId: input.obsoleteStoryId },
+        });
+        if (obsoleteReadState) {
+            const canonicalReadState = await db.storyReadState.findUnique({
+                where: { storyId: input.canonicalStoryId },
+            });
+            if (!canonicalReadState) {
+                await db.storyReadState.update({
+                    where: { id: obsoleteReadState.id },
+                    data: { storyId: input.canonicalStoryId },
+                });
+                await this.domainEvents.append(tx, {
+                    type: "read_state.merged.v1",
+                    aggregateType: "Story",
+                    aggregateId: input.canonicalStoryId,
+                    payload: {
+                        canonicalStoryId: input.canonicalStoryId,
+                        obsoleteStoryId: input.obsoleteStoryId,
+                        mode: "moved",
+                        lastSeenRevisionId: obsoleteReadState.lastSeenRevisionId,
+                    },
+                });
+            } else {
+                await db.storyReadState.delete({ where: { id: obsoleteReadState.id } });
+                await this.domainEvents.append(tx, {
+                    type: "read_state.merged.v1",
+                    aggregateType: "Story",
+                    aggregateId: input.canonicalStoryId,
+                    payload: {
+                        canonicalStoryId: input.canonicalStoryId,
+                        obsoleteStoryId: input.obsoleteStoryId,
+                        mode: "deduped",
+                        lastSeenRevisionId: canonicalReadState.lastSeenRevisionId,
+                    },
+                });
+            }
+        }
     }
 
     async loadStoryUserStateForMigration(
         sourceStoryId: string,
         selection: {
             favorite: boolean;
+            readState?: boolean;
             labelIds: readonly string[];
             collectionIds: readonly string[];
             annotationIds: readonly string[];
@@ -155,6 +195,15 @@ export class PrismaStoryOrganizationWriter implements StoryOrganizationWriterPor
             : null;
         if (selection.favorite && !sourceFavorite) {
             throw new StoryUserStateMigrationConflictError(`Story has no favorite to migrate: ${sourceStoryId}`);
+        }
+        const sourceReadState = selection.readState === true
+            ? await this.prisma.storyReadState.findUnique({
+                where: { storyId: sourceStoryId },
+                select: { id: true },
+            })
+            : null;
+        if (selection.readState === true && !sourceReadState) {
+            throw new StoryUserStateMigrationConflictError(`Story has no read state to migrate: ${sourceStoryId}`);
         }
         const sourceLabelAssignments = await this.prisma.labelAssignment.findMany({
             where: {
@@ -189,6 +238,7 @@ export class PrismaStoryOrganizationWriter implements StoryOrganizationWriterPor
         }
         return {
             sourceFavoriteId: sourceFavorite?.id ?? null,
+            sourceReadStateId: sourceReadState?.id ?? null,
             sourceLabelAssignments,
             sourceCollectionItems,
             sourceAnnotationIds,
@@ -205,6 +255,7 @@ export class PrismaStoryOrganizationWriter implements StoryOrganizationWriterPor
         const db = requirePrismaTx(tx);
         const counts: StoryOrganizationMigrationCounts = {
             favorite: { moved: 0, deduped: 0 },
+            readState: { moved: 0, deduped: 0 },
             labelAssignments: { moved: 0, deduped: 0 },
             collectionItems: { moved: 0, deduped: 0 },
             annotations: { moved: 0, deduped: 0 },
@@ -223,6 +274,22 @@ export class PrismaStoryOrganizationWriter implements StoryOrganizationWriterPor
                     data: { targetId: input.targetStoryId },
                 });
                 counts.favorite.moved += 1;
+            }
+        }
+        if (input.loaded.sourceReadStateId) {
+            const existing = await db.storyReadState.findUnique({
+                where: { storyId: input.targetStoryId },
+                select: { id: true },
+            });
+            if (existing) {
+                await db.storyReadState.delete({ where: { id: input.loaded.sourceReadStateId } });
+                counts.readState.deduped += 1;
+            } else {
+                await db.storyReadState.update({
+                    where: { id: input.loaded.sourceReadStateId },
+                    data: { storyId: input.targetStoryId },
+                });
+                counts.readState.moved += 1;
             }
         }
         for (const assignment of input.loaded.sourceLabelAssignments) {

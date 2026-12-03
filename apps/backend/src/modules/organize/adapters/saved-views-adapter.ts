@@ -1,8 +1,16 @@
-import type { SavedView, SavedViewList } from "@cosmos/api-views";
+import { readStatusFilterSchema, type ReadStatusFilter, type SavedView, type SavedViewList } from "@cosmos/api-views";
 import type { PrismaClient } from "@prisma/client";
 import { SavedViewNotFoundError } from "../../../shared/primitives/index.js";
 import { parseJson } from "../../../shared/storage/index.js";
 import { appendDomainEventRaw } from "../../workflow/index.js";
+
+function parseReadStatusFilter(value: string | null | undefined): ReadStatusFilter | null {
+    if (value == null) {
+        return null;
+    }
+    const parsed = readStatusFilterSchema.safeParse(value);
+    return parsed.success ? parsed.data : null;
+}
 
 export function savedViewData(
     name: string,
@@ -13,6 +21,7 @@ export function savedViewData(
         publishedBefore?: string | null;
         labelIds?: readonly string[] | null;
         topicIds?: readonly string[] | null;
+        readStatus?: ReadStatusFilter | null;
     },
 ) {
     return {
@@ -23,6 +32,7 @@ export function savedViewData(
         publishedBefore: conditions.publishedBefore ?? null,
         labelIdsJson: JSON.stringify(conditions.labelIds ?? []),
         topicIdsJson: JSON.stringify(conditions.topicIds ?? []),
+        readStatus: parseReadStatusFilter(conditions.readStatus),
     };
 }
 
@@ -35,6 +45,7 @@ export function toSavedView(row: {
     publishedBefore: string | null;
     labelIdsJson: string;
     topicIdsJson: string;
+    readStatus?: string | null;
     createdAt: Date;
     updatedAt: Date;
 }): SavedView {
@@ -47,6 +58,7 @@ export function toSavedView(row: {
         publishedBefore: row.publishedBefore,
         labelIds: parseJson<string[]>(row.labelIdsJson) ?? [],
         topicIds: parseJson<string[]>(row.topicIdsJson) ?? [],
+        readStatus: parseReadStatusFilter(row.readStatus),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
     };
@@ -64,6 +76,7 @@ export class PrismaSavedViewsAdapter {
             publishedBefore?: string | null;
             labelIds?: readonly string[] | null;
             topicIds?: readonly string[] | null;
+            readStatus?: ReadStatusFilter | null;
         };
     }): Promise<SavedView> {
         const data = savedViewData(input.name, input.conditions);
@@ -90,6 +103,7 @@ export class PrismaSavedViewsAdapter {
             publishedBefore?: string | null;
             labelIds?: readonly string[] | null;
             topicIds?: readonly string[] | null;
+            readStatus?: ReadStatusFilter | null;
         };
     }): Promise<SavedView | null> {
         const existing = await this.prisma.savedView.findUnique({

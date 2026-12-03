@@ -18,7 +18,7 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 
 - 需求、PRD、架构图或 ADR 中尚未进入当前实现的目标设计；
 - `Draft`、`Planned`、`Reserved` API、Gateway、远程 Worker、Redis、PostgreSQL/S3 或多主机部署；
-- 已实现 Story 深入阅读文本 Artifact v1（见 [Story 深入阅读](application/0012-story-deep-read.md)）与持续专题工作区 `Workspace` v1（`cosmos.workspace-synthesis@1`，独立 5 表增量迁移，未触碰既有 `Artifact` 表）；仍未实现：真实 Harness、文件包/`custom` HTML 沙箱、定时自动刷新与 Research（`agent.invoke@1`／`@2` 与 fake adapter 已落地，以 [`ADR-0030`](../adr/0030-agent-invocation-v1.md)、[`Task 38`](../../.agents/tasks/38-agent-invocation/README.md) 与 [`Task 39`](../../.agents/tasks/39-pi-ai-adapter/README.md) 为准；多 Provider、OAuth、工具、流式与常驻调度仍未验证）；
+- 已实现 Story 深入阅读 Artifact v1（见 [Story 深入阅读](application/0012-story-deep-read.md)）、`Workspace` v1（`cosmos.workspace-synthesis@1`，独立 5 表迁移）与 `ReadState` v1（第 49 号迁移 `20261202140000_read_state_v1`）；仍未实现：真实 Harness、文件包/`custom` HTML 沙箱、定时刷新与 Research（`agent.invoke@1`／`@2` 与 fake adapter 已落地，以 [`ADR-0030`](../adr/0030-agent-invocation-v1.md)、[`Task 38`](../../.agents/tasks/38-agent-invocation/README.md) 与 [`Task 39`](../../.agents/tasks/39-pi-ai-adapter/README.md) 为准；多 Provider、OAuth、工具、流式与常驻调度未验证）；
 - 历史 Task Spike、dirty worktree、保护区分支、旧草稿或没有在当前实现中重新验证的行为；
 - 只存在于测试替身、fixture 或构建产物中的额外行为。
 
@@ -132,6 +132,7 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 | Pi-ai Adapter | 真实 `pi-ai` SDK 适配：@1 的部署 profile 解析与 @2 的按次读取快照、错误映射、预算收紧；Harness/长期记忆不在范围 | [`application/0011-pi-ai-adapter.md`](application/0011-pi-ai-adapter.md) |
 | Story Deep Read / Artifact v1 | 手动生成带引用的深入阅读报告；独立 Artifact/Revision、原子入队/发布、四路由/Transport/Web 入口；文件包/`custom` HTML 后置（Workspace v1 另由独立 `workspaces` 模块实现） | [`application/0012-story-deep-read.md`](application/0012-story-deep-read.md) |
 | Workspace v1 | 持续专题工作区（多源绑定、4 模板综合报告、独立清单/笔记交互状态、`/workspaces` 页面与看板接入）；定时自动刷新与 `custom` HTML 沙箱后置 | [`contracts/0001-public-contracts.md`](contracts/0001-public-contracts.md)、[`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md) |
+| ReadState v1 | Story 阅读状态追踪（`20261202140000_read_state_v1`、`read-state.ts`、`StoryReadState`、4 条 `/api/v1/read-states*` 路由、Web `ReadStateBadge` 与 `"read-states"` SSE 主题） | [`contracts/0001-public-contracts.md`](contracts/0001-public-contracts.md)、[`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md) |
 | Model Provider 配置 | 服务商与模型的写入信任门、凭证协调、同步发现、模型型连接与删除引用检查；合同逐条实现状态见 API Draft | [`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md)、[`interfaces/0004-http-client.md`](interfaces/0004-http-client.md)、[`storage/0001-prisma-repository.md`](storage/0001-prisma-repository.md) |
 
 ### 2.1 Wire shape 与 semantic owner 分工
@@ -203,4 +204,4 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 
 任何组件重建若需要上述边界以外的行为，必须先补充实现和独立验证，再更新对应组件 spec；不能把 `Draft`、`Planned` 或历史 Spike 当作当前实现证据。
 
-组件目录按 `contracts/`、`domain/`、`application/`、`storage/`、`interfaces/`、`runtime/`、`connectors/`、`operations/` 分类；需要行为细节时直接打开对应组件正文。组件正文各自拥有实现与测试锚点，Task walkthrough 保存实施过程和验证记录即可。README 是入口和方法说明，不再复制组件路径、源码覆盖或测试台账。
+需要行为细节请直接打开第 3 节对应组件正文（各自拥有实现与测试锚点）；Task walkthrough 保存实施过程与验证记录，本入口不再复制组件路径、源码覆盖或测试台账。

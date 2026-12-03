@@ -22,6 +22,12 @@ import {
     updateCollectionCommandSchema,
     collectionItemCommandSchema,
     favoriteCommandSchema,
+    readStateListSchema,
+    storyReadStateSnapshotSchema,
+    markStoryReadCommandSchema,
+    markStoryUnreadCommandSchema,
+    batchMarkStoriesReadCommandSchema,
+    batchMarkStoriesReadResultSchema,
     type LabelList,
     type LabelDetail,
     type LabelItem,
@@ -45,6 +51,12 @@ import {
     type UpdateCollectionCommand,
     type CollectionItemCommand,
     type FavoriteCommand,
+    type ReadStateList,
+    type StoryReadStateSnapshot,
+    type MarkStoryReadCommand,
+    type MarkStoryUnreadCommand,
+    type BatchMarkStoriesReadCommand,
+    type BatchMarkStoriesReadResult,
 } from "../index.js";
 
 import { ContentClient } from "./client-content.js";
@@ -291,5 +303,43 @@ export class OrganizationClient extends ContentClient {
                 schema: userOrganizationAckSchema,
             },
         );
+    }
+
+    async listReadStates(query?: { storyIds?: readonly string[] }): Promise<ReadStateList> {
+        const params = new URLSearchParams();
+        if (query?.storyIds && query.storyIds.length > 0) {
+            params.set("storyIds", query.storyIds.join(","));
+        }
+        const qs = params.toString();
+        return this.request(`/api/v1/read-states${qs === "" ? "" : `?${qs}`}`, {
+            schema: readStateListSchema,
+        });
+    }
+
+    async markStoryRead(command: MarkStoryReadCommand): Promise<StoryReadStateSnapshot> {
+        const payload = markStoryReadCommandSchema.parse(command);
+        return this.request("/api/v1/read-states", {
+            method: "POST",
+            body: payload,
+            schema: storyReadStateSnapshotSchema,
+        });
+    }
+
+    async markStoryUnread(command: MarkStoryUnreadCommand): Promise<StoryReadStateSnapshot> {
+        const payload = markStoryUnreadCommandSchema.parse(command);
+        return this.request("/api/v1/read-states/removals", {
+            method: "POST",
+            body: payload,
+            schema: storyReadStateSnapshotSchema,
+        });
+    }
+
+    async batchMarkStoriesRead(command: BatchMarkStoriesReadCommand): Promise<BatchMarkStoriesReadResult> {
+        const payload = batchMarkStoriesReadCommandSchema.parse(command);
+        return this.request("/api/v1/read-states/batch", {
+            method: "POST",
+            body: payload,
+            schema: batchMarkStoriesReadResultSchema,
+        });
     }
 }

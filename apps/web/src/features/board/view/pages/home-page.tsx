@@ -186,6 +186,7 @@ export function HomeBoardPage() {
     useLiveTopic("library", () => {
         void refreshRef.current();
         void loadPlansRef.current();
+        bumpBoardRefreshToken();
     });
     useLiveTopic("automation", () => {
         void refreshRef.current();
@@ -195,6 +196,9 @@ export function HomeBoardPage() {
         bumpBoardRefreshToken();
     });
     useLiveTopic("workspaces", () => {
+        bumpBoardRefreshToken();
+    });
+    useLiveTopic("read-states", () => {
         bumpBoardRefreshToken();
     });
 

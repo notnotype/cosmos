@@ -17,7 +17,7 @@ const migrationName = "20261015000000_provider_model_configuration";
  * 本测试的「现状」快照包含到此为止的迁移。边界之后一旦出现新迁移就要重新审计——
  * 因为快照复制的是当前 schema.prisma，新迁移如果改了本测试断言的结构，断言会静默失真。
  */
-const auditedThrough = "20261202100000_workspace_v1";
+const auditedThrough = "20261202140000_read_state_v1";
 const temporaryParent = join(repositoryRoot, ".agent/tmp");
 const timestamp = "2026-10-15T00:00:00.000Z";
 

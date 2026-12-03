@@ -9,12 +9,17 @@ import {
     type FeedItem,
     type FeedPage,
     type Publisher,
+    type ReadStatusFilter,
     type RevisionDetail,
     type SearchPage,
     type SearchQuery,
     type TemporalValue,
 } from "@cosmos/api-views";
 import type { Prisma, PrismaClient } from "@prisma/client";
+import {
+    toStoryReadStateSnapshot,
+    type StoryReadStateRowLike,
+} from "../../../shared/primitives/index.js";
 import { parseCursor, parseIdList, parseJson } from "../../../shared/storage/index.js";
 import { entryRelationIndexByEntry, exactTemporalValue, toAssetSnapshot } from "./content-helpers.js";
 
@@ -54,6 +59,19 @@ function escapeLikePattern(value: string): string {
         .replaceAll("%", "\\%")
         .replaceAll("_", "\\_");
 }
+function readStatusSqlCondition(filter: ReadStatusFilter): string {
+    switch (filter) {
+        case "unread":
+            return "rs.id IS NULL";
+        case "updated":
+            return "(rs.id IS NOT NULL AND (story.currentRevisionId IS NULL OR rs.lastSeenRevisionId != story.currentRevisionId))";
+        case "read":
+            return "(rs.id IS NOT NULL AND story.currentRevisionId IS NOT NULL AND rs.lastSeenRevisionId = story.currentRevisionId)";
+        case "unread_or_updated":
+            return "(rs.id IS NULL OR story.currentRevisionId IS NULL OR rs.lastSeenRevisionId != story.currentRevisionId)";
+    }
+}
+
 
 
 
@@ -231,16 +249,67 @@ export class PrismaSearchAdapter {
     async feed(input: {
         cursor?: string;
         limit: number;
+        readStatus?: ReadStatusFilter;
     }): Promise<FeedPage> {
         const offset = parseCursor(input.cursor);
+        if (!input.readStatus) {
+            const entries = await this.prisma.entry.findMany({
+                orderBy: { updatedAt: "desc" },
+                skip: offset,
+                take: input.limit + 1,
+                include: this.entryInclude(),
+            });
+            const hasNext = entries.length > input.limit;
+            const pageEntries = entries.slice(0, input.limit);
+            const readStateByStoryId = await this.loadReadStatesByStoryIds(
+                pageEntries.flatMap((entry) => (entry.storyId ? [entry.storyId] : [])),
+            );
+            const items = pageEntries.map((entry) =>
+                this.toFeedItem(entry, readStateByStoryId.get(entry.storyId ?? "")),
+            );
+
+            return {
+                items,
+                nextCursor: hasNext ? String(offset + input.limit) : null,
+            };
+        }
+
+        const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+            `
+                SELECT e.id AS id
+                FROM Entry e
+                JOIN Story story ON story.id = e.storyId
+                LEFT JOIN StoryReadState rs ON rs.storyId = e.storyId
+                WHERE ${readStatusSqlCondition(input.readStatus)}
+                ORDER BY e.updatedAt DESC
+                LIMIT ? OFFSET ?
+            `,
+            input.limit + 1,
+            offset,
+        );
+        const hasNext = rows.length > input.limit;
+        const pageIds = rows.slice(0, input.limit).map((row) => row.id);
+        if (pageIds.length === 0) {
+            return {
+                items: [],
+                nextCursor: null,
+            };
+        }
         const entries = await this.prisma.entry.findMany({
-            orderBy: { updatedAt: "desc" },
-            skip: offset,
-            take: input.limit + 1,
+            where: { id: { in: pageIds } },
             include: this.entryInclude(),
         });
-        const hasNext = entries.length > input.limit;
-        const items = entries.slice(0, input.limit).map((entry) => this.toFeedItem(entry));
+        const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+        const orderedEntries = pageIds.flatMap((id) => {
+            const entry = entryById.get(id);
+            return entry ? [entry] : [];
+        });
+        const readStateByStoryId = await this.loadReadStatesByStoryIds(
+            orderedEntries.flatMap((entry) => (entry.storyId ? [entry.storyId] : [])),
+        );
+        const items = orderedEntries.map((entry) =>
+            this.toFeedItem(entry, readStateByStoryId.get(entry.storyId ?? "")),
+        );
 
         return {
             items,
@@ -266,6 +335,7 @@ export class PrismaSearchAdapter {
             author: input.author?.trim() ?? "",
             contentKind: input.contentKind,
             assetStatus: input.assetStatus,
+            readStatus: input.readStatus,
         };
         if (
             (parsed.publishedAfter && Number.isNaN(parsed.publishedAfter.getTime()))
@@ -328,6 +398,9 @@ export class PrismaSearchAdapter {
             );
             parameters.push(parsed.assetStatus);
         }
+        if (parsed.readStatus) {
+            conditions.push(readStatusSqlCondition(parsed.readStatus));
+        }
         const fromClause = hasText
             ? "FROM entry_search JOIN Entry e ON e.id = entry_search.entry_id"
             : "FROM Entry e";
@@ -351,6 +424,9 @@ export class PrismaSearchAdapter {
             revisionId: string;
             publishedAt: string | null;
             producer: string | null;
+            storyCurrentRevisionId: string | null;
+            readLastSeenRevisionId: string | null;
+            readLastSeenAt: string | Date | null;
             rank: number;
         }>>(
             `
@@ -366,12 +442,16 @@ export class PrismaSearchAdapter {
                     r.id AS revisionId,
                     r.sourcePublishedAt AS publishedAt,
                     storyRevision.producer AS producer,
+                    story.currentRevisionId AS storyCurrentRevisionId,
+                    rs.lastSeenRevisionId AS readLastSeenRevisionId,
+                    rs.lastSeenAt AS readLastSeenAt,
                     ${rankSelect} AS rank
                 ${fromClause}
                 JOIN EntryRevision r ON r.id = e.currentRevisionId
                 JOIN SourceInstance s ON s.id = e.sourceInstanceId
                 JOIN Story story ON story.id = e.storyId
                 LEFT JOIN StoryRevision storyRevision ON storyRevision.id = story.currentRevisionId
+                LEFT JOIN StoryReadState rs ON rs.storyId = e.storyId
                 ${whereClause}
                 ${orderClause}
                 LIMIT ? OFFSET ?
@@ -408,8 +488,23 @@ export class PrismaSearchAdapter {
         } satisfies Prisma.EntryInclude;
     }
 
+    protected async loadReadStatesByStoryIds(
+        storyIds: readonly string[],
+    ): Promise<Map<string, StoryReadStateRowLike>> {
+        const uniqueStoryIds = [...new Set(storyIds)];
+        if (uniqueStoryIds.length === 0) {
+            return new Map();
+        }
+        const rows = await this.prisma.storyReadState.findMany({
+            where: { storyId: { in: uniqueStoryIds } },
+            select: { storyId: true, lastSeenRevisionId: true, lastSeenAt: true },
+        });
+        return new Map(rows.map((row) => [row.storyId, row]));
+    }
+
     protected toFeedItem(
         entry: Prisma.EntryGetPayload<{ include: ReturnType<PrismaSearchAdapter["entryInclude"]> }>,
+        readStateRow?: StoryReadStateRowLike | null,
     ): FeedItem {
         if (!entry.currentRevision || !entry.story?.currentRevision) {
             throw new Error(`Entry ${entry.id} is missing its current projection.`);
@@ -428,6 +523,11 @@ export class PrismaSearchAdapter {
             // Story 当前 Revision 的写入者，与 search 路径同义（ADR-0028）。
             producer: entry.story.currentRevision.producer,
             assets: entry.currentRevision.assets.map((asset) => this.toAssetSnapshot(asset)),
+            readState: toStoryReadStateSnapshot(
+                entry.story.id,
+                entry.story.currentRevisionId,
+                readStateRow,
+            ),
         };
     }
 
@@ -451,6 +551,9 @@ export class PrismaSearchAdapter {
         revisionId: string;
         publishedAt: string | null;
         producer: string | null;
+        storyCurrentRevisionId: string | null;
+        readLastSeenRevisionId: string | null;
+        readLastSeenAt: string | Date | null;
     }): Omit<FeedItem, "assets"> {
         return {
             storyId: row.storyId,
@@ -467,6 +570,16 @@ export class PrismaSearchAdapter {
                 : null,
             // 历史壳可能没有当前 Revision，此时 producer 按 null 投影。
             producer: row.producer ?? null,
+            readState: toStoryReadStateSnapshot(
+                row.storyId,
+                row.storyCurrentRevisionId,
+                row.readLastSeenRevisionId
+                    ? {
+                        lastSeenRevisionId: row.readLastSeenRevisionId,
+                        lastSeenAt: row.readLastSeenAt!,
+                    }
+                    : null,
+            ),
         };
     }
 

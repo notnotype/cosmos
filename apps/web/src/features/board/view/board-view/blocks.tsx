@@ -1,19 +1,22 @@
 import { useEffect, useState, type ReactNode } from "react";
 
+import { readStatusFilterSchema } from "@cosmos/api-views";
 import type {
     BoardBlock,
     CollectionDetail,
     DeepReadArtifactListItem,
     FeedItem,
+    HttpCosmosClient,
+    ReadStatusFilter,
     SavedView,
     SpotlightPlacement,
     TopicSummary,
 } from "@cosmos/api-views";
-import type { HttpCosmosClient } from "@cosmos/api-views";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
+import { ReadStateBadge } from "@/shared/shell/read-state-badge";
 import { messages } from "@/shared/copy/messages";
 import { BlockPlaceholder, blockLimit, configString } from "./shared";
 import { BoardWorkspaceListBlock } from "./workspace-list-block";
@@ -57,12 +60,17 @@ export function BoardBlockContent({
                 return <BlockPlaceholder text="绑定的已保存视图不存在或已被删除。" />;
             }
             const savedView = savedViews.find((view) => view.id === savedViewId) ?? null;
+            const readStatusRaw = configString(block, "readStatus");
+            const parsedReadStatus = readStatusRaw ? readStatusFilterSchema.safeParse(readStatusRaw) : null;
+            const readStatus = parsedReadStatus?.success ? parsedReadStatus.data : undefined;
             return (
                 <BoardFeedBlock
-                    key={savedView?.id ?? "latest"}
+                    key={`${savedView?.id ?? "latest"}:${readStatus ?? "default"}`}
                     client={client}
                     savedView={savedView}
+                    readStatus={readStatus}
                     limit={blockLimit(block, 5)}
+                    refreshToken={refreshToken}
                     onOpenStory={onOpenStory}
                 />
             );
@@ -100,6 +108,7 @@ export function BoardBlockContent({
                     client={client}
                     collectionId={collectionId}
                     limit={blockLimit(block, 20)}
+                    refreshToken={refreshToken}
                     onOpenStory={onOpenStory}
                 />
             );
@@ -158,53 +167,58 @@ function BoardTopicListBlock({ topics, openingTopicId, onOpenTopic }: BoardTopic
     );
 }
 
-type BoardFeedBlockProps = {
-    client: HttpCosmosClient;
+export type BoardFeedBlockProps = {
+    client: Pick<HttpCosmosClient, "feed" | "search">;
     /** 绑定的已保存视图；null 表示未绑定。 */
     savedView: SavedView | null;
+    readStatus?: ReadStatusFilter;
     limit: number;
+    refreshToken?: number;
     onOpenStory: (storyId: string) => void;
 };
 
-/**
- * 阅读流区块：自取数据并渲染紧凑内容流。未绑定视图时取最新内容，绑定后按该视图
- * 的条件取数——每个区块各自取数，互不干扰。父组件按绑定传 key：绑定切换时整体
- * 重挂载，状态回到 loading，effect 内不做同步 setState（同收藏夹区块）。
- */
-function BoardFeedBlock({ client, savedView, limit, onOpenStory }: BoardFeedBlockProps) {
-    const [items, setItems] = useState<readonly FeedItem[]>([]);
-    const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+export type BoardFeedViewProps = {
+    state: "loading" | "loaded" | "failed";
+    items: readonly FeedItem[];
+    savedView: SavedView | null;
+    onOpenStory: (storyId: string) => void;
+};
 
-    useEffect(() => {
-        let cancelled = false;
-        const request = savedView
-            ? client.search({
-                text: savedView.text ?? undefined,
-                sourceId: savedView.sourceId ?? undefined,
-                publishedAfter: savedView.publishedAfter ?? undefined,
-                publishedBefore: savedView.publishedBefore ?? undefined,
-                labelIds: savedView.labelIds.join(",") || undefined,
-                topicIds: savedView.topicIds.join(",") || undefined,
-                limit,
-            })
-            : client.feed({ limit });
-        request
-            .then((result) => {
-                if (!cancelled) {
-                    setItems(result.items);
-                    setState("loaded");
-                }
-            })
-            .catch(() => {
-                if (!cancelled) {
-                    setState("failed");
-                }
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [client, limit, savedView]);
+export function resolveFeedBlockReadStatus(
+    readStatus: ReadStatusFilter | undefined,
+    savedView: SavedView | null,
+): ReadStatusFilter | undefined {
+    return readStatus ?? savedView?.readStatus ?? undefined;
+}
 
+export async function fetchBoardFeedItems(
+    client: Pick<HttpCosmosClient, "feed" | "search">,
+    options: {
+        savedView: SavedView | null;
+        readStatus?: ReadStatusFilter;
+        limit: number;
+    },
+): Promise<readonly FeedItem[]> {
+    const effectiveReadStatus = resolveFeedBlockReadStatus(options.readStatus, options.savedView);
+    const result = options.savedView
+        ? await client.search({
+            text: options.savedView.text ?? undefined,
+            sourceId: options.savedView.sourceId ?? undefined,
+            publishedAfter: options.savedView.publishedAfter ?? undefined,
+            publishedBefore: options.savedView.publishedBefore ?? undefined,
+            labelIds: options.savedView.labelIds.join(",") || undefined,
+            topicIds: options.savedView.topicIds.join(",") || undefined,
+            readStatus: effectiveReadStatus,
+            limit: options.limit,
+        })
+        : await client.feed({
+            limit: options.limit,
+            readStatus: effectiveReadStatus,
+        });
+    return result.items;
+}
+
+export function BoardFeedView({ state, items, savedView, onOpenStory }: BoardFeedViewProps) {
     if (state === "loading") {
         return <BlockPlaceholder text="正在读取内容流…" />;
     }
@@ -232,9 +246,12 @@ function BoardFeedBlock({ client, savedView, limit, onOpenStory }: BoardFeedBloc
                         <button
                             type="button"
                             onClick={() => onOpenStory(item.storyId)}
-                            className="flex w-full flex-col rounded-sm border bg-card px-3 py-2 text-left hover:bg-muted/40 focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+                            className="flex w-full flex-col gap-1 rounded-sm border bg-card px-3 py-2 text-left hover:bg-muted/40 focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
                         >
-                            <span className="truncate text-sm">{item.title}</span>
+                            <div className="flex w-full items-center justify-between gap-2">
+                                <span className="min-w-0 truncate text-sm">{item.title}</span>
+                                <ReadStateBadge readState={item.readState} hideWhenRead />
+                            </div>
                             <span className="text-xs text-muted-foreground">{item.sourceName}</span>
                         </button>
                     </li>
@@ -244,10 +261,49 @@ function BoardFeedBlock({ client, savedView, limit, onOpenStory }: BoardFeedBloc
     );
 }
 
+/**
+ * 阅读流区块：自取数据并渲染紧凑内容流。未绑定视图时取最新内容，绑定后按该视图
+ * 的条件取数——每个区块各自取数，互不干扰。父组件按绑定传 key：绑定切换时整体
+ * 重挂载，状态回到 loading，effect 内不做同步 setState（同收藏夹区块）。
+ */
+export function BoardFeedBlock({
+    client,
+    savedView,
+    readStatus,
+    limit,
+    refreshToken = 0,
+    onOpenStory,
+}: BoardFeedBlockProps) {
+    const [items, setItems] = useState<readonly FeedItem[]>([]);
+    const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+
+    useEffect(() => {
+        let cancelled = false;
+        fetchBoardFeedItems(client, { savedView, readStatus, limit })
+            .then((nextItems) => {
+                if (!cancelled) { setItems(nextItems); setState("loaded"); }
+            })
+            .catch(() => {
+                if (!cancelled) { setState("failed"); }
+            });
+        return () => { cancelled = true; };
+    }, [client, limit, readStatus, refreshToken, savedView]);
+
+    return (
+        <BoardFeedView
+            state={state}
+            items={items}
+            savedView={savedView}
+            onOpenStory={onOpenStory}
+        />
+    );
+}
+
 type BoardCollectionBlockProps = {
     client: HttpCosmosClient;
     collectionId: string;
     limit: number;
+    refreshToken?: number;
     onOpenStory: (storyId: string) => void;
 };
 
@@ -256,7 +312,13 @@ type BoardCollectionBlockProps = {
  * （ADR-0010 决定 5），不硬报错。父组件按 collectionId 传入 key：绑定切换
  * 时整体重挂载，状态回到 loading，effect 内不做同步 setState。
  */
-function BoardCollectionBlock({ client, collectionId, limit, onOpenStory }: BoardCollectionBlockProps) {
+function BoardCollectionBlock({
+    client,
+    collectionId,
+    limit,
+    refreshToken = 0,
+    onOpenStory,
+}: BoardCollectionBlockProps) {
     const [detail, setDetail] = useState<CollectionDetail | null>(null);
     const [state, setState] = useState<"loading" | "loaded" | "missing">("loading");
 
@@ -277,7 +339,7 @@ function BoardCollectionBlock({ client, collectionId, limit, onOpenStory }: Boar
         return () => {
             cancelled = true;
         };
-    }, [client, collectionId]);
+    }, [client, collectionId, refreshToken]);
 
     if (state === "loading") {
         return <BlockPlaceholder text="正在读取收藏夹…" />;
@@ -297,9 +359,10 @@ function BoardCollectionBlock({ client, collectionId, limit, onOpenStory }: Boar
                         <button
                             type="button"
                             onClick={() => onOpenStory(story.storyId)}
-                            className="flex w-full items-center rounded-sm border bg-card px-3 py-2 text-left text-sm hover:bg-muted/40 focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+                            className="flex w-full items-center justify-between gap-2 rounded-sm border bg-card px-3 py-2 text-left text-sm hover:bg-muted/40 focus-visible:border-ring focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
                         >
-                            <span className="truncate">{story.title}</span>
+                            <span className="min-w-0 truncate">{story.title}</span>
+                            <ReadStateBadge readState={story.readState} hideWhenRead />
                         </button>
                     </li>
                 ))}

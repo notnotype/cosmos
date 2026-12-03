@@ -2,6 +2,7 @@ import type { TopicDetail, TopicPage, TopicSummary } from "@cosmos/api-views";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
     StoryNotFoundError,
+    toStoryReadStateSnapshot,
     TopicMergeConflictError,
     TopicNotFoundError,
     TopicRevisionConflictError,
@@ -65,29 +66,49 @@ export class PrismaTopicsAdapter {
         const memberStoryIds = topic.memberships
             .filter((membership) => membership.currentRevision !== null)
             .map((membership) => membership.storyId);
-        const memberStories = memberStoryIds.length === 0
-            ? []
-            : await this.prisma.story.findMany({
-                where: { id: { in: memberStoryIds } },
-                select: { id: true, currentRevision: { select: { title: true } } },
-            });
-        const titleByStoryId = new Map(
-            memberStories.map((story) => [story.id, story.currentRevision?.title ?? null]),
+        const [memberStories, readStateRows] = memberStoryIds.length === 0
+            ? [[], []]
+            : await Promise.all([
+                this.prisma.story.findMany({
+                    where: { id: { in: memberStoryIds } },
+                    select: {
+                        id: true,
+                        currentRevisionId: true,
+                        currentRevision: { select: { title: true } },
+                    },
+                }),
+                this.prisma.storyReadState.findMany({
+                    where: { storyId: { in: memberStoryIds } },
+                }),
+            ]);
+        const storyById = new Map(
+            memberStories.map((story) => [story.id, story]),
+        );
+        const readStateByStoryId = new Map(
+            readStateRows.map((row) => [row.storyId, row]),
         );
         const members = topic.memberships
             .filter((membership) => membership.currentRevision !== null)
-            .map((membership) => ({
-                storyId: membership.storyId,
-                role: membership.currentRevision!.role,
-                reason: membership.currentRevision!.reason,
-                actor: membership.currentRevision!.actorJson == null
-                    ? null
-                    : parseJson<string>(membership.currentRevision!.actorJson),
-                revision: membership.currentRevision!.revision,
-                removed: membership.currentRevision!.tombstone,
-                // 历史壳可能没有当前 Revision，此时标题按 null 投影而不是省略字段。
-                title: titleByStoryId.get(membership.storyId) ?? null,
-            }));
+            .map((membership) => {
+                const story = storyById.get(membership.storyId);
+                return {
+                    storyId: membership.storyId,
+                    role: membership.currentRevision!.role,
+                    reason: membership.currentRevision!.reason,
+                    actor: membership.currentRevision!.actorJson == null
+                        ? null
+                        : parseJson<string>(membership.currentRevision!.actorJson),
+                    revision: membership.currentRevision!.revision,
+                    removed: membership.currentRevision!.tombstone,
+                    // 历史壳可能没有当前 Revision，此时标题按 null 投影而不是省略字段。
+                    title: story?.currentRevision?.title ?? null,
+                    readState: toStoryReadStateSnapshot(
+                        membership.storyId,
+                        story?.currentRevisionId ?? null,
+                        readStateByStoryId.get(membership.storyId),
+                    ),
+                };
+            });
         return {
             topic: {
                 id: topic.id,

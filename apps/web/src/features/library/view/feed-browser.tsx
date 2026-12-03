@@ -11,6 +11,8 @@ import {
     searchSchema,
     type SearchFormValues,
 } from "@/features/library/model/search-form";
+import { messages } from "@/shared/copy/messages";
+import { ReadStateBadge } from "@/shared/shell/read-state-badge";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -119,6 +121,10 @@ type FeedBrowserProps = {
     onClearSearch?: () => void;
     onLoadMore: () => Promise<void>;
     onOpenStory: (storyId: string) => Promise<void>;
+    onMarkPageRead?: () => Promise<void> | void;
+    onToggleReadState?: (storyId: string, nextRead: boolean) => Promise<void> | void;
+    markingPageRead?: boolean;
+    togglingStoryIds?: ReadonlySet<string>;
     onSubmit: FormEventHandler<HTMLFormElement>;
     openingStoryId?: string | null;
     refreshing?: boolean;
@@ -171,6 +177,9 @@ function activeFilterLabels(
     if (activeSearch.assetStatus) {
         chips.push(`录入状态：${ASSET_STATUS_LABELS[activeSearch.assetStatus]}`);
     }
+    if (activeSearch.readStatus) {
+        chips.push(messages.readState.filterChip(messages.readState.filters[activeSearch.readStatus]));
+    }
     return chips;
 }
 
@@ -185,6 +194,10 @@ export function FeedBrowser({
     onLoadMore,
     onOpenStory,
     onSubmit,
+    onMarkPageRead,
+    onToggleReadState,
+    markingPageRead = false,
+    togglingStoryIds,
     openingStoryId = null,
     refreshing = false,
     searchExtras,
@@ -193,6 +206,7 @@ export function FeedBrowser({
     topics = [],
 }: FeedBrowserProps) {
     const filterChips = activeFilterLabels(activeSearch, sources, labels, topics);
+    const hasUnreadOrUpdated = feed.some((item) => item.readState?.status !== "read");
     const selectedLabelIds = searchForm.watch("labelIds") ?? [];
     const selectedTopicIds = searchForm.watch("topicIds") ?? [];
     const toggleSelection = (
@@ -213,9 +227,22 @@ export function FeedBrowser({
                     <h2 className="font-display text-2xl font-semibold tracking-tight">
                         Story Feed
                     </h2>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                         {refreshing && <span>正在更新</span>}
                         {feed.length > 0 && <span>{feed.length} 篇内容</span>}
+                        {onMarkPageRead && (
+                            <Button
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={markingPageRead || !hasUnreadOrUpdated}
+                                onClick={() => void onMarkPageRead()}
+                            >
+                                {markingPageRead
+                                    ? messages.readState.actions.marking
+                                    : messages.readState.actions.markPageRead}
+                            </Button>
+                        )}
                     </div>
                 </div>
                 <form className="flex flex-col gap-[22px]" onSubmit={onSubmit}>
@@ -291,6 +318,17 @@ export function FeedBrowser({
                                     {label}
                                 </option>
                             ))}
+                        </select>
+                        <select
+                            aria-label={messages.readState.filterLabel}
+                            className="h-8 rounded-[var(--radius-control)] border border-input bg-background px-2 text-sm"
+                            {...searchForm.register("readStatus")}
+                        >
+                            <option value="">{messages.readState.filters.all}</option>
+                            <option value="unread_or_updated">{messages.readState.filters.unread_or_updated}</option>
+                            <option value="unread">{messages.readState.filters.unread}</option>
+                            <option value="updated">{messages.readState.filters.updated}</option>
+                            <option value="read">{messages.readState.filters.read}</option>
                         </select>
                     </div>
                     {(labels.length > 0 || topics.length > 0) && (
@@ -407,6 +445,7 @@ export function FeedBrowser({
                             >
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                     <Badge variant="secondary">{item.storyKind}</Badge>
+                                    <ReadStateBadge readState={item.readState} />
                                     <span className="font-medium text-foreground/80">
                                         {item.sourceName}
                                     </span>
@@ -428,7 +467,7 @@ export function FeedBrowser({
                                 <p className="line-clamp-3 max-w-3xl text-sm leading-6 text-muted-foreground">
                                     {toReadableExcerpt(item.summary)}
                                 </p>
-                                <div>
+                                <div className="flex flex-wrap items-center gap-2">
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -439,6 +478,27 @@ export function FeedBrowser({
                                         <ExternalLink data-icon="inline-start" />
                                         打开 Story
                                     </Button>
+                                    {onToggleReadState && (() => {
+                                        const status = item.readState?.status;
+                                        const isRead = status === "read";
+                                        const toggling = togglingStoryIds?.has(item.storyId) ?? false;
+                                        const label = isRead
+                                            ? messages.readState.actions.markUnread
+                                            : status === "updated"
+                                                ? messages.readState.actions.markCurrentRead
+                                                : messages.readState.actions.markRead;
+                                        return (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={toggling}
+                                                onClick={() => void onToggleReadState(item.storyId, !isRead)}
+                                            >
+                                                {toggling ? messages.readState.actions.marking : label}
+                                            </Button>
+                                        );
+                                    })()}
                                 </div>
                             </article>
                         );

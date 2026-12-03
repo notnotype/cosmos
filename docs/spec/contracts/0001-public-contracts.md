@@ -6,7 +6,7 @@
 
 ## 最后更新
 
-2026-12-02（持续专题工作区 Workspace v1：工作区/绑定/交互状态/生成/版本 DTO、看板 `workspace-list` 区块与 Spotlight `workspace` 目标）。
+2026-12-03（ReadState v1：Story 阅读状态快照/命令/批量结果/导出 DTO、查询与看板过滤扩展及客户端 4 方法）。
 
 ## 组件定位
 
@@ -83,6 +83,14 @@
 - **绑定与交互状态**：`WorkspaceInputBinding` 记录 `{ id, targetType, targetId, isPrimaryAnchor, position, targetTitle, targetAvailable, createdAt }`；创建与替换命令校验至多 20 条、无重复 `(targetType, targetId)` 且至多 1 条 `isPrimaryAnchor === true`。`WorkspaceInteractionState` 固定 `schemaVersion: 1`，含 `{ workspaceId, schemaVersion, revision, notes, checklist, updatedAt }`，更新命令通过 `expectedRevision` 做独立 CAS 校验。
 - **生成、版本与摘要详情**：`WorkspaceGeneration` 复用 `deepReadErrorCodeSchema` 透出失败码；`WorkspaceRevisionDetail` 复用 `reportSectionSchema`（1–8 节）并附带 `WorkspaceInputProjection`（`bindings`/`stories`/`sources`/`omittedStoryCount`/`omittedSourceCount`）；`WorkspaceSummary` 与 `WorkspaceDetail` 承载元数据、`freshness`、`latestRevision`/`currentRevision`、`activeGeneration` 与 `interactionState`。
 - **看板与 HTTP 客户端扩展**：`packages/api-views/src/board.ts` 的 `blockTypeSchema` 追加 `"workspace-list"`（配置 strict `{ limit? }`，类型 `WorkspaceListBlockConfig`），`spotlightTargetTypeSchema` 追加 `"workspace"`；`packages/api-views/src/http/client-workspaces.ts` 新增 `WorkspacesClient`（11 个方法）并由 `HttpCosmosClient` 继承。测试锚点：`packages/api-views/test/{workspace,board,entry-contract}.test.ts`、`packages/api-views/test/http/client-workspaces.test.ts`。
+
+## ReadState v1 当前合同补充
+
+本节补充 P1 Story 阅读状态追踪 `ReadState` v1 新增的共享 DTO 与既有投影扩展（源码位于 `packages/api-views/src/read-state.ts`，公共导出面由 `packages/api-views/entry-surface.txt` 冻结至 720 项导出）：
+
+- **状态、快照与命令（`read-state.ts`）**：`storyReadStatusSchema`（`unread | updated | read`）、`readStatusFilterSchema`（`unread | updated | read | unread_or_updated`）、`storyReadStateSnapshotSchema`；strict 写命令 `markStoryReadCommandSchema`、`markStoryUnreadCommandSchema`、`batchMarkStoriesReadCommandSchema`（及 `batchMarkStoriesReadResultSchema`）；查询/列表 `readStateListQuerySchema`、`readStateListSchema`；导出项 `exportedStoryReadStateSchema`。
+- **既有读投影、查询与看板扩展**：`feedItemSchema`、`storyDetailSchema`、`topicMemberSchema` 与 `collectionDetailSchema.stories[i]` 增加可选 `readState`；`savedViewSchema`、`savedViewConditionsSchema`、`feedQuerySchema` 与 `searchQuerySchema` 增加可选 `readStatus`；`blockConfigSchemas.feed` 严格支持可选 `readStatus`；`migrateStoryUserStateCommandSchema` 增加 `readState`（默认 `false`）及结果字段 `readState`；`userDataExportSchema` 增加 `counts.readStates` 与 `data.readStates`。
+- **HTTP 客户端扩展**：`ContentClient.feed`/`search` 透传 `readStatus` 查询参数；`OrganizationClient` 新增 `listReadStates`、`markStoryRead`、`markStoryUnread` 与 `batchMarkStoriesRead`。
 
 ## 非目标/边界
 

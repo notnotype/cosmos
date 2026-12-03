@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -11,6 +12,7 @@ import {
 
 import { Button } from "@/shared/ui/button";
 import { messages } from "@/shared/copy/messages";
+import { ReadStateBadge } from "@/shared/shell/read-state-badge";
 
 /*
  * 成员：在话题里的（改角色 / 移除）与已移除的（选好角色再恢复）分两段列出。
@@ -70,7 +72,15 @@ function MemberRow({ member, ...handlers }: { member: TopicMember } & MemberHand
 
     return (
         <li className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-b-0">
-            <span className="min-w-0 flex-1 truncate text-[14px]">{title}</span>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Link
+                    className="min-w-0 truncate text-[14px] hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    href={`/stories/${encodeURIComponent(member.storyId)}`}
+                >
+                    {title}
+                </Link>
+                <ReadStateBadge readState={member.readState} />
+            </div>
             <select
                 aria-label={messages.pages.topics.detail.memberRoleLabel(title)}
                 className="h-8 rounded-[var(--radius-control)] border border-input bg-card px-2 text-[13px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

@@ -137,6 +137,10 @@ export function createBackendHttpPorts(core: BackendCore): BackendHttpPorts {
         createSavedView: (input) => adapters.savedViews.createSavedView(input),
         updateSavedView: (input) => adapters.savedViews.updateSavedView(input),
         deleteSavedView: (savedViewId) => adapters.savedViews.deleteSavedView(savedViewId),
+        listReadStates: (input) => adapters.readStates.listReadStates(input),
+        markStoryRead: (input) => adapters.readStates.markStoryRead(input),
+        markStoryUnread: (input) => adapters.readStates.markStoryUnread(input),
+        batchMarkStoriesRead: (input) => adapters.readStates.batchMarkStoriesRead(input),
     };
 
     const content: ContentHttpPort = {

@@ -4,6 +4,7 @@ import type {
     BoardList,
     CollectionDetail,
     CollectionList,
+    ExportedStoryReadState,
     FavoriteList,
     LabelDetail,
     LabelList,
@@ -32,5 +33,6 @@ export interface UserDataExportReaderPort {
     getBoard(boardId: string): Promise<BoardDetail | null>;
     listAllAnnotations(): Promise<readonly Annotation[]>;
     listSpotlightPlacements(): Promise<SpotlightPlacementList>;
+    listAllReadStates(): Promise<readonly ExportedStoryReadState[]>;
     resolveExportTargets(refs: readonly ExportTargetRef[]): Promise<UserDataExportTarget[]>;
 }

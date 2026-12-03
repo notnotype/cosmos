@@ -22,7 +22,6 @@ import {
     structuredContentViewSchema,
 } from "@cosmos/api-views";
 import {
-    clampLimit,
     mapDomainCommandError,
     requireIdempotencyKey,
 } from "../../../shared/http/index.js";
@@ -47,6 +46,7 @@ import {
     contentRebuildPipe,
     contentSelectionPipe,
     entryListQueryPipe,
+    feedQueryPipe,
     linkEntryRelationPipe,
     mediaCleanupPipe,
     searchQueryPipe,
@@ -54,6 +54,7 @@ import {
     type ContentRebuildCommand,
     type ContentSelectionCommand,
     type EntryListQuery,
+    type FeedQuery,
     type LinkEntryRelationCommand,
     type MediaCleanupCommand,
     type SearchQuery,
@@ -173,10 +174,11 @@ export class ContentController {
     }
 
     @Get("feed")
-    async feed(@Query("cursor") cursor?: string, @Query("limit") limit?: string) {
+    async feed(@Query(feedQueryPipe) parsed: FeedQuery) {
         return toPublicPage(await this.content.feed({
-            cursor,
-            limit: clampLimit(limit),
+            cursor: parsed.cursor,
+            limit: parsed.limit,
+            readStatus: parsed.readStatus,
         }));
     }
 

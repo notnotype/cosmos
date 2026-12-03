@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storyReadStateSnapshotSchema } from "./read-state.js";
 
 export const topicMemberRoleSchema = z.enum([
     "core",
@@ -24,6 +25,7 @@ export const topicMemberSchema = z.object({
     // 成员 Story 的当前标题。话题页要列出成员，只有 storyId 时界面只能显示裸 ID，
     // 而判据 R3 明确禁止要求用户认内部标识符。可选是为了让扩展前的 payload 仍能解析。
     title: z.string().nullable().optional(),
+    readState: storyReadStateSnapshotSchema.optional(),
 });
 
 export type TopicMember = z.infer<typeof topicMemberSchema>;

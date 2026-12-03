@@ -24,6 +24,7 @@ export class PrismaStoryUserStateMigrationAdapter {
         sourceStoryId: string;
         targetStoryId: string;
         favorite: boolean;
+        readState?: boolean;
         labelIds: readonly string[];
         collectionIds: readonly string[];
         annotationIds: readonly string[];
@@ -53,6 +54,7 @@ export class PrismaStoryUserStateMigrationAdapter {
 
         const loadedOrg = await this.organizationWriter.loadStoryUserStateForMigration(sourceStoryId, {
             favorite: input.favorite,
+            readState: input.readState ?? false,
             labelIds,
             collectionIds,
             annotationIds,
@@ -78,6 +80,7 @@ export class PrismaStoryUserStateMigrationAdapter {
                 spotlightPlacements: spotlightCounts,
             };
             const touched = result.favorite.moved + result.favorite.deduped
+                + orgCounts.readState.moved + orgCounts.readState.deduped
                 + result.labelAssignments.moved + result.labelAssignments.deduped
                 + result.collectionItems.moved + result.collectionItems.deduped
                 + result.annotations.moved + result.annotations.deduped
@@ -91,6 +94,7 @@ export class PrismaStoryUserStateMigrationAdapter {
                         sourceStoryId,
                         targetStoryId,
                         favorite: result.favorite,
+                        readState: orgCounts.readState,
                         labelAssignments: result.labelAssignments,
                         collectionItems: result.collectionItems,
                         annotations: result.annotations,

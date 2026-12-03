@@ -79,6 +79,8 @@ export function StoryEditPanel({
     onDeleteAnnotation,
     onPinToBoard,
     onToggleFavorite,
+    submitToggleReadState,
+    togglingReadState = false,
     onOpenRelatedStory,
     onSearchMergeTargets,
     entryCandidates,
@@ -435,6 +437,8 @@ export function StoryEditPanel({
                             onPinToBoard={onPinToBoard}
                             onToggleCollection={onToggleCollection}
                             onToggleFavorite={onToggleFavorite}
+                            submitToggleReadState={submitToggleReadState}
+                            togglingReadState={togglingReadState}
                             onUpdateAnnotation={onUpdateAnnotation}
                             setActionError={setActionError}
                             setBusy={setBusy}

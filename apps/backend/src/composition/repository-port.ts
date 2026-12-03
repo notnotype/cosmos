@@ -13,6 +13,7 @@ import type {
     EntityDetail, EntityPage, LabelDetail, LabelItem, LabelList,
     CollectionDetail, CollectionList, CollectionSummary, FavoriteList,
     Annotation, AnnotationList, SavedView, SavedViewList,
+    ReadStateList, ReadStatusFilter, StoryReadStateSnapshot, BatchMarkStoriesReadResult,
     BoardDetail, BoardList, SpotlightPlacement, SpotlightPlacementList,
     UserDataExport,
     ConnectorStateExport, ConnectorStateExportScope, ConnectorStateImportCommand,
@@ -296,6 +297,7 @@ export interface CosmosRepository {
     feed(input: {
         cursor?: string;
         limit: number;
+        readStatus?: ReadStatusFilter;
     }): Promise<FeedPage>;
     search(input: SearchQuery): Promise<SearchPage>;
     entries(input: {
@@ -354,6 +356,7 @@ export interface CosmosRepository {
         sourceStoryId: string;
         targetStoryId: string;
         favorite: boolean;
+        readState?: boolean;
         labelIds: readonly string[];
         collectionIds: readonly string[];
         annotationIds: readonly string[];
@@ -608,6 +611,7 @@ export interface CosmosRepository {
             publishedBefore?: string | null;
             labelIds?: readonly string[] | null;
             topicIds?: readonly string[] | null;
+            readStatus?: ReadStatusFilter | null;
         };
     }): Promise<SavedView>;
     updateSavedView(input: {
@@ -620,10 +624,24 @@ export interface CosmosRepository {
             publishedBefore?: string | null;
             labelIds?: readonly string[] | null;
             topicIds?: readonly string[] | null;
+            readStatus?: ReadStatusFilter | null;
         };
     }): Promise<SavedView | null>;
     deleteSavedView(savedViewId: string): Promise<void>;
     listSavedViews(): Promise<SavedViewList>;
+    listReadStates(input?: {
+        storyIds?: readonly string[];
+    }): Promise<ReadStateList>;
+    markStoryRead(input: {
+        storyId: string;
+        revisionId?: string;
+    }): Promise<StoryReadStateSnapshot>;
+    markStoryUnread(input: {
+        storyId: string;
+    }): Promise<StoryReadStateSnapshot>;
+    batchMarkStoriesRead(input: {
+        storyIds: readonly string[];
+    }): Promise<BatchMarkStoriesReadResult>;
     // Board/Section/Block writes return the full board tree so a client can
     // refresh the dashboard from one response (ADR-0010: config rows are tiny).
     listBoards(): Promise<BoardList>;

@@ -3,6 +3,7 @@ import type {
     EntryPage,
     FeedPage,
     MediaCleanupReport,
+    ReadStatusFilter,
     RevisionDetail,
     SearchPage,
     SearchQuery,
@@ -10,7 +11,7 @@ import type {
 import type { EntryRelationType } from "../../../shared/primitives/index.js";
 
 export interface ContentHttpPort {
-    feed(input: { cursor?: string; limit: number }): Promise<FeedPage>;
+    feed(input: { cursor?: string; limit: number; readStatus?: ReadStatusFilter }): Promise<FeedPage>;
     search(input: SearchQuery): Promise<SearchPage>;
     entries(input: { sourceId?: string; cursor?: string; limit: number }): Promise<EntryPage>;
     entry(entryId: string): Promise<EntryDetail | null>;

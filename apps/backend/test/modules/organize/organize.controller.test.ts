@@ -125,4 +125,68 @@ describe("OrganizeController labels, collections, favorites, annotations and sav
         await expect(makeController({ createSavedView: vi.fn() }).createSavedView({ name: "", conditions: {} } as never))
             .rejects.toBeInstanceOf(BadRequestException);
     });
+
+    it("handles read-state list, mark-read, mark-unread, batch and maps 404/400", async () => {
+        const readSnapshot = {
+            storyId: "story-a",
+            status: "read" as const,
+            lastSeenRevisionId: "rev-a-1",
+            updatedSinceLastSeen: false,
+            lastSeenAt: "2026-12-02T00:00:00.000Z",
+        };
+        const unreadSnapshot = {
+            storyId: "story-a",
+            status: "unread" as const,
+            lastSeenRevisionId: null,
+            updatedSinceLastSeen: false,
+            lastSeenAt: null,
+        };
+        const repo = {
+            listReadStates: vi.fn().mockResolvedValue({ items: [readSnapshot] }),
+            markStoryRead: vi.fn().mockResolvedValue(readSnapshot),
+            markStoryUnread: vi.fn().mockResolvedValue(unreadSnapshot),
+            batchMarkStoriesRead: vi.fn().mockResolvedValue({ items: [readSnapshot], updatedCount: 1 }),
+        };
+        const ctrl = makeController(repo);
+
+        await expect(ctrl.listReadStates({ storyIds: "story-a, story-b" } as never))
+            .resolves.toEqual({ items: [readSnapshot] });
+        expect(repo.listReadStates).toHaveBeenCalledWith({ storyIds: ["story-a", "story-b"] });
+
+        await expect(ctrl.listReadStates({} as never))
+            .resolves.toEqual({ items: [readSnapshot] });
+        expect(repo.listReadStates).toHaveBeenLastCalledWith({});
+
+        await expect(ctrl.markStoryRead({ storyId: "story-a", revisionId: "rev-a-1" } as never))
+            .resolves.toEqual(readSnapshot);
+        expect(repo.markStoryRead).toHaveBeenCalledWith({ storyId: "story-a", revisionId: "rev-a-1" });
+
+        await expect(ctrl.markStoryUnread({ storyId: "story-a" } as never))
+            .resolves.toEqual(unreadSnapshot);
+        expect(repo.markStoryUnread).toHaveBeenCalledWith({ storyId: "story-a" });
+
+        await expect(ctrl.batchMarkStoriesRead({ storyIds: ["story-a", "story-b"] } as never))
+            .resolves.toEqual({ items: [readSnapshot], updatedCount: 1 });
+        expect(repo.batchMarkStoriesRead).toHaveBeenCalledWith({ storyIds: ["story-a", "story-b"] });
+
+        await expect(makeController({ markStoryRead: vi.fn().mockRejectedValue(new StoryNotFoundError("m")) })
+            .markStoryRead({ storyId: "m" } as never)).rejects.toBeInstanceOf(NotFoundException);
+        await expect(makeController({ markStoryUnread: vi.fn().mockRejectedValue(new StoryNotFoundError("m")) })
+            .markStoryUnread({ storyId: "m" } as never)).rejects.toBeInstanceOf(NotFoundException);
+
+        const validationErr = Object.assign(new Error("Story has no current revision: story-a"), {
+            code: "validation" as const,
+        });
+        await expect(makeController({ markStoryRead: vi.fn().mockRejectedValue(validationErr) })
+            .markStoryRead({ storyId: "story-a" } as never)).rejects.toBeInstanceOf(BadRequestException);
+
+        const badCtrl = makeController({
+            markStoryRead: vi.fn(),
+            markStoryUnread: vi.fn(),
+            batchMarkStoriesRead: vi.fn(),
+        });
+        await expect(badCtrl.markStoryRead({ storyId: "   " } as never)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(badCtrl.markStoryUnread({ storyId: "" } as never)).rejects.toBeInstanceOf(BadRequestException);
+        await expect(badCtrl.batchMarkStoriesRead({ storyIds: [] } as never)).rejects.toBeInstanceOf(BadRequestException);
+    });
 });

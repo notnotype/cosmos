@@ -7,6 +7,18 @@ import {
     assetStatusSchema,
     publicAssetSnapshotSchema,
 } from "./source.js";
+import {
+    readStatusFilterSchema,
+    storyReadStateSnapshotSchema,
+} from "./read-state.js";
+
+export const feedQuerySchema = z.object({
+    cursor: z.string().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    readStatus: readStatusFilterSchema.optional(),
+});
+
+export type FeedQuery = z.input<typeof feedQuerySchema>;
 
 export const searchQuerySchema = z.object({
     text: z.string().trim().max(500).optional(),
@@ -17,11 +29,11 @@ export const searchQuerySchema = z.object({
     labelIds: z.string().optional(),
     topicIds: z.string().optional(),
     // LIB-001 的三个过滤维度：作者按发布者 name/handle 子串匹配，媒体类型取内容形态，
-    // 录入状态取该 Entry 当前 Revision 的本地媒体状态。「未读」是 Read State（LIB-005，
-    // Phase 4），不在这里表达。
+    // 录入状态取该 Entry 当前 Revision 的本地媒体状态。
     author: z.string().trim().max(200).optional(),
     contentKind: contentKindSchema.optional(),
     assetStatus: assetStatusSchema.optional(),
+    readStatus: readStatusFilterSchema.optional(),
     cursor: z.string().optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -45,6 +57,7 @@ export const feedItemSchema = z.object({
     // 可选是为了让扩展前的 payload 与既有调用方仍能解析。
     producer: z.string().nullable().optional(),
     assets: publicAssetSnapshotSchema.array(),
+    readState: storyReadStateSnapshotSchema.optional(),
 });
 
 export type FeedItem = z.infer<typeof feedItemSchema>;

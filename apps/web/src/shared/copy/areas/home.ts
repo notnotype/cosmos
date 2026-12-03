@@ -25,6 +25,8 @@ export const home = {
         workspaceListEmpty: "还没有工作区；在左侧「工作区」页新建后会出现在这里。",
         workspaceListGenerating: "生成中",
         workspaceListVersion: (revision: number) => `v${revision}`,
+        feedReadStatusLabel: "阅读状态筛选",
+        feedReadStatusDefault: "默认（沿用视图或不限）",
     },
     spotlight: {
         artifactBadge: "报告",

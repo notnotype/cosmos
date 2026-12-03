@@ -171,6 +171,10 @@ export class PrismaCosmosRepository implements CosmosRepository, StoryDeepReadSt
     updateSavedView: CosmosRepository["updateSavedView"] = (...a) => this.core.adapters.savedViews.updateSavedView(...a);
     deleteSavedView: CosmosRepository["deleteSavedView"] = (...a) => this.core.adapters.savedViews.deleteSavedView(...a);
     listSavedViews: CosmosRepository["listSavedViews"] = (...a) => this.core.adapters.savedViews.listSavedViews(...a);
+    listReadStates: CosmosRepository["listReadStates"] = (...a) => this.core.adapters.readStates.listReadStates(...a);
+    markStoryRead: CosmosRepository["markStoryRead"] = (...a) => this.core.adapters.readStates.markStoryRead(...a);
+    markStoryUnread: CosmosRepository["markStoryUnread"] = (...a) => this.core.adapters.readStates.markStoryUnread(...a);
+    batchMarkStoriesRead: CosmosRepository["batchMarkStoriesRead"] = (...a) => this.core.adapters.readStates.batchMarkStoriesRead(...a);
 
     // board
     listBoards: CosmosRepository["listBoards"] = (...a) => this.core.adapters.boards.listBoards(...a);

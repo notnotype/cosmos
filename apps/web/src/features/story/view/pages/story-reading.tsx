@@ -5,7 +5,7 @@ import { DeepReadPanel } from "@/features/story/view/deep-read-panel";
 import { StorySourceReader } from "@/features/story/view/story-source-reader";
 import { StoryAgentCandidatesPanel } from "@/features/story/view/story-panel/agent-candidates";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useEntityWorkspace } from "@/features/entities";
 import { useStoryWorkspace } from "@/features/story";
@@ -19,6 +19,7 @@ import { StoryEditPanel } from "@/features/story/view/story-edit-panel";
 import { StoryReadingContent } from "@/features/story/view/story-reading-content";
 import { PageBanners } from "@/shared/shell/page-banners";
 import { useLiveTopic } from "@/shared/shell/live-provider";
+import { ReadStateBadge } from "@/shared/shell/read-state-badge";
 import { messages } from "@/shared/copy/messages";
 import {
     StoryEventTimeLine,
@@ -45,6 +46,9 @@ export function StoryReading({ storyId }: { storyId: string }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [togglingFavorite, setTogglingFavorite] = useState(false);
+    const [togglingReadState, setTogglingReadState] = useState(false);
+    const [updatedOnOpenStoryId, setUpdatedOnOpenStoryId] = useState<string | null>(null);
+    const autoMarkedStoryIdRef = useRef<string | null>(null);
     /** 编辑面里有未保存的编辑；事件到达时据此决定静默重读还是先问用户（ADR-0029 决策 7）。 */
     const [unsavedEdit, setUnsavedEdit] = useState(false);
     const [stale, setStale] = useState(false);
@@ -73,6 +77,8 @@ export function StoryReading({ storyId }: { storyId: string }) {
         labels,
         loadLabels,
         loadStoryUserState,
+        markStoryRead,
+        markStoryUnread,
         migrateStoryUserState,
         openStory,
         relatedStories,
@@ -94,6 +100,29 @@ export function StoryReading({ storyId }: { storyId: string }) {
     useEffect(() => {
         void openStory(storyId).finally(() => setLoading(false));
     }, [openStory, storyId]);
+
+    const loadedStoryId = story?.story.id ?? null;
+    const loadedReadStatus = story?.readState?.status ?? null;
+    useEffect(() => {
+        if (loadedStoryId === null) {
+            return;
+        }
+        if (autoMarkedStoryIdRef.current === loadedStoryId) {
+            return;
+        }
+        autoMarkedStoryIdRef.current = loadedStoryId;
+        if (loadedReadStatus === "read") {
+            return;
+        }
+        const openedAsUpdated = loadedReadStatus === "updated";
+        void markStoryRead({ storyId: loadedStoryId, silent: true })
+            .then((snapshot) => {
+                if (openedAsUpdated && snapshot) {
+                    setUpdatedOnOpenStoryId(loadedStoryId);
+                }
+            })
+            .catch(() => undefined);
+    }, [loadedReadStatus, loadedStoryId, markStoryRead]);
 
     useEffect(() => {
         void loadEntities();
@@ -136,6 +165,23 @@ export function StoryReading({ storyId }: { storyId: string }) {
             await toggleStoryFavorite(!story.favorited);
         } finally {
             setTogglingFavorite(false);
+        }
+    };
+
+    const submitToggleReadState = async (): Promise<void> => {
+        if (story === null) {
+            return;
+        }
+        setTogglingReadState(true);
+        try {
+            if (story.readState?.status === "read") {
+                await markStoryUnread(story.story.id);
+                setUpdatedOnOpenStoryId(null);
+            } else {
+                await markStoryRead({ storyId: story.story.id, silent: false });
+            }
+        } finally {
+            setTogglingReadState(false);
         }
     };
 
@@ -220,6 +266,7 @@ export function StoryReading({ storyId }: { storyId: string }) {
 
     const primary = story.entry;
     const revision = primary?.revisions[0] ?? null;
+    const updatedOnOpenBanner = updatedOnOpenStoryId === story.story.id;
 
     return (
         <div className="mx-auto flex w-[80vw] flex-col gap-6">
@@ -259,6 +306,7 @@ export function StoryReading({ storyId }: { storyId: string }) {
                             <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                                 <Badge variant="secondary">{story.story.kind}</Badge>
                                 {story.story.subtype !== null && <Badge variant="outline">{story.story.subtype}</Badge>}
+                                <ReadStateBadge readState={story.readState} />
                                 {primary !== null && <span>{primary.sourceName}</span>}
                                 {revision?.sourcePublishedAt != null && (
                                     <span>{revision.sourcePublishedAt.slice(0, 10)}</span>
@@ -269,6 +317,15 @@ export function StoryReading({ storyId }: { storyId: string }) {
                                     </Badge>
                                 )}
                             </div>
+                            {updatedOnOpenBanner && (
+                                <p
+                                    role="status"
+                                    data-story-updated-since-hint="true"
+                                    className="rounded-[var(--radius-control)] border border-marker/40 bg-marker-soft px-3 py-2 text-[13px] leading-5 text-marker"
+                                >
+                                    {messages.readState.updatedSinceHint}
+                                </p>
+                            )}
 
                             <h1
                                 className="font-display text-[28px] leading-tight font-semibold tracking-tight"
@@ -376,6 +433,8 @@ export function StoryReading({ storyId }: { storyId: string }) {
                         setActionError={setActionError}
                         setBusy={setBusy}
                         story={story}
+                        submitToggleReadState={submitToggleReadState}
+                        togglingReadState={togglingReadState}
                         subtypeOptions={storySubtypes}
                         togglingFavorite={togglingFavorite}
                         topics={topics}

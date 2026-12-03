@@ -39,6 +39,7 @@ const overlayMigrationNames = [
     "20261119150000_story_deep_read_artifact",
     "20261201180000_collection_plan_knowledge_policy",
     "20261202100000_workspace_v1",
+    "20261202140000_read_state_v1",
 ] as const;
 
 export async function prepareStoryIsolation() {

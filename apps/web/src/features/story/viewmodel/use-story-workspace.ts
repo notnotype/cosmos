@@ -14,6 +14,7 @@ import {
     type MigrateStoryUserStateCommand,
     type SplitStoryCommand,
     type StoryDetail,
+    type StoryReadStateSnapshot,
     type StorySubtype,
     type UpdateStoryRevisionCommand,
 } from "@cosmos/api-views";
@@ -214,6 +215,7 @@ export function useStoryWorkspace(ctx: WorkspaceContext) {
         ]);
         return {
             favorite: detail.favorited,
+            readState: detail.readState?.lastSeenRevisionId != null,
             labels: detail.labels.map((label) => ({ id: label.id, name: label.name })),
             collections: storyCollections.items
                 .filter((collection) => collection.containsStory === true)
@@ -247,6 +249,7 @@ export function useStoryWorkspace(ctx: WorkspaceContext) {
             result.collectionItems,
             result.annotations,
             result.spotlightPlacements,
+            ...(result.readState ? [result.readState] : []),
         ];
         const moved = counts.reduce((sum, count) => sum + count.moved, 0);
         const deduped = counts.reduce((sum, count) => sum + count.deduped, 0);
@@ -309,6 +312,40 @@ export function useStoryWorkspace(ctx: WorkspaceContext) {
         }
         setStory(await client.story(story.story.id));
     };
+
+    const markStoryRead = useCallback(async (
+        options?: { storyId?: string; silent?: boolean },
+    ): Promise<StoryReadStateSnapshot | null> => {
+        const targetId = options?.storyId ?? openStoryIdRef.current ?? story?.story.id;
+        if (!targetId) {
+            return null;
+        }
+        const snapshot = await client.markStoryRead({ storyId: targetId });
+        setStory((prev) => (
+            prev && prev.story.id === snapshot.storyId
+                ? { ...prev, readState: snapshot }
+                : prev
+        ));
+        if (!options?.silent) {
+            ctx.setNotice(messages.notices.story.markedRead);
+        }
+        return snapshot;
+    }, [ctx, story?.story.id]);
+
+    const markStoryUnread = useCallback(async (storyId?: string): Promise<StoryReadStateSnapshot | null> => {
+        const targetId = storyId ?? openStoryIdRef.current ?? story?.story.id;
+        if (!targetId) {
+            return null;
+        }
+        const snapshot = await client.markStoryUnread({ storyId: targetId });
+        setStory((prev) => (
+            prev && prev.story.id === snapshot.storyId
+                ? { ...prev, readState: snapshot }
+                : prev
+        ));
+        ctx.setNotice(messages.notices.story.markedUnread);
+        return snapshot;
+    }, [ctx, story?.story.id]);
 
     const attachLabelToStory = async (labelId: string): Promise<void> => {
         if (!story) {
@@ -420,6 +457,8 @@ export function useStoryWorkspace(ctx: WorkspaceContext) {
         linkEntryStory,
         loadLabels,
         loadStoryUserState,
+        markStoryRead,
+        markStoryUnread,
         mergeStory,
         migrateStoryUserState,
         openStory,

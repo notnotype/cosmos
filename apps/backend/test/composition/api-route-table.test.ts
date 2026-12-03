@@ -39,6 +39,10 @@ const POST_TASK44_ADDED_ROUTES = [
     "GET /api/v1/workspaces/:workspaceId/generations/:runId",
     "POST /api/v1/workspaces/:workspaceId/generations/:runId/cancellations",
     "GET /api/v1/workspaces/:workspaceId/revisions/:revision",
+    "GET /api/v1/read-states",
+    "POST /api/v1/read-states",
+    "POST /api/v1/read-states/removals",
+    "POST /api/v1/read-states/batch",
 ] as const;
 
 interface CollectedRoute {

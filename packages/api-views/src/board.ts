@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readStatusFilterSchema } from "./read-state.js";
 
 export const blockTypeSchema = z.enum([
     "feed",
@@ -27,6 +28,7 @@ export const blockConfigSchemas = {
     // optional so a block can render the default feed without a Saved View).
     feed: z.object({
         savedViewId: z.string().trim().min(1).max(300).optional(),
+        readStatus: readStatusFilterSchema.optional(),
         limit: blockLimitSchema,
     }).strict(),
     spotlight: z.object({ limit: blockLimitSchema }).strict(),

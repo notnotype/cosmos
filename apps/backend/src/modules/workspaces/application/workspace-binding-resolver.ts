@@ -216,6 +216,7 @@ export function createWorkspaceBindingTargetResolver(
                     publishedBefore: view.publishedBefore ?? undefined,
                     labelIds: view.labelIds.length > 0 ? view.labelIds.join(",") : undefined,
                     topicIds: view.topicIds.length > 0 ? view.topicIds.join(",") : undefined,
+                    readStatus: view.readStatus ?? undefined,
                     limit: Math.min(100, Math.max(limit, 1)),
                 });
                 let addedFromView = 0;

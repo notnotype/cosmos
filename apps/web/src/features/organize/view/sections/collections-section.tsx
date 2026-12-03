@@ -1,13 +1,15 @@
 "use client";
 
 import { ChevronDown, ChevronRight, Plus, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { CollectionDetail, CollectionSummary } from "@cosmos/api-views";
 
 import type { OrganizeClient } from "@/features/organize/model/organize-client";
 import { readError } from "@/shared/model/client";
 
+import { useLiveTopic } from "@/shared/shell/live-provider";
+import { ReadStateBadge } from "@/shared/shell/read-state-badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toast";
@@ -22,7 +24,8 @@ import { ItemBlock, SectionMessage, SectionShell } from "./section-parts";
  * 成员**加入**只发生在 Story 页（ADR-0029 §3「关联就地」）：对象页负责对象的字段，
  * 把某条 Story 放进收藏夹是那条 Story 上的关联动作。所以这里只做移除。
  */
-export function CollectionsSection({ client }: { client: OrganizeClient }) {    const toast = useToast();
+export function CollectionsSection({ client }: { client: OrganizeClient }) {
+    const toast = useToast();
     const [collections, setCollections] = useState<readonly CollectionSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -34,6 +37,10 @@ export function CollectionsSection({ client }: { client: OrganizeClient }) {    
     /** 展开区里的改名草稿：null 表示没在改名。 */
     const [renameDraft, setRenameDraft] = useState<{ name: string; description: string } | null>(null);
     const [savingRename, setSavingRename] = useState(false);
+    const expandedIdRef = useRef<string | null>(null);
+    useEffect(() => {
+        expandedIdRef.current = expandedId;
+    }, [expandedId]);
 
     const load = useCallback(async (): Promise<void> => {
         try {
@@ -51,6 +58,25 @@ export function CollectionsSection({ client }: { client: OrganizeClient }) {    
         // eslint-disable-next-line react-hooks/set-state-in-effect
         void load();
     }, [load]);
+
+    const refreshExpandedDetail = useCallback(async (): Promise<void> => {
+        const targetId = expandedIdRef.current;
+        if (targetId === null) {
+            return;
+        }
+        try {
+            const next = await client.collection(targetId);
+            if (expandedIdRef.current === targetId) {
+                setDetail(next);
+            }
+        } catch {
+            // Silent background refresh failure does not interrupt active reading.
+        }
+    }, [client]);
+
+    useLiveTopic("read-states", () => {
+        void refreshExpandedDetail();
+    });
 
     const toggleDetail = async (collectionId: string): Promise<void> => {
         if (expandedId === collectionId) {
@@ -250,6 +276,7 @@ export function CollectionsSection({ client }: { client: OrganizeClient }) {    
                                                     <span className="min-w-0 flex-1 truncate">
                                                         {story.title}
                                                     </span>
+                                                    <ReadStateBadge readState={story.readState} />
                                                     <span className="shrink-0 text-[11px] text-muted-foreground">
                                                         {story.addedAt.slice(0, 10)}
                                                     </span>

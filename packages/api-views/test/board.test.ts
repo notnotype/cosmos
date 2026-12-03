@@ -43,6 +43,18 @@ describe("board contracts", () => {
             savedViewId: "view-1",
             limit: 5,
         });
+        expect(
+            feed?.parse({
+                savedViewId: "view-1",
+                readStatus: "unread_or_updated",
+                limit: 5,
+            }),
+        ).toEqual({
+            savedViewId: "view-1",
+            readStatus: "unread_or_updated",
+            limit: 5,
+        });
+        expect(() => feed!.parse({ readStatus: "invalid" })).toThrow();
         // Binding is optional (BRD-006 "可绑定"): an unbound feed block is valid.
         expect(feed?.parse({})).toEqual({});
         expect(() => feed!.parse({ savedViewId: "view-1", rogue: true })).toThrow();

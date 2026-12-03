@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { assetStatusSchema, contentKindSchema } from "@cosmos/api-views";
+import { assetStatusSchema, contentKindSchema, readStatusFilterSchema } from "@cosmos/api-views";
 
 export const searchSchema = z.object({
     text: z.string().trim().max(500).default(""),
@@ -14,6 +14,7 @@ export const searchSchema = z.object({
     author: z.string().trim().max(200).default(""),
     contentKind: contentKindSchema.or(z.literal("")).default(""),
     assetStatus: assetStatusSchema.or(z.literal("")).default(""),
+    readStatus: readStatusFilterSchema.or(z.literal("")).default(""),
 });
 
 export type SearchFormValues = z.input<typeof searchSchema>;
@@ -33,4 +34,5 @@ export const EMPTY_SEARCH_VALUES: SearchFormValues = {
     author: "",
     contentKind: "",
     assetStatus: "",
+    readStatus: "",
 };

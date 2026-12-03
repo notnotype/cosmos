@@ -63,6 +63,8 @@ export function LibraryPage() {
         isSearchWriteCurrent,
         loadMore,
         loadingMore,
+        markCurrentPageRead,
+        markingPageRead,
         nextCursor,
         refresh,
         saveCurrentSearchAsView,
@@ -72,6 +74,8 @@ export function LibraryPage() {
         setFeed,
         setNextCursor,
         setSavedViewName,
+        toggleItemReadState,
+        togglingStoryIds,
     } = feedWorkspace;
 
     useEffect(() => {
@@ -89,6 +93,9 @@ export function LibraryPage() {
      * 表单没有脏保护，所以静默重读。
      */
     useLiveTopic("library", () => {
+        void refresh();
+    });
+    useLiveTopic("read-states", () => {
         void refresh();
     });
 
@@ -110,6 +117,7 @@ export function LibraryPage() {
             author,
             contentKind,
             assetStatus,
+            readStatus,
         } = values;
         setError(null);
         try {
@@ -123,6 +131,7 @@ export function LibraryPage() {
                 author: author || undefined,
                 contentKind: contentKind || undefined,
                 assetStatus: assetStatus || undefined,
+                readStatus: readStatus || undefined,
                 limit: 20,
             };
             // 提交新条件即自增搜索版本：此后返回的非本次结果一律丢弃，否则会出现
@@ -222,6 +231,9 @@ export function LibraryPage() {
                 loading={loading}
                 loadingMore={loadingMore}
                 nextCursor={nextCursor}
+                markingPageRead={markingPageRead}
+                onMarkPageRead={markCurrentPageRead}
+                onToggleReadState={toggleItemReadState}
                 onClearSearch={() => void clearSearch()}
                 onLoadMore={loadMore}
                 onOpenStory={async (storyId) => {
@@ -233,6 +245,7 @@ export function LibraryPage() {
                 searchForm={searchForm}
                 sources={sources}
                 topics={topics}
+                togglingStoryIds={togglingStoryIds}
             />
         </div>
     );

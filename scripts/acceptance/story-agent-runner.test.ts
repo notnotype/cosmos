@@ -19,6 +19,7 @@ it("configures an isolated model that the current worker resolver can load witho
             "20261119150000_story_deep_read_artifact",
             "20261201180000_collection_plan_knowledge_policy",
             "20261202100000_workspace_v1",
+            "20261202140000_read_state_v1",
         ];
         const overlayPaths = ["schema.prisma", ...overlayMigrationNames.map((name) => `migrations/${name}/migration.sql`)];
         const overlays = await Promise.all(overlayPaths.map(async (path) => {
@@ -32,8 +33,8 @@ it("configures an isolated model that the current worker resolver can load witho
         });
         const migrations = (await readdir(join(root, "snapshot/packages/storage-prisma/prisma/migrations"), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-        expect(migrations).toHaveLength(48);
-        expect(migrations.slice(-5)).toEqual(overlayMigrationNames);
+        expect(migrations).toHaveLength(49);
+        expect(migrations.slice(-6)).toEqual(overlayMigrationNames);
         expect(await new PrismaSystemConfigRepository(repository.prisma).getSystemConfigWithModel()).toEqual({
             defaultModelId: null, defaultModel: null, storyAgentTimeoutSeconds: 300,
         });

@@ -33,6 +33,7 @@ describe("user data export (LIB-008 / OPS-004)", () => {
                 targetType: "story",
                 targetId: "story-a",
             });
+            await repository.markStoryRead({ storyId: "story-a" });
 
             const payload = await repository.exportUserData();
 
@@ -48,6 +49,7 @@ describe("user data export (LIB-008 / OPS-004)", () => {
                 savedViews: 1,
                 boards: 1,
                 spotlightPlacements: 1,
+                readStates: 1,
                 targets: 3,
             });
 
@@ -57,6 +59,12 @@ describe("user data export (LIB-008 / OPS-004)", () => {
             expect(payload.data.savedViews[0]?.topicIds).toEqual([topicId]);
             expect(payload.data.boards[0]?.sections.length).toBeGreaterThan(0);
             expect(payload.data.spotlightPlacements[0]?.targetId).toBe("story-a");
+            expect(payload.data.readStates).toEqual([
+                expect.objectContaining({
+                    storyId: "story-a",
+                    lastSeenRevisionId: "rev-story-a-1",
+                }),
+            ]);
 
             // 目标摘要让 id 在 Cosmos 之外仍可读：标题来自当前 revision，链接来自条目。
             const targets = payload.data.targets.map((target) => `${target.targetType}:${target.targetId}`);
@@ -95,6 +103,7 @@ describe("user data export (LIB-008 / OPS-004)", () => {
                 "savedViews",
                 "boards",
                 "spotlightPlacements",
+                "readStates",
                 "targets",
             ]);
             // 内容断言：连接、连接器状态与 Secret 引用一律不出现（本 fixture 里没有任何
@@ -117,12 +126,21 @@ describe("user data export (LIB-008 / OPS-004)", () => {
             await prisma.favorite.create({
                 data: { targetType: "story", targetId: "story-missing" },
             });
+            await prisma.storyReadState.create({
+                data: { storyId: "story-missing", lastSeenRevisionId: "rev-missing" },
+            });
 
             const first = await repository.exportUserData();
             const second = await repository.exportUserData();
 
             expect(first.data).toEqual(second.data);
             expect(first.data.labels.map((label) => label.name)).toEqual(["乙", "甲"]);
+            expect(first.data.readStates).toEqual([
+                expect.objectContaining({
+                    storyId: "story-missing",
+                    lastSeenRevisionId: "rev-missing",
+                }),
+            ]);
             expect(first.data.targets).toEqual([{
                 targetType: "story",
                 targetId: "story-missing",

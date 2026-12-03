@@ -259,4 +259,24 @@ describe("HttpCosmosClient search filters", () => {
         expect(url.searchParams.has("contentKind")).toBe(false);
         expect(url.searchParams.has("assetStatus")).toBe(false);
     });
+
+    it("sends readStatus on feed and search when provided and omits it otherwise", async () => {
+        const requests: string[] = [];
+        const client = clientWithCapture(requests);
+
+        await client.feed({ limit: 10, readStatus: "unread_or_updated" });
+        await client.feed({ limit: 10 });
+        await client.search({ readStatus: "updated", limit: 20 });
+
+        const feedWithFilter = new URL(requests[0]!);
+        expect(feedWithFilter.pathname).toBe("/api/v1/feed");
+        expect(feedWithFilter.searchParams.get("readStatus")).toBe("unread_or_updated");
+
+        const feedWithoutFilter = new URL(requests[1]!);
+        expect(feedWithoutFilter.searchParams.has("readStatus")).toBe(false);
+
+        const searchWithFilter = new URL(requests[2]!);
+        expect(searchWithFilter.pathname).toBe("/api/v1/search");
+        expect(searchWithFilter.searchParams.get("readStatus")).toBe("updated");
+    });
 });

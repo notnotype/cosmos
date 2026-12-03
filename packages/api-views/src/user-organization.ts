@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+    readStatusFilterSchema,
+    storyReadStateSnapshotSchema,
+} from "./read-state.js";
 
 export const targetTypeSchema = z.enum(["story", "entry", "topic"]);
 
@@ -116,6 +120,7 @@ export const collectionDetailSchema = z.object({
         storyId: z.string(),
         title: z.string(),
         addedAt: z.string(),
+        readState: storyReadStateSnapshotSchema.optional(),
     })),
 });
 
@@ -260,6 +265,7 @@ export const savedViewSchema = z.object({
     publishedBefore: z.string().nullable(),
     labelIds: z.array(z.string()),
     topicIds: z.array(z.string()),
+    readStatus: readStatusFilterSchema.nullable().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
 });
@@ -281,6 +287,7 @@ export const savedViewConditionsSchema = z.object({
     publishedBefore: z.string().datetime({ offset: true }).nullish(),
     labelIds: z.array(z.string().trim().min(1).max(300)).max(50).nullish(),
     topicIds: z.array(z.string().trim().min(1).max(300)).max(50).nullish(),
+    readStatus: readStatusFilterSchema.nullish(),
 });
 
 export type SavedViewConditions = z.infer<typeof savedViewConditionsSchema>;

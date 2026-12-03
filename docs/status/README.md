@@ -1,8 +1,10 @@
 # Cosmos Project Status
 
-> 持续专题工作区 Workspace v1（2026-12-02，纯增量迁移 `20261202100000_workspace_v1`，第 48 号迁移，未触碰既有 `Artifact` 表）：落地独立后端第 13 模块 `apps/backend/src/modules/workspaces/`（13 模块无环 DAG）、5 张 Prisma 表（`Workspace`/`WorkspaceInputBinding`/`WorkspaceArtifactRevision`/`WorkspaceGenerationRequest`/`WorkspaceInteractionState` 及 `WorkflowRun` 3 条反向关联）、持久工作流 `cosmos.workspace-synthesis@1` 与宿主动作 `workspace-artifact.publish@1`（登记于 `Catalog`）、`WorkspacesController` 11 条 REST API（全站控制器 18→19，含三表原子入队、CAS 槽位互斥、宿主租约栅栏发布、0 可用正文源入队前 400 `invalid_configuration`、失败/取消不覆写上一版、软删阻塞活动 Run 409、交互状态独立 CAS 持久化）；`@cosmos/api-views` 新增 `workspace.ts`（`workspaceLimits`、4 模板 `dossier`/`brief`/`timeline`/`learning`、3 类绑定 `topic`/`story`/`saved_view` + 单主锚点、新鲜度 `never_generated`/`up_to_date`/`stale`）、`board.ts` 扩展 `workspace-list` 与 Spotlight `workspace`、`WorkspacesClient` 11 方法接入 `HttpCosmosClient`（`entry-surface.txt` 698 项）；Web 新增 `/workspaces` 与 `/workspaces/[id]`（侧栏 9→10）、`shared/copy/areas/workspaces.ts`（0 禁用词）、`LiveProvider` `"workspaces"` SSE 主题、MVVM 工作区页面（4 模板、`Agent 观点` 徽章、复用 `ContentBlockReader`/`DeepReadEvidence`、历史版本、候选检索覆盖 `feed()` 改名标题与 `search()`、独立清单/笔记与非破坏刷新提示）及看板 `workspace-list`/Spotlight `workspace` 跳转。全仓 `db:validate`/`typecheck`/3 项边界守卫（272 文件/13 模块/5 共享原语）/`lint:web`/`test`/Worker 耐久测试/`test:acceptance`（7/7 文件，90/90；2 份 TTY 守卫在清除本地 `COSMOS_*_API_KEY` 后通过）/`build`/`size-governance.py`（977 文件）及聚焦 Playwright E2E 4 份（14 passed，首屏 JS 320.5KB）全绿；未跑真实公网 Provider 外呼与生产部署。
+> P1 阅读状态追踪 ReadState v1（2026-12-03，第 49 号纯增量迁移 `20261202140000_read_state_v1`）：`SavedView` 增可空 `readStatus`，新建无外键 `StoryReadState` 表；`@cosmos/api-views` 增 `read-state.ts`（`unread`/`updated`/`read`、4 态过滤、`readStates` 导出与 `migrateStoryUserState.readState`，`entry-surface.txt` 698→720），`ContentClient`/`OrganizationClient` 补过滤与 4 方法；后端（13 模块 19 控制器）增 `shared/primitives/read-state.ts`、`OrganizeController` 4 条 `/api/v1/read-states*` 路由（登记 `POST_TASK44_ADDED_ROUTES`，幂等写入）、`feed`/`search` 4 态过滤、Merge 继承/去重（`read_state.merged.v1`）、Split 可选迁移与用户导出第 8 类真相；Web 增集中文案 `read-state.ts`（0 禁用词）、`LiveProvider` `"read-states"` SSE、`ReadStateBadge`、`/stories/[id]` 打开标已读/更新提示/手动切换、`/library` 筛选/`SavedView`/本页批量已读与看板/专题/整理联动。`db:validate`/`typecheck`/`lint:web`/3 项边界检查/`size-governance.py`（988 文件）/`test`（258/258，1693/1693）/`build` 与 Playwright 5 份规范（6/6）全绿。
 >
-> 采集后自动理解闭环（Post-Ingest Knowledge Workflow v1，2026-12-01，单列增量迁移 `20261201180000_collection_plan_knowledge_policy`）：在 `3ef0985` 之后落地按采集计划显式开启的采集后自动理解链路——`@cosmos/plugin-sdk` / `@cosmos/api-views` 新增 `SourceKnowledgePolicy`（`enabled`/`task`/`maxStoriesPerRun` 1–20 默认 3/`includeRevised`）与 `knowledge.enqueue-post-ingest@1` 契约；`CollectionPlan` 新增可空 `knowledgePolicyJson` 并冻结进 `SourceExecutionSnapshot`；`library.ingest@1` 透出并持久化 `storyId`/`entryId`/`entryRevisionId`；`cosmos.ingest@1` 升级 `source-snapshot-v3`，在 `collection-plan.checkpoint@1` 之后仅当计划开启且存在候选时经租约栅栏保护幂等入队 `cosmos.story-agent@1`（单篇错误隔离、跳过历史壳与同版本待审项、缺活跃默认模型时记 `knowledge.auto_enqueue_skipped.v1` 无痛跳过、严守 ADR-0028 不覆写人工真相）；候选落库发出 `story.agent_candidate_created.v1` 并由 Web `LiveProvider` `"candidates"` 主题实时推送至 `/organize?tab=candidates`，`/automation` 计划行补齐内联自动理解策略表单。离线门禁 `db:validate`/`db:generate`/`build`/`typecheck`/`lint:web`/4 项 CI 边界检查/`test`（243/243 文件，1613/1613 用例）、真实进程 Node E2E `test:e2e`（7/7 文件，13/13 用例）与聚焦浏览器 E2E（`post-ingest-knowledge.spec.ts`、`artifact-agent-loop.spec.ts`、`media-policy.spec.ts`、`story-agent-generation.spec.ts` 共 8/8）均通过；未跑全量 `test:browser`、`test:acceptance`、`test:docker` 与真实外部 Provider。
+> 持续专题工作区 Workspace v1（2026-12-02，第 48 号增量迁移 `20261202100000_workspace_v1`，未碰 `Artifact` 表）：后端第 13 模块 `apps/backend/src/modules/workspaces/`（13 模块无环 DAG）、5 张 Prisma 表（`Workspace`/`WorkspaceInputBinding`/`WorkspaceArtifactRevision`/`WorkspaceGenerationRequest`/`WorkspaceInteractionState` 及 `WorkflowRun` 3 反向关联）、工作流 `cosmos.workspace-synthesis@1` 与 `workspace-artifact.publish@1`、`WorkspacesController` 11 路由（全站 18→19，三表原子入队、CAS 互斥、租约发布、0 源入队前 400 `invalid_configuration`、失败/取消不覆写、软删阻塞活动 Run 409、交互状态独立 CAS）；`@cosmos/api-views` 增 `workspace.ts`（`workspaceLimits`、4 模板、3 绑定+单主锚点、3 新鲜度）、`board.ts`（`workspace-list`/Spotlight `workspace`）与 `WorkspacesClient` 11 方法（`entry-surface.txt` 698 项）；Web 增 `/workspaces` 与 `/workspaces/[id]`（侧栏 9→10）、`shared/copy/areas/workspaces.ts`（0 禁用词）、`"workspaces"` SSE 与看板跳转。`db:validate`/`typecheck`/3 项边界（272 文件/13 模块/5 共享原语）/`lint:web`/`test`/Worker 耐久/`test:acceptance`（7/90）/`build`/`size-governance.py`（977 文件）及 Playwright 4 份（14 passed，首屏 JS 320.5KB）全绿；未验公网 Provider 与生产部署。
+>
+> 采集后自动理解闭环（Post-Ingest Knowledge Workflow v1，2026-12-01，单列迁移 `20261201180000_collection_plan_knowledge_policy`）：`3ef0985` 后落地采集后自动理解——`@cosmos/plugin-sdk` / `@cosmos/api-views` 增 `SourceKnowledgePolicy`（`enabled`/`task`/`maxStoriesPerRun` 1–20 默认 3/`includeRevised`）与 `knowledge.enqueue-post-ingest@1`；`CollectionPlan` 增可空 `knowledgePolicyJson` 并冻结进 `SourceExecutionSnapshot`；`library.ingest@1` 透出 `storyId`/`entryId`/`entryRevisionId`；`cosmos.ingest@1` 升 `source-snapshot-v3`，在 `collection-plan.checkpoint@1` 后经租约栅栏幂等入队 `cosmos.story-agent@1`（单篇隔离、跳过历史壳与同版待审、缺默认模型记 `knowledge.auto_enqueue_skipped.v1` 跳过、严守 ADR-0028）；候选发出 `story.agent_candidate_created.v1` 经 `"candidates"` SSE 推至 `/organize?tab=candidates`，`/automation` 计划行补表单。`db:validate`/`db:generate`/`build`/`typecheck`/`lint:web`/4 项边界/`test`（243/1613）、`test:e2e`（7/13）及聚焦浏览器 E2E 4 份（8/8）全绿；未跑全量 `test:browser`/`test:acceptance`/`test:docker` 与真实外部 Provider。
 >
 > Phase 3 产物与 Agent 生成控制闭环（2026-12-01，零 Prisma Schema 迁移）：在 `e5a70dc`（Workflow `retry_wait` 栅栏修复、Story Agent 默认模型快照冻结、SQLite WAL + `busy_timeout=5000` 与备份侧文件清理）之后，补齐了 Deep Read `budget_exhausted`/`malformed_payload` 白名单失败码透出、Deep Read 原子取消清槽与 Story Agent 取消生成、全局深入阅读报告列表（`GET /api/v1/deep-reads`）与全局待审建议队列（`GET /api/v1/story-agent-candidates`）、看板 `artifact-list`（「深入阅读报告」）区块与 Spotlight `artifact` 目标（含用户数据导出与点击直达 `#story-deep-read`）、`/organize?tab=artifacts` & `?tab=candidates` 聚合分区以及 `LiveProvider` 的 `artifacts` / `run.started.v1` / `run.cancelled.v1` SSE 主题映射。离线门禁 `db:validate`/`typecheck`/`lint:web`/3 项后端边界检查/`build`/`test`（240/240 文件，1585/1585 用例）与聚焦浏览器 E2E（`artifact-agent-loop.spec.ts`、`story-deep-read.spec.ts`、`story-agent-generation.spec.ts`、`home-board.spec.ts` 共 6/6）均通过；未跑全量 `test:browser`、`test:docker` 与真实外部 Provider。
 >
@@ -47,20 +49,20 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 当前下一步
 
-**当前状态（2026-12-02）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）及持续专题工作区 `Workspace` v1 均已落地并通过离线门禁、Worker 耐久测试、Acceptance（7/90）与聚焦浏览器 E2E。历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束：
+**当前状态（2026-12-03）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1 及 P1 `ReadState` v1 均已落地并通过离线门禁、Worker 耐久测试、Acceptance（7/90）与聚焦浏览器 E2E。历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束：
 
 - 右栏 240 px 下限与首屏预算约束保留；组件文案迁移仍剩基线存量（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级、真实公网外呼与生产部署未验。
 - Task 40 独立 Worker 真实 HTTPS 组合、执行中崩溃与长压属范围外补强，未验。
 
-下一步：推进 P1 `ReadState`（Story 已读/未读与修订更新追踪）及 P2 后端遗留双轨清理与 `SecretStore` 加密加固（以及定时自动刷新、`custom` HTML 沙箱），或按需补做真实 Provider 外呼与生产部署验收。
+下一步：推进 P2 后端遗留双轨清理与 `SecretStore` 加密加固（以及定时自动刷新、`custom` HTML 沙箱），或按需补做真实 Provider 外呼与生产部署验收。
 **2026-09-18 复核与 Phase 2 收口（2026-09-15–24）**：完整记录已移入 [`history-2026-09-5.md`](history/history-2026-09-5.md) 与 [`history-2026-09-4.md`](history/history-2026-09-4.md)。仍开着的项：
 
 - Entity merge/dedup；批注正文字符级锚点；代码行数治理（`product-fixtures.tsx` 1192 行待组件实验室重做，其余在基线内）。
 - 搜索 FTS5 语法字符全当字面文本处理（`04ecbfc`，按空白切词短语 AND）。
 - **已知不稳定用例**：见[台账](../testing/known-unstable-cases.md)；Task 30/34 已修 Feed 竞态与排查 SQLite 锁；移动端 390px 断言继续暂停。
 - ING-009 后置项（历史媒体回填、音视频下载实体、单条目上限、默认值 env 化）与 Phase 1 后置债（发布部署、长时抓取、非 Windows smoke、长时恢复）按既定划线保留。
-- `ReadState` 驱动未读过滤、服务端相关排序与批注 Artifact 目标留待后续；Phase 3 入口由 `agent-invocation-v1` / [ADR-0030](../adr/0030-agent-invocation-v1.md) / Task 38 & 39 交付，当前仍未实现 `neuro-agent-harness`、`nb-memory` 与 Agent Session 模型。
+- 服务端相关排序与批注 Artifact 目标留待后续；Phase 3 入口由 `agent-invocation-v1` / [ADR-0030](../adr/0030-agent-invocation-v1.md) / Task 38 & 39 交付，当前仍未实现 `neuro-agent-harness`、`nb-memory` 与 Agent Session 模型。
 ## 当前架构基线
 
 以下是 v0.21 的 Phase 0/Phase 1B/1C 基线；后续需求仍可通过记录理由调整：
@@ -131,7 +133,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - “分类”是稳定导航分区、自由标签，还是二者的上位概念。
 - 同一 Workspace 的并发更新、重复触发合并和取消/接管语义。
 - Agent 候选 Revision 的接受/拒绝界面和字段保护最小实现。
-- `updated_since_last_seen` 在不同 surface、Story split 和 merge 后的投影规则。
+- 全局 Story 级 `ReadState` 与 Story split/merge 投影规则已随 `ReadState` v1 落地；按不同 surface 拆分的独立已读进度（若后续需要）仍留待后续。
 - 显式 state migration command 的批量操作、撤销和用户确认边界。
 - 文本、图片、视频、私信和历史修订的默认保留预算。
 - BiliBili 更深场景、X、Telegram、公众号、QQ群以及平台条款和长期稳定性。
@@ -165,7 +167,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - 真实认证 Adapter 的登录生命周期**已交付**（连接承载登录态 + 探测，Task 22 切片 4a／4b）；仍未做的是**第一个真实凭证来源**（SecretRef 载体）、Checkpoint 迁移与加密-at-rest。
 - 通用 Workflow 插件/管理产品面、LLM 子任务和 Proposal/Provenance。
 - 推荐系统（Admission/Ranking/Impression/Feedback、推荐页、相关内容的服务端排序）；跨来源重复/转载关系只做人工标记与展示，不参与排序和去重（ADR-0022）。
-- 工作区定时自动刷新、`custom` HTML 沙箱、Agent Session 与 `ReadState`。
+- 工作区定时自动刷新、`custom` HTML 沙箱与 Agent Session。
 - 推送、摘要图片和网页发布（Phase 5）；看板已随 Phase 2 交付（可配置 Board/Section/Block、Spotlight 人工固定、区块拖拽排序）。
 
 ## 验证边界（历史证据与当前未验证项分开）
@@ -182,7 +184,4 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
   再按 dnd-kit 的 `over` 反推期望 position。
 - 本机未运行：真实生产发布部署、长时定时抓取与长时 Worker 重启演练；`test:property`、Node 进程 E2E、组件实验室、全量浏览器 E2E、Windows Node smoke 与最小 `test:docker` 均已于 2026-11-27 在 Task 44 阶段 4 实跑通过。
 
-2026-08-15 之前的历史基线与 Spike 证据（含当时的分册完成记录、Task 05/07 基线与浏览器
-验收数字、Round 7/8 的 worktree 证据）整段移入 [`PROJECT-STATUS/history-2026-08-legacy.md`](history/history-2026-08-legacy.md) 的
-「2026-08-15 之前的历史基线（自 PROJECT-STATUS 主文档移入）」一节；本次分册切片只切历史，
-不改动当前快照与有效决定。
+2026-08-15 前历史基线与 Spike 证据已归档至 [`history-2026-08-legacy.md`](history/history-2026-08-legacy.md)，不改动当前快照与有效决定。

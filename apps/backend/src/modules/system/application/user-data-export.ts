@@ -13,7 +13,7 @@ export class UserDataExportService {
     constructor(private readonly reader: UserDataExportReaderPort) {}
 
     async exportUserData(): Promise<UserDataExport> {
-        const [labels, collections, favorites, savedViews, boards, annotations, spotlight] =
+        const [labels, collections, favorites, savedViews, boards, annotations, spotlight, readStates] =
             await Promise.all([
                 this.reader.listLabels(),
                 this.reader.listCollections(),
@@ -22,6 +22,7 @@ export class UserDataExportService {
                 this.reader.listBoards(),
                 this.reader.listAllAnnotations(),
                 this.reader.listSpotlightPlacements(),
+                this.reader.listAllReadStates(),
             ]);
 
         const labelDetails = (
@@ -60,6 +61,10 @@ export class UserDataExportService {
                 targetType: "topic",
                 targetId: topicId,
             }))),
+            ...readStates.map((readState) => ({
+                targetType: "story" as const,
+                targetId: readState.storyId,
+            })),
         ]);
 
         const data = {
@@ -71,6 +76,7 @@ export class UserDataExportService {
             savedViews: [...savedViews.items].sort(byId),
             boards: [...boardDetails].sort(byId),
             spotlightPlacements: [...spotlight.items].sort(byId),
+            readStates: [...readStates],
             targets,
         };
 
@@ -85,6 +91,7 @@ export class UserDataExportService {
                 savedViews: data.savedViews.length,
                 boards: data.boards.length,
                 spotlightPlacements: data.spotlightPlacements.length,
+                readStates: readStates.length,
                 targets: data.targets.length,
             },
             data,

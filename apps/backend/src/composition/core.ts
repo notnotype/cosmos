@@ -45,6 +45,7 @@ import {
     PrismaAnnotationsAdapter,
     PrismaCollectionsAdapter,
     PrismaLabelsAdapter,
+    PrismaReadStatesAdapter,
     PrismaSavedViewsAdapter,
     PrismaStoryOrganizationWriter,
 } from "../modules/organize/index.js";
@@ -164,6 +165,7 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
     const collections = new PrismaCollectionsAdapter(prisma, organizeTargetReader);
     const annotations = new PrismaAnnotationsAdapter(prisma, organizeTargetReader);
     const savedViews = new PrismaSavedViewsAdapter(prisma);
+    const readStates = new PrismaReadStatesAdapter(prisma, organizeTargetReader);
     const storyOrganizationWriter = new PrismaStoryOrganizationWriter(prisma, domainEvents);
 
     // 6. content
@@ -241,6 +243,7 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
         getBoard: (id) => boards.getBoard(id),
         listAllAnnotations: () => annotations.listAllAnnotations(),
         listSpotlightPlacements: () => boardContent.listSpotlightPlacements({}),
+        listAllReadStates: () => readStates.listAllReadStatesForExport(),
         resolveExportTargets,
     });
 
@@ -375,6 +378,7 @@ export function createBackendCore(options: BackendCoreOptions = {}) {
             collections,
             annotations,
             savedViews,
+            readStates,
             storyOrganizationWriter,
             contentIngest,
             contentMedia,

@@ -49,6 +49,9 @@ type Props = {
     annotations?: readonly Annotation[];
     /** 收藏请求进行中：按钮据此禁用。 */
     togglingFavorite?: boolean;
+    submitToggleReadState?: () => Promise<void>;
+    /** 阅读状态切换请求进行中：按钮据此禁用。 */
+    togglingReadState?: boolean;
 };
 
 export function StoryMarkingSection({
@@ -66,6 +69,8 @@ export function StoryMarkingSection({
     collections = [],
     annotations = [],
     togglingFavorite = false,
+    submitToggleReadState,
+    togglingReadState = false,
 }: Props) {
     const [attachLabelId, setAttachLabelId] = useState("");
     const [newAnnotationBody, setNewAnnotationBody] = useState("");
@@ -123,6 +128,23 @@ export function StoryMarkingSection({
                         variant={story.favorited ? "default" : "outline"}
                     >
                         {story.favorited ? messages.reading.favorited : messages.reading.favorite}
+                    </Button>
+                )}
+                {submitToggleReadState !== undefined && (
+                    <Button
+                        data-testid="story-toggle-read-state"
+                        disabled={togglingReadState}
+                        onClick={() => void submitToggleReadState()}
+                        size="sm"
+                        variant="outline"
+                    >
+                        {togglingReadState
+                            ? messages.readState.actions.marking
+                            : story.readState?.status === "read"
+                                ? messages.readState.actions.markUnread
+                                : story.readState?.status === "updated"
+                                    ? messages.readState.actions.markCurrentRead
+                                    : messages.readState.actions.markRead}
                     </Button>
                 )}
                 {submitPinToBoard !== undefined && (

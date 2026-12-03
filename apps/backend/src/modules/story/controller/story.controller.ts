@@ -207,6 +207,7 @@ export class StoryController {
                 sourceStoryId: storyId,
                 targetStoryId: parsed.targetStoryId,
                 favorite: parsed.favorite,
+                readState: parsed.readState,
                 labelIds: parsed.labelIds,
                 collectionIds: parsed.collectionIds,
                 annotationIds: parsed.annotationIds,

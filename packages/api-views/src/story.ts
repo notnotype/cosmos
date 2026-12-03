@@ -6,6 +6,7 @@ import {
     entryStoryRelationTypeSchema,
     storyEvidenceSchema,
 } from "./entry-relation.js";
+import { storyReadStateSnapshotSchema } from "./read-state.js";
 
 // Story representation ceilings (ADR-0021 decision 3). They duplicate the
 // exported `storyKeyFactMaxCount` / `storyKeyFactMaxTextLength` of @cosmos/domain
@@ -132,6 +133,7 @@ export const storyDetailSchema = z.object({
     // Entries linked to this Story as evidence/mention, not primary members
     // (ADR-0011 decision 6).
     evidence: storyEvidenceSchema.array(),
+    readState: storyReadStateSnapshotSchema.optional(),
 });
 
 export type StoryDetail = z.infer<typeof storyDetailSchema>;
@@ -221,6 +223,7 @@ export const migrateStoryUserStateCommandSchema = z.object({
     targetStoryId: z.string().trim().min(1).max(300),
     // There is at most one Story favorite, so it is a flag rather than an id.
     favorite: z.boolean().default(false),
+    readState: z.boolean().default(false),
     // Labels and collections are named by their own id, not by the id of the
     // assignment row: `(label, story)` and `(collection, story)` are unique, so
     // the row to move is already unambiguous and the read model never has to
@@ -257,6 +260,7 @@ export const storyUserStateMigrationResultSchema = z.object({
     collectionItems: storyUserStateMigrationCountsSchema,
     annotations: storyUserStateMigrationCountsSchema,
     spotlightPlacements: storyUserStateMigrationCountsSchema,
+    readState: storyUserStateMigrationCountsSchema.optional(),
 });
 
 export type StoryUserStateMigrationResult = z.infer<typeof storyUserStateMigrationResultSchema>;

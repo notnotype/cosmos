@@ -19,6 +19,8 @@ export const notices = {
     story: {
         favorited: "已收藏当前 Story。",
         unfavorited: "已取消收藏当前 Story。",
+        markedRead: "已标为已读。",
+        markedUnread: "已标为未读。",
         collectionAdded: "已把当前 Story 加入该收藏夹。",
         collectionRemoved: "已把当前 Story 移出该收藏夹。",
         annotationCreated: "已添加批注。",
@@ -54,6 +56,8 @@ export const notices = {
         viewSaved: (name: string) => `已保存视图「${name}」。`,
         viewApplied: (name: string, count: number) => `已套用视图「${name}」，共 ${count} 条结果。`,
         viewDeleted: "已删除保存的视图。",
+        batchMarkedRead: (count: number) =>
+            count > 0 ? `已将 ${count} 条内容标为已读。` : "当前页内容均已是已读状态。",
         viewUnsupported: (fields: string) => `保存视图暂不支持这些条件：${fields}（属 LIB-005，Phase 4）。`,
         /** 保存视图时被丢弃的条件字段名，与检索表单的字段标签同源。 */
         fieldLabels: {

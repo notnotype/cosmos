@@ -41,6 +41,7 @@ import {
     type FeedPage,
     type SearchPage,
     type SearchQuery,
+    type ReadStatusFilter,
     type StoryDetail,
     type StorySubtype,
     type TopicDetail,
@@ -162,6 +163,7 @@ export class ContentClient extends SourcesClient {
     async feed(options: {
         cursor?: string;
         limit?: number;
+        readStatus?: ReadStatusFilter;
     } = {}): Promise<FeedPage> {
         const params = new URLSearchParams();
         if (options.cursor) {
@@ -169,6 +171,9 @@ export class ContentClient extends SourcesClient {
         }
         if (options.limit) {
             params.set("limit", String(options.limit));
+        }
+        if (options.readStatus) {
+            params.set("readStatus", options.readStatus);
         }
         return this.request(`/api/v1/feed?${params.toString()}`, {
             schema: feedPageSchema,
@@ -204,6 +209,9 @@ export class ContentClient extends SourcesClient {
         }
         if (query.assetStatus) {
             params.set("assetStatus", query.assetStatus);
+        }
+        if (query.readStatus) {
+            params.set("readStatus", query.readStatus);
         }
         if (query.cursor) {
             params.set("cursor", query.cursor);

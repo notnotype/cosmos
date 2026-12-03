@@ -124,8 +124,8 @@ export {
     type StorageStats, type UserDataExport, type UserDataExportTarget,
 } from "./platform.js";
 export {
-    feedItemSchema, feedPageSchema, searchPageSchema, searchQuerySchema, searchResultSchema,
-    type FeedItem, type FeedPage, type SearchPage, type SearchQuery, type SearchResult,
+    feedItemSchema, feedPageSchema, feedQuerySchema, searchPageSchema, searchQuerySchema, searchResultSchema,
+    type FeedItem, type FeedPage, type FeedQuery, type SearchPage, type SearchQuery, type SearchResult,
 } from "./search.js";
 export {
     entryDetailSchema, entryListItemSchema, entryListQuerySchema, entryPageSchema,
@@ -282,6 +282,7 @@ export {
 } from "./action.js";
 
 export * from "./workspace.js";
+export * from "./read-state.js";
 
 /** HTTP 传输层（原 @cosmos/transport-http）：视图/命令 schema 的唯一实现包内门面。 */
 export type { CosmosEventSource, HttpCosmosClientOptions, StoryDeepReadClient } from "./http/types.js";

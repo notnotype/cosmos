@@ -57,7 +57,8 @@ SQLite Prisma schema 是权威 durable truth。当前模型/关系的重建要�
 | `Collection`/`CollectionItem` | Collection name/可空 description；Item `(collectionId, storyId)` 唯一、`(storyId)` 索引 | Item 级联到 Collection 与 Story |
 | `Favorite` | `(targetType, targetId)` 唯一、createdAt/updatedAt | 无目标外键（多态） |
 | `Annotation` | `(targetType, targetId)` 索引、可空 targetRevisionId/quote/evidence/actorJson、body | 无目标外键（多态）；Story merge 时 targetId 重定向到 canonical |
-| `SavedView` | name、可空 text/sourceId/publishedAfter/publishedBefore、labelIdsJson/topicIdsJson | 无外键（只存条件，不存结果） |
+| `SavedView` | name、可空 text/sourceId/publishedAfter/publishedBefore/readStatus、labelIdsJson/topicIdsJson | 无外键（只存条件，不存结果）；第 49 号纯增量迁移 `20261202140000_read_state_v1` 新增可空 `readStatus` |
+| `StoryReadState` | id、storyId（唯一）、lastSeenRevisionId（索引）、lastSeenAt、createdAt、updatedAt | 第 49 号纯增量迁移 `20261202140000_read_state_v1`；刻意不建指向 `Story` 的外键，删 Story 不级联清除阅读历史；Merge 时未读 canonical 继承（或已读去重），Split 支持可选 `readState` 迁移 |
 | `Board` | name 全局唯一、可空 description、时间戳 | 拥有 sections；Section/Block 级联删除；不持有内容对象外键 |
 | `BoardSection` | boardId、title、position、`(boardId)` 索引 | 级联到 Board；拥有 blocks |
 | `BoardBlock` | sectionId、type、configJson、position、visible、`(sectionId)` 索引 | 级联到 Section；config 只引用内容对象 id，不建外键（悬空降级） |

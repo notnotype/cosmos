@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-02（Workspace v1：新增 `WorkspacesController` 11 条工作区路由、看板 `workspace-list` 区块与 Spotlight `workspace` 目标）。
+2026-12-03（ReadState v1：`OrganizeController` 新增 4 条 `/api/v1/read-states*` 路由、`feed`/`search` 4 态过滤、Merge/Split 迁移与用户数据导出）。
 
 ## 组件定位
 
@@ -129,6 +129,20 @@ Story 失败查询从相同 Story Workflow Run 下终态失败的 Activity Job �
 | `GET /workspaces/:workspaceId/revisions/:revision` | 返回指定版本号的 200 `WorkspaceRevisionDetail`；缺失或不归属 404。 |
 
 - **跨模块只读解析边界**：`board` 与 `system` 不反向依赖 `workspaces`；`POST /board-blocks`（`type: "workspace-list"`）、`POST /spotlight-placements`（`targetType: "workspace"`，缺失 404 `WorkspaceNotFoundError`）、`GET /spotlight-placements` 与 `GET /exports/user-data` 均通过组合根 `apps/backend/src/composition/target-readers.ts` 中的 `BoardTargetReaderPort` / 导出目标解析器只读查询未软删 `Workspace.title`。
+
+## ReadState v1 路由补充
+
+Story 阅读状态追踪 `ReadState` v1 沿用既有 `organize` 模块的 `OrganizeController`（全站仍为 13 模块、19 控制器），由 `PrismaReadStatesAdapter` 与共享原语 `apps/backend/src/shared/primitives/read-state.ts`（`toStoryReadStateSnapshot`，供 `organize`/`content`/`story`/`topics` 消费）支撑，4 条新增路由均已登记于 `POST_TASK44_ADDED_ROUTES`：
+
+| 方法与路径（均在 `/api/v1` 下） | 输入与响应 |
+| --- | --- |
+| `GET /read-states` | 可选 comma-separated query `storyIds`，返回 200 `ReadStateList`。 |
+| `POST /read-states` | strict `MarkStoryReadCommand`；当 `lastSeenRevisionId` 已匹配时幂等返回且不重复发出 `DomainEvent`，否则发出 `read_state.marked_read.v1`。 |
+| `POST /read-states/removals` | strict `MarkStoryUnreadCommand`；幂等删除并返回 `UserOrganizationAck`，发出 `read_state.marked_unread.v1`。 |
+| `POST /read-states/batch` | strict `BatchMarkStoriesReadCommand`；单事务批量 upsert 返回 `BatchMarkStoriesReadResult`，仅当 `updatedCount > 0` 时发出 1 条 `read_state.batch_marked_read.v1`。 |
+
+- **查询与保存视图**：`GET /feed` 与 `GET /search` 支持 4 态 `readStatus` SQL 过滤并批量投影 `readState`；`SavedView` 持久化可空 `readStatus`（`workspaces` 同步透传 `saved_view.readStatus`）。
+- **Merge / Split 与导出**：Story Merge（`story-organization-writer.ts`）中未读 canonical 继承被合并 Story 的 `StoryReadState`（自然投影为 `updated`，发出 `read_state.merged.v1` `mode: "moved"`），已读 canonical 保留原记录并清理旧记录（`mode: "deduped"`）；Story Split（`POST /stories/:storyId/user-state-migrations`）支持可选 `readState: true`（`moved`/`deduped`，支持撤销还原）。`GET /exports/user-data` 增补 `counts.readStates`、`data.readStates`（第 8 类用户真相）及悬空 `storyId` 目标解析。
 
 ## 非目标/边界
 

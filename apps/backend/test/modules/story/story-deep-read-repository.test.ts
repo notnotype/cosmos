@@ -35,15 +35,15 @@ it("looks up a request with its original Run and never repairs its slot", async 
 });
 
 it("rejects a recorded request with corrupt JSON or a missing Run instead of treating it as new", async () => {
-    await database(async (repo, prisma) => {
+    await database(async (repo, prisma, _second, withoutForeignKeys) => {
         const input = enqueue("broken-request");
         await repo.enqueueStoryDeepRead(input);
         await prisma.workflowRun.update({ where: { id: input.runId }, data: { inputSnapshotJson: "invalid JSON" } });
         await expect(repo.findStoryDeepReadRequest("broken-request")).rejects.toMatchObject({ code: "malformed_payload", retryable: false });
         // Restrict blocks a missing Run in normal operation; simulate a damaged legacy reference.
-        await prisma.$executeRawUnsafe("PRAGMA foreign_keys = OFF");
-        await prisma.$executeRawUnsafe('DELETE FROM "WorkflowRun" WHERE "id" = ?', input.runId);
-        await prisma.$executeRawUnsafe("PRAGMA foreign_keys = ON");
+        await withoutForeignKeys(async (single) => {
+            await single.$executeRawUnsafe('DELETE FROM "WorkflowRun" WHERE "id" = ?', input.runId);
+        });
         await expect(repo.findStoryDeepReadRequest("broken-request")).rejects.toMatchObject({ code: "conflict", retryable: false });
         expect(await prisma.deepReadRequest.count()).toBe(1);
     });
@@ -123,14 +123,14 @@ it.each(["storyId", "resolvedModelId", "storyRevisionId", "entryId", "entryRevis
 });
 
 it("self-heals a missing Run slot without using activeStartedAt as a timeout", async () => {
-    await database(async (repo, prisma) => {
+    await database(async (repo, prisma, _second, withoutForeignKeys) => {
         const original = await repo.enqueueStoryDeepRead(enqueue());
         await prisma.artifact.update({ where: { id: original.artifactId }, data: { activeStartedAt: new Date(0) } });
         await expect(repo.enqueueStoryDeepRead(enqueue())).rejects.toMatchObject({ code: "conflict" });
         // Restrict prevents ordinary dangling slots; inject one only to exercise recovery from legacy/corrupt data.
-        await prisma.$executeRawUnsafe("PRAGMA foreign_keys = OFF");
-        await prisma.artifact.update({ where: { id: original.artifactId }, data: { activeRunId: "missing-run" } });
-        await prisma.$executeRawUnsafe("PRAGMA foreign_keys = ON");
+        await withoutForeignKeys(async (single) => {
+            await single.artifact.update({ where: { id: original.artifactId }, data: { activeRunId: "missing-run" } });
+        });
         const recovered = await repo.enqueueStoryDeepRead(enqueue());
         expect(await prisma.artifact.findUnique({ where: { id: original.artifactId } })).toMatchObject({ activeRunId: recovered.run.runId });
     });

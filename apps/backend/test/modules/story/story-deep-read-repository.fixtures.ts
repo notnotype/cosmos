@@ -10,10 +10,19 @@ import { PrismaCosmosRepository } from "../../../src/composition/index.js";
 import type { EnqueueStoryDeepReadInput, PublishStoryDeepReadRevisionInput } from "../../../src/modules/story/adapters/story-deep-read-adapter.js";
 import { deploySchema, sqliteUrl } from "../../../src/shared/storage/schema-template.js";
 
+export type WithoutForeignKeysRunner = (fn: (client: PrismaClient) => Promise<void>) => Promise<void>;
+
 export interface DeepReadTestHarness {
     setup(): Promise<void>;
     teardown(): Promise<void>;
-    database(body: (repository: PrismaCosmosRepository, prisma: PrismaClient, second: PrismaCosmosRepository) => Promise<void>): Promise<void>;
+    database(
+        body: (
+            repository: PrismaCosmosRepository,
+            prisma: PrismaClient,
+            second: PrismaCosmosRepository,
+            withoutForeignKeys: WithoutForeignKeysRunner,
+        ) => Promise<void>,
+    ): Promise<void>;
 }
 
 export function createDeepReadTestHarness(prefix = "task43-s1b-"): DeepReadTestHarness {
@@ -42,9 +51,20 @@ export function createDeepReadTestHarness(prefix = "task43-s1b-"): DeepReadTestH
             const other = new PrismaClient({ datasources: { db: { url: sqliteUrl(file) } } });
             const repository = new PrismaCosmosRepository({ prisma, dataRoot: dir });
             const second = new PrismaCosmosRepository({ prisma: other, dataRoot: dir });
+            const withoutForeignKeys: WithoutForeignKeysRunner = async (fn) => {
+                // Pin to one SQLite connection so PRAGMA foreign_keys = OFF applies to the mutation instead of another pooled connection.
+                const single = new PrismaClient({ datasources: { db: { url: `${sqliteUrl(file)}?connection_limit=1` } } });
+                try {
+                    await single.$executeRawUnsafe("PRAGMA foreign_keys = OFF");
+                    await fn(single);
+                } finally {
+                    await single.$executeRawUnsafe("PRAGMA foreign_keys = ON").catch(() => undefined);
+                    await single.$disconnect();
+                }
+            };
             try {
                 await prisma.story.createMany({ data: [{ id: "story", kind: "document" }, { id: "other", kind: "document" }] });
-                await body(repository, prisma, second);
+                await body(repository, prisma, second, withoutForeignKeys);
             } finally {
                 vi.restoreAllMocks();
                 await Promise.all([prisma.$disconnect(), other.$disconnect()]);

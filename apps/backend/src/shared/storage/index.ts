@@ -28,7 +28,19 @@ export {
     recordSqlitePragmaFacts,
 } from "./sqlite-diagnostics.js";
 export {
+    DEFAULT_MASTER_KEY_FILENAME,
+    ENV_SECRET_MASTER_KEY,
+    ENV_SECRET_MASTER_KEY_FILE,
     FileSecretStore,
+    resolveSecretPath,
+    SECRET_ENVELOPE_PREFIX,
+    SECRET_ENVELOPE_VERSION,
+    SecretStoreError,
+    type FileSecretStoreConfig,
+    type SecretMasterKeySource,
+    type SecretStoreConfigurationSummary,
+    type SecretStoreErrorCode,
+    type SecretStoreLogger,
 } from "./secret-store.js";
 export type { SecretStorePort } from "./secret-store.port.js";
 export {

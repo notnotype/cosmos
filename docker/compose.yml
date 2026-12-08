@@ -58,6 +58,8 @@ services:
             DATABASE_URL: file:/var/lib/cosmos/cosmos.sqlite
             COSMOS_LOG_ROOT: /var/lib/cosmos/logs
             COSMOS_LOG_OUTPUT: both
+            COSMOS_SECRET_MASTER_KEY: ${COSMOS_SECRET_MASTER_KEY:-}
+            COSMOS_SECRET_MASTER_KEY_FILE: ${COSMOS_SECRET_MASTER_KEY_FILE:-}
         volumes:
             - cosmos-data:/var/lib/cosmos
             - cosmos-logs:/var/lib/cosmos/logs
@@ -89,6 +91,8 @@ services:
             COSMOS_WORKER_POLL_MS: "30000"
             COSMOS_LOG_ROOT: /var/lib/cosmos/logs
             COSMOS_LOG_OUTPUT: both
+            COSMOS_SECRET_MASTER_KEY: ${COSMOS_SECRET_MASTER_KEY:-}
+            COSMOS_SECRET_MASTER_KEY_FILE: ${COSMOS_SECRET_MASTER_KEY_FILE:-}
         volumes:
             - cosmos-data:/var/lib/cosmos
             - cosmos-logs:/var/lib/cosmos/logs

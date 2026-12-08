@@ -1,7 +1,10 @@
+import { randomBytes } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { PrismaCosmosRepository } from "../../src/composition/index.js";
-import { withRepository } from "../fixtures/storage-index.fixtures.js";
+import { FileSecretStore, PrismaCosmosRepository } from "../../src/composition/index.js";
+import { captureLogger, withRepository } from "../fixtures/storage-index.fixtures.js";
 
 async function createPlanWithSchedule(repository: PrismaCosmosRepository) {
     return repository.createSource({
@@ -137,6 +140,75 @@ describe("CollectionPlan webhook 入口 (ADR-0024)", () => {
             // 撤销后入口解析不到。
             await repository.revokeCollectionPlanWebhookEntry(source.planId);
             await expect(repository.resolveCollectionPlanWebhookEntry(tokenOf(rotated.entryPath))).resolves.toBeNull();
+        });
+    });
+
+    it("凭证读取或解密失败时 fail-closed 返回 false 并记录脱敏告警", async () => {
+        await withRepository("webhook-entry-corrupt", async (baseRepository, prisma) => {
+            const { logger, records } = captureLogger();
+            const repository = new PrismaCosmosRepository({
+                dataRoot: baseRepository.roots.dataRoot,
+                prisma,
+                secrets: new FileSecretStore({
+                    root: baseRepository.roots.secretRoot,
+                    env: {},
+                    logger,
+                }),
+                logger,
+            });
+            const source = await createPlanWithSchedule(repository);
+            const entry = await repository.rotateCollectionPlanWebhookEntry(source.planId);
+            const binding = await prisma.triggerBinding.findFirstOrThrow({
+                where: { planId: source.planId, kind: "webhook" },
+            });
+            const secretRef = binding.secretRef ?? "";
+            expect(secretRef).not.toBe("");
+
+            const secretPath = join(baseRepository.roots.secretRoot, secretRef);
+            const envelope = await readFile(secretPath, "utf8");
+            const parts = envelope.split(":");
+            expect(parts).toHaveLength(6);
+            parts[5] = (parts[5].startsWith("A") ? "B" : "A") + parts[5].slice(1);
+            await writeFile(secretPath, parts.join(":"), "utf8");
+
+            await expect(repository.verifyCollectionPlanWebhookCredential(secretRef, entry.credential))
+                .resolves.toBe(false);
+            expect(records).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        level: "warn",
+                        event: "collection_plan.webhook.secret_read_failed",
+                        secretRef,
+                        errorCode: "secret_decrypt_failed",
+                    }),
+                ]),
+            );
+
+            const mismatchedRepository = new PrismaCosmosRepository({
+                dataRoot: baseRepository.roots.dataRoot,
+                prisma,
+                secrets: new FileSecretStore({
+                    root: baseRepository.roots.secretRoot,
+                    masterKey: randomBytes(32),
+                    env: {},
+                    logger,
+                }),
+                logger,
+            });
+            await writeFile(secretPath, envelope, "utf8");
+            await expect(mismatchedRepository.verifyCollectionPlanWebhookCredential(secretRef, entry.credential))
+                .resolves.toBe(false);
+            expect(records).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({
+                        level: "warn",
+                        event: "collection_plan.webhook.secret_read_failed",
+                        secretRef,
+                        errorCode: "secret_key_mismatch",
+                    }),
+                ]),
+            );
+            expect(JSON.stringify(records)).not.toContain(entry.credential);
         });
     });
 });

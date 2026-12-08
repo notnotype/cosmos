@@ -102,6 +102,7 @@ export class BackendStorageRuntime {
         });
         this.secrets = options.secrets ?? new FileSecretStore({
             root: this.roots.secretRoot,
+            logger: options.logger,
         });
         this.uow = new PrismaUnitOfWork(this.prisma);
         this.logger = options.logger;
@@ -111,6 +112,9 @@ export class BackendStorageRuntime {
         const startedAt = Date.now();
         this.logger?.info("storage.initialize.started");
         try {
+            if (this.secrets instanceof FileSecretStore) {
+                await this.secrets.verifyConfiguration();
+            }
             await this.prisma.$connect();
             await configureSqlitePragmas(this.prisma);
             await recordSqlitePragmaFacts(this.prisma);

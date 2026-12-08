@@ -118,7 +118,18 @@ export class PrismaWebhookEntriesAdapter {
     }
 
     async verifyCollectionPlanWebhookCredential(secretRef: string, credential: string): Promise<boolean> {
-        const stored = await this.secrets.read(secretRef);
+        let stored: string | null;
+        try {
+            stored = await this.secrets.read(secretRef);
+        } catch (error) {
+            this.logger?.warn("collection_plan.webhook.secret_read_failed", {
+                secretRef,
+                errorCode: error instanceof Error && "code" in error && typeof error.code === "string"
+                    ? error.code
+                    : "unknown",
+            });
+            return false;
+        }
         if (stored === null) return false;
         const expected = createHash("sha256").update(stored, "utf8").digest();
         const provided = createHash("sha256").update(credential, "utf8").digest();

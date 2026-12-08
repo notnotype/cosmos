@@ -8,6 +8,7 @@ import {
     type WorkspaceInputBinding,
     type WorkspaceInputBindingInput,
     type WorkspaceKind,
+    type WorkspaceRefreshPolicy,
 } from "@cosmos/api-views";
 
 import { messages } from "@/shared/copy/messages";
@@ -203,4 +204,122 @@ export function formatWorkspaceCostAmount(value: number): string {
         return "<0.00000001";
     }
     return value.toFixed(8).replace(/\.?0+$/, "") || "0";
+}
+
+export type WorkspaceRefreshPolicyDraft = {
+    enabled: boolean;
+    intervalMinutes: string;
+    onlyWhenStale: boolean;
+};
+
+export const WORKSPACE_REFRESH_PRESETS = [
+    { key: "hourly", minutes: 60 },
+    { key: "sixHours", minutes: 360 },
+    { key: "twelveHours", minutes: 720 },
+    { key: "daily", minutes: 1_440 },
+    { key: "weekly", minutes: 10_080 },
+] as const;
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+const MAX_REFRESH_MINUTES = Math.floor(workspaceLimits.maxRefreshIntervalMs / MINUTE_MS);
+const DEFAULT_REFRESH_MINUTES = Math.max(
+    1,
+    Math.round(workspaceLimits.defaultRefreshIntervalMs / MINUTE_MS),
+);
+
+function parseStrictRefreshMinutes(raw: string): number | null {
+    const trimmed = raw.trim();
+    if (!/^\d+$/u.test(trimmed)) {
+        return null;
+    }
+    const minutes = Number.parseInt(trimmed, 10);
+    if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > MAX_REFRESH_MINUTES) {
+        return null;
+    }
+    return minutes;
+}
+
+export function toRefreshPolicyDraft(
+    policy: WorkspaceRefreshPolicy | null,
+): WorkspaceRefreshPolicyDraft {
+    if (!policy) {
+        return {
+            enabled: false,
+            intervalMinutes: String(DEFAULT_REFRESH_MINUTES),
+            onlyWhenStale: true,
+        };
+    }
+    return {
+        enabled: policy.enabled,
+        intervalMinutes: String(Math.max(1, Math.round(policy.intervalMs / MINUTE_MS))),
+        onlyWhenStale: policy.onlyWhenStale,
+    };
+}
+
+export function refreshPolicyDraftDirty(
+    draft: WorkspaceRefreshPolicyDraft,
+    committed: WorkspaceRefreshPolicy | null,
+): boolean {
+    const base = toRefreshPolicyDraft(committed);
+    return draft.enabled !== base.enabled
+        || draft.intervalMinutes !== base.intervalMinutes
+        || draft.onlyWhenStale !== base.onlyWhenStale;
+}
+
+export function parseRefreshPolicyDraft(
+    draft: WorkspaceRefreshPolicyDraft,
+    committed: WorkspaceRefreshPolicy | null,
+): { ok: true; value: WorkspaceRefreshPolicy | null } | { ok: false; error: string } {
+    if (!refreshPolicyDraftDirty(draft, committed)) {
+        return { ok: true, value: committed };
+    }
+    if (!draft.enabled && committed === null) {
+        return { ok: true, value: null };
+    }
+    if (!draft.enabled && committed !== null) {
+        const parsedMinutes = parseStrictRefreshMinutes(draft.intervalMinutes);
+        const intervalMs = parsedMinutes !== null
+            ? parsedMinutes * MINUTE_MS
+            : committed.intervalMs;
+        return {
+            ok: true,
+            value: {
+                enabled: false,
+                intervalMs,
+                onlyWhenStale: draft.onlyWhenStale,
+            },
+        };
+    }
+    const minutes = parseStrictRefreshMinutes(draft.intervalMinutes);
+    if (minutes === null) {
+        return { ok: false, error: messages.workspaces.refreshPolicy.intervalInvalid };
+    }
+    return {
+        ok: true,
+        value: {
+            enabled: true,
+            intervalMs: minutes * MINUTE_MS,
+            onlyWhenStale: draft.onlyWhenStale,
+        },
+    };
+}
+
+export function workspaceRefreshScheduleLabel(
+    policy: WorkspaceRefreshPolicy | null,
+): string | null {
+    if (!policy || !policy.enabled) {
+        return null;
+    }
+    const copy = messages.workspaces.refreshPolicy;
+    let formatted: string;
+    if (policy.intervalMs >= DAY_MS && policy.intervalMs % DAY_MS === 0) {
+        formatted = copy.intervalDays(policy.intervalMs / DAY_MS);
+    } else if (policy.intervalMs >= HOUR_MS && policy.intervalMs % HOUR_MS === 0) {
+        formatted = copy.intervalHours(policy.intervalMs / HOUR_MS);
+    } else {
+        formatted = copy.intervalMinutes(Math.max(1, Math.round(policy.intervalMs / MINUTE_MS)));
+    }
+    return policy.onlyWhenStale ? copy.badgeStaleOnly(formatted) : copy.badgeAlways(formatted);
 }

@@ -175,6 +175,28 @@ export const workspacesCopy = {
         saveFailed: "保存失败，请重试。",
         conflict: "进度与笔记已在别处更新，请刷新后合并再保存。",
     },
+
+    refreshPolicy: {
+        sectionLabel: "定时自动刷新",
+        enabledLabel: "按周期自动刷新综合报告",
+        intervalLabel: "刷新周期（分钟）",
+        intervalHint: "支持 1 分钟至 31 天；到达周期后由后台任务自动排队生成。",
+        intervalInvalid: "刷新周期须为 1 至 44640 之间的整数分钟。",
+        onlyWhenStaleLabel: "仅在绑定来源有更新时刷新",
+        onlyWhenStaleHint: "开启后仅当尚未生成或来源有更新时才调用模型，节省模型费用。",
+        presets: {
+            hourly: "每 1 小时",
+            sixHours: "每 6 小时",
+            twelveHours: "每 12 小时",
+            daily: "每天",
+            weekly: "每周",
+        },
+        badgeStaleOnly: (interval: string) => `每 ${interval} 自动刷新（有更新时）`,
+        badgeAlways: (interval: string) => `每 ${interval} 自动刷新`,
+        intervalDays: (days: number) => `${days} 天`,
+        intervalHours: (hours: number) => `${hours} 小时`,
+        intervalMinutes: (minutes: number) => `${minutes} 分钟`,
+    },
 } as const;
 
 export const workspaces = workspacesCopy;

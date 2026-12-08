@@ -183,6 +183,14 @@ export class PrismaWorkspaceSynthesisAdapter implements WorkspaceSynthesisStoreP
                 requestHash: input.requestHash,
             },
         });
+        await appendDomainEventRaw(tx, {
+            type: "workspace.generation_queued.v1",
+            aggregateType: "Workspace",
+            aggregateId: workspace.id,
+            workflowRunId: run.runId,
+            idempotencyKey: "workspace.generation_queued.v1",
+            payload: { workspaceId: workspace.id, workflowRunId: run.runId },
+        });
         return { run, workspaceId: workspace.id, reused: false };
     }
 

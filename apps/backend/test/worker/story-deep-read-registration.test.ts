@@ -30,9 +30,11 @@ vi.mock("../../src/composition/core.js", () => ({
             connectorStateStore: {},
             systemConfigRepo: {},
             storyAgentCandidateRepo: {},
+            workspaces: { listScheduledRefreshTargets: vi.fn(async () => []) },
         },
         services: {
             postIngestKnowledge: { enqueueForIngestRun: vi.fn() },
+            workspaceSynthesisControl: { enqueueWorkspaceGeneration: vi.fn() },
         },
         initialize: vi.fn(async () => undefined),
         close: vi.fn(async () => undefined),

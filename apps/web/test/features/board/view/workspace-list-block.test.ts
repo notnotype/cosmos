@@ -44,6 +44,7 @@ function workspaceItem(overrides: Partial<WorkspaceSummary> = {}): WorkspaceSumm
             createdAt: TIMESTAMP,
         },
         activeGeneration: null,
+        refreshPolicy: null,
         createdAt: TIMESTAMP,
         updatedAt: TIMESTAMP,
         ...overrides,

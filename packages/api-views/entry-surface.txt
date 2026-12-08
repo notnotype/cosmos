@@ -342,6 +342,7 @@ type	WorkspaceInteractionState
 type	WorkspaceKind
 type	WorkspaceList
 type	WorkspaceListBlockConfig
+type	WorkspaceRefreshPolicy
 type	WorkspaceRequestHashInput
 type	WorkspaceRevisionDetail
 type	WorkspaceRevisionSummary
@@ -710,6 +711,7 @@ value	workspaceInteractionStateSchema
 value	workspaceKindSchema
 value	workspaceLimits
 value	workspaceListSchema
+value	workspaceRefreshPolicySchema
 value	workspaceRequestHashInputSchema
 value	workspaceRevisionDetailSchema
 value	workspaceRevisionSummarySchema

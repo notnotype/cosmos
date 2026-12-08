@@ -7,6 +7,7 @@ import type {
     WorkspaceBindingTargetType,
     WorkspaceCommandAck,
     WorkspaceDetail,
+    WorkspaceFreshness,
     WorkspaceGeneration,
     WorkspaceGenerationRequest,
     WorkspaceInteractionState,
@@ -49,6 +50,16 @@ export interface WorkspaceStoryReaderPort {
     readStory(storyId: string): Promise<WorkspaceStorySnapshot | null>;
 }
 
+export interface WorkspaceScheduledRefreshTarget {
+    workspaceId: string;
+    intervalMs: number;
+    onlyWhenStale: boolean;
+    freshness: WorkspaceFreshness;
+    hasActiveRun: boolean;
+    bindingCount: number;
+    lastRunAt: string | null;
+}
+
 export interface WorkspacesStorePort {
     listWorkspaces(query?: ListWorkspacesQuery): Promise<WorkspaceList>;
     getWorkspace(workspaceId: string): Promise<WorkspaceDetail>;
@@ -63,6 +74,7 @@ export interface WorkspacesStorePort {
         workspaceId: string,
         input: UpdateWorkspaceInteractionStateCommand,
     ): Promise<WorkspaceInteractionState>;
+    listScheduledRefreshTargets(): Promise<readonly WorkspaceScheduledRefreshTarget[]>;
 }
 
 export interface EnqueueWorkspaceSynthesisInput extends CreateWorkflowEnvelopeInput {

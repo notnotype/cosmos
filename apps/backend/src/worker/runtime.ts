@@ -29,6 +29,7 @@ export interface WorkerRuntimeOptions {
     instanceId: string;
     heartbeat: (status: "starting" | "ready" | "stopped") => Promise<void>;
     queueScheduledWorkflowSources: () => Promise<void>;
+    queueScheduledWorkspaces?: () => Promise<void>;
     activeAttemptCount?: () => number;
 }
 
@@ -104,6 +105,11 @@ export class WorkerRuntime {
                     await this.options.queueScheduledWorkflowSources();
                 } catch (error) {
                     this.options.logger.error("workflow.run.schedule_failed", {}, error);
+                }
+                try {
+                    await this.options.queueScheduledWorkspaces?.();
+                } catch (error) {
+                    this.options.logger.error("workspace.refresh.schedule_failed", {}, error);
                 }
             }, false);
             result.run = await this.runLane(

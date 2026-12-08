@@ -185,4 +185,42 @@ describe("WorkerRuntime", () => {
         service.finishAttempt("attempt-1");
         await expect(shutdown).resolves.toMatchObject({ status: "succeeded" });
     });
+
+    it("invokes both source and workspace scheduling and isolates failures between them", async () => {
+        const probePoll = vi.fn(async () => null);
+        const queueScheduledWorkflowSources = vi.fn(async () => {
+            throw new Error("source schedule failed");
+        });
+        const queueScheduledWorkspaces = vi.fn(async () => undefined);
+        const sourceFailingRuntime = new WorkerRuntime(runtimeOptions({
+            queueScheduledWorkflowSources,
+            queueScheduledWorkspaces,
+            probeWorker: { pollOnce: probePoll } as never,
+        }));
+
+        await sourceFailingRuntime.pollOnce();
+        expect(queueScheduledWorkflowSources).toHaveBeenCalledTimes(1);
+        expect(queueScheduledWorkspaces).toHaveBeenCalledTimes(1);
+        expect(probePoll).toHaveBeenCalledTimes(1);
+        await sourceFailingRuntime.requestShutdown("test");
+
+        const okSources = vi.fn(async () => undefined);
+        const failingWorkspaces = vi.fn(async () => {
+            throw new Error("workspace schedule failed");
+        });
+        const okRunLane = vi.fn(async () => null);
+        const workspaceFailingRuntime = new WorkerRuntime(runtimeOptions({
+            queueScheduledWorkflowSources: okSources,
+            queueScheduledWorkspaces: failingWorkspaces,
+            workflowHost: workflowHost({
+                runLane: { pollOnce: okRunLane, abortActive: vi.fn() },
+            }),
+        }));
+
+        await workspaceFailingRuntime.pollOnce();
+        expect(okSources).toHaveBeenCalledTimes(1);
+        expect(failingWorkspaces).toHaveBeenCalledTimes(1);
+        expect(okRunLane).toHaveBeenCalledTimes(1);
+        await workspaceFailingRuntime.requestShutdown("test");
+    });
 });

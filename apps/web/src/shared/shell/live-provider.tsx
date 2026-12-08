@@ -49,6 +49,7 @@ const TOPIC_BY_EVENT: Readonly<Record<string, LiveTopic>> = {
     "workspace.deleted.v1": "workspaces",
     "workspace.interaction_updated.v1": "workspaces",
     "workspace.revision_published.v1": "workspaces",
+    "workspace.generation_queued.v1": "workspaces",
     "read_state.marked_read.v1": "read-states",
     "read_state.marked_unread.v1": "read-states",
     "read_state.batch_marked_read.v1": "read-states",

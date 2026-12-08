@@ -28,9 +28,12 @@ import { isUniqueConstraintError } from "../../../shared/storage/index.js";
 import { appendDomainEventRaw } from "../../workflow/index.js";
 import type {
     WorkspaceBindingTargetResolverPort,
+    WorkspaceScheduledRefreshTarget,
     WorkspacesStorePort,
 } from "../ports/workspaces-store.port.js";
 import {
+    parseWorkspaceRefreshPolicy,
+    serializeWorkspaceRefreshPolicy,
     toActiveWorkspaceGeneration,
     toWorkspaceInteractionState,
     toWorkspaceRevisionDetail,
@@ -87,6 +90,7 @@ export class PrismaWorkspacesAdapter implements WorkspacesStorePort {
                     bindingCount: row._count.bindings,
                     freshness,
                     latestRevision: latestRow ? toWorkspaceRevisionSummary(latestRow) : null,
+                    refreshPolicy: parseWorkspaceRefreshPolicy(row.refreshPolicyJson),
                     activeGeneration: toActiveWorkspaceGeneration(row.id, activeRun),
                     createdAt: row.createdAt.toISOString(),
                     updatedAt: row.updatedAt.toISOString(),
@@ -134,6 +138,7 @@ export class PrismaWorkspacesAdapter implements WorkspacesStorePort {
             bindingCount: row.bindings.length,
             freshness,
             latestRevision: latestRow ? toWorkspaceRevisionSummary(latestRow) : null,
+            refreshPolicy: parseWorkspaceRefreshPolicy(row.refreshPolicyJson),
             activeGeneration: toActiveWorkspaceGeneration(row.id, activeRun),
             createdAt: row.createdAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
@@ -166,6 +171,7 @@ export class PrismaWorkspacesAdapter implements WorkspacesStorePort {
                     description: input.description ?? "",
                     kind: input.kind,
                     revision: 1,
+                    refreshPolicyJson: serializeWorkspaceRefreshPolicy(input.refreshPolicy),
                 },
             });
             if (canonicalBindings.length > 0) {
@@ -208,6 +214,9 @@ export class PrismaWorkspacesAdapter implements WorkspacesStorePort {
                     ...(input.title === undefined ? {} : { title: input.title.trim() }),
                     ...(input.description === undefined ? {} : { description: input.description }),
                     ...(input.kind === undefined ? {} : { kind: input.kind }),
+                    ...(input.refreshPolicy === undefined
+                        ? {}
+                        : { refreshPolicyJson: serializeWorkspaceRefreshPolicy(input.refreshPolicy) }),
                 },
             });
             if (updated.count === 0) {
@@ -380,6 +389,45 @@ export class PrismaWorkspacesAdapter implements WorkspacesStorePort {
             checklist: input.checklist,
             updatedAt: saved.updatedAt.toISOString(),
         });
+    }
+
+    async listScheduledRefreshTargets(): Promise<readonly WorkspaceScheduledRefreshTarget[]> {
+        const rows = await this.prisma.workspace.findMany({
+            where: { deletedAt: null, refreshPolicyJson: { not: null } },
+            orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
+            include: {
+                bindings: { orderBy: [{ isPrimaryAnchor: "desc" }, { position: "asc" }] },
+                revisions: { orderBy: { revision: "desc" }, take: 1 },
+                activeRun: { select: { status: true } },
+                generationRequests: {
+                    orderBy: { createdAt: "desc" },
+                    take: 1,
+                    include: {
+                        workflowRun: { select: { finishedAt: true, createdAt: true } },
+                    },
+                },
+            },
+        });
+
+        const targets: WorkspaceScheduledRefreshTarget[] = [];
+        for (const row of rows) {
+            const policy = parseWorkspaceRefreshPolicy(row.refreshPolicyJson);
+            if (!policy || !policy.enabled) {
+                continue;
+            }
+            const freshness = await this.computeFreshness(row.bindings, row.revisions[0] ?? null);
+            const latestRun = row.generationRequests[0]?.workflowRun ?? null;
+            targets.push({
+                workspaceId: row.id,
+                intervalMs: policy.intervalMs,
+                onlyWhenStale: policy.onlyWhenStale,
+                freshness,
+                hasActiveRun: Boolean(row.activeRun && !TERMINAL_RUN_STATUSES.has(row.activeRun.status)),
+                bindingCount: row.bindings.length,
+                lastRunAt: latestRun ? (latestRun.finishedAt ?? latestRun.createdAt).toISOString() : null,
+            });
+        }
+        return targets;
     }
 
     private async canonicalizeBindings(

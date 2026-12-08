@@ -5,6 +5,7 @@ export {
     type WorkspaceBindingDisplayMeta,
     type WorkspaceBindingTargetResolverPort,
     type WorkspacePreparationSnapshot,
+    type WorkspaceScheduledRefreshTarget,
     type WorkspaceStoryReaderPort,
     type WorkspaceStorySnapshot,
     type WorkspaceSynthesisStorePort,

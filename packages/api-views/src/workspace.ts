@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { triggerIntervalSchema } from "./base.js";
 import { agentInvocationOutputSchema, agentInvocationUsageSchema } from "./agent.js";
 import { configuredModelSnapshotSchema } from "./provider-model.js";
 import { deepReadErrorCodeSchema, reportSectionSchema } from "./story-deep-read.js";
@@ -17,6 +18,9 @@ export const workspaceLimits = {
     maxChecklistTextLength: 300,
     maxNotesLength: 10_000,
     maxReportBytes: 200 * 1024,
+    minRefreshIntervalMs: 1_000,
+    maxRefreshIntervalMs: 31 * 24 * 60 * 60 * 1_000,
+    defaultRefreshIntervalMs: 24 * 60 * 60 * 1_000,
 } as const;
 
 const idSchema = z.string().trim().min(1).max(200);
@@ -50,6 +54,13 @@ export type WorkspaceBindingTargetType = z.infer<typeof workspaceBindingTargetTy
 
 export const workspaceFreshnessSchema = z.enum(["never_generated", "up_to_date", "stale"]);
 export type WorkspaceFreshness = z.infer<typeof workspaceFreshnessSchema>;
+
+export const workspaceRefreshPolicySchema = z.object({
+    enabled: z.boolean(),
+    intervalMs: triggerIntervalSchema,
+    onlyWhenStale: z.boolean().default(true),
+}).strict();
+export type WorkspaceRefreshPolicy = z.infer<typeof workspaceRefreshPolicySchema>;
 
 export const workspaceInputBindingInputSchema = z.object({
     targetType: workspaceBindingTargetTypeSchema,
@@ -249,6 +260,7 @@ export const workspaceSummarySchema = z.object({
     revision: positiveIntSchema,
     bindingCount: nonNegativeIntSchema,
     freshness: workspaceFreshnessSchema,
+    refreshPolicy: workspaceRefreshPolicySchema.nullable(),
     latestRevision: workspaceRevisionSummarySchema.nullable(),
     activeGeneration: workspaceGenerationSchema.nullable(),
     createdAt: isoDateSchema,
@@ -280,6 +292,7 @@ export const createWorkspaceCommandSchema = z.object({
     description: z.string().max(workspaceLimits.maxDescriptionLength).optional(),
     kind: workspaceKindSchema,
     bindings: z.array(workspaceInputBindingInputSchema).max(workspaceLimits.maxBindings).optional(),
+    refreshPolicy: workspaceRefreshPolicySchema.nullable().optional(),
 }).strict().superRefine((value, context) => {
     if (value.bindings) {
         validateBindingInputs(value.bindings, context);
@@ -292,11 +305,17 @@ export const updateWorkspaceCommandSchema = z.object({
     title: z.string().trim().min(1).max(workspaceLimits.maxTitleLength).optional(),
     description: z.string().max(workspaceLimits.maxDescriptionLength).optional(),
     kind: workspaceKindSchema.optional(),
+    refreshPolicy: workspaceRefreshPolicySchema.nullable().optional(),
 }).strict().superRefine((value, context) => {
-    if (value.title === undefined && value.description === undefined && value.kind === undefined) {
+    if (
+        value.title === undefined
+        && value.description === undefined
+        && value.kind === undefined
+        && value.refreshPolicy === undefined
+    ) {
         context.addIssue({
             code: "custom",
-            message: "At least one field (title, description, or kind) must be provided.",
+            message: "At least one field (title, description, kind, or refreshPolicy) must be provided.",
         });
     }
 });

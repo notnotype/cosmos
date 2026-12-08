@@ -968,6 +968,7 @@ model Workspace {
   description        String                       @default("")
   kind               String
   revision           Int                          @default(1)
+  refreshPolicyJson  String?
   activeRunId        String?
   activeStartedAt    DateTime?
   deletedAt          DateTime?

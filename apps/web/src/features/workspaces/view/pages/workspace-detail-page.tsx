@@ -10,9 +10,11 @@ import {
     workspaceErrorMessage,
     workspaceFreshnessLabel,
     workspaceKindLabel,
+    workspaceRefreshScheduleLabel,
 } from "@/features/workspaces/model/workspace-helpers";
 import { WorkspaceBindingsPanel } from "@/features/workspaces/view/sections/workspace-bindings-panel";
 import { WorkspaceInteractionPanel } from "@/features/workspaces/view/sections/workspace-interaction-panel";
+import { WorkspaceRefreshPolicyFields } from "@/features/workspaces/view/sections/workspace-refresh-policy-fields";
 import { WorkspaceReportView } from "@/features/workspaces/view/sections/workspace-report-view";
 import { useWorkspaceDetail } from "@/features/workspaces/viewmodel/use-workspace-detail";
 import { messages } from "@/shared/copy/messages";
@@ -112,6 +114,11 @@ export function WorkspaceDetailPage({ workspaceId }: { workspaceId: string }) {
                                     <Badge variant="outline">
                                         {workspaceFreshnessLabel(workspace.freshness)}
                                     </Badge>
+                                    {workspaceRefreshScheduleLabel(workspace.refreshPolicy) && (
+                                        <Badge variant="outline">
+                                            {workspaceRefreshScheduleLabel(workspace.refreshPolicy)}
+                                        </Badge>
+                                    )}
                                 </div>
                                 <h1 className="font-display text-2xl font-semibold">
                                     {workspace.title}
@@ -375,6 +382,13 @@ export function WorkspaceDetailPage({ workspaceId }: { workspaceId: string }) {
                                         ))}
                                     </div>
                                 </div>
+
+                                <WorkspaceRefreshPolicyFields
+                                    disabled={detail.savingMeta}
+                                    draft={detail.refreshPolicyDraft}
+                                    idPrefix="ws-edit"
+                                    onChange={detail.setRefreshPolicyDraft}
+                                />
 
                                 {detail.metaError && (
                                     <p className="text-[12px] text-destructive" role="alert">

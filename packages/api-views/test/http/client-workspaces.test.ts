@@ -69,6 +69,7 @@ const workspaceSummary = {
     revision: 1,
     bindingCount: 1,
     freshness: "up_to_date",
+    refreshPolicy: null,
     latestRevision: revisionSummary,
     activeGeneration: null,
     createdAt: now,
@@ -228,5 +229,24 @@ describe("HttpCosmosClient Workspaces", () => {
         await expect(client.enqueueWorkspaceGeneration("ws-1", {}, "   ")).rejects.toBeInstanceOf(RangeError);
         await expect(client.getWorkspaceRevision("ws-1", 0)).rejects.toBeInstanceOf(RangeError);
         expect(called).toBe(false);
+    });
+
+    it("sends refreshPolicy payload on updateWorkspace", async () => {
+        const bodies: unknown[] = [];
+        const policy = { enabled: true, intervalMs: 3_600_000, onlyWhenStale: true };
+        const client = new HttpCosmosClient({
+            baseUrl: "http://localhost:4310",
+            fetch: async (_input, init) => {
+                bodies.push(init?.body ? JSON.parse(String(init.body)) : undefined);
+                return jsonResponse({ ...workspaceDetail, refreshPolicy: policy });
+            },
+        });
+
+        const updated = await client.updateWorkspace("ws-1", {
+            expectedRevision: 1,
+            refreshPolicy: policy,
+        });
+        expect(updated.refreshPolicy).toEqual(policy);
+        expect(bodies).toEqual([{ expectedRevision: 1, refreshPolicy: policy }]);
     });
 });

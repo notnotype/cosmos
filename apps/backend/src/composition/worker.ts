@@ -34,6 +34,7 @@ import { ProbeWorker } from "../worker/probe-worker.js";
 import { createProxyFetch, describeProxyConfig } from "../worker/proxy-fetch.js";
 import { WorkerRuntime } from "../worker/runtime.js";
 import { createScheduleQueue } from "../worker/scheduling.js";
+import { createWorkspaceScheduleQueue } from "../worker/workspace-scheduling.js";
 import { createWorkflowHost } from "../worker/workflow-host.js";
 import { createIngestActions, createIngestWorkflowDefinition } from "../worker/workflow-ingest.js";
 import { createBackendCore } from "./core.js";
@@ -218,6 +219,25 @@ export async function runBackendWorker(): Promise<void> {
             queue: workflowControl,
             logger,
         });
+        const workspaceScheduleQueue = createWorkspaceScheduleQueue({
+            listScheduledRefreshTargets: () => core.adapters.workspaces.listScheduledRefreshTargets(),
+            hasActiveDefaultModel: async () => {
+                const modelId = await core.adapters.systemConfigRepo.getDefaultModelId();
+                if (!modelId) {
+                    return false;
+                }
+                const selection = await core.adapters.systemConfigRepo.getModelSelection(modelId);
+                return Boolean(
+                    selection && selection.model.id === modelId && selection.providerState === "active",
+                );
+            },
+            enqueue: ({ workspaceId, idempotencyKey }) =>
+                core.services.workspaceSynthesisControl.enqueueWorkspaceGeneration({
+                    workspaceId,
+                    idempotencyKey,
+                }),
+            logger,
+        });
         const probeWorker = new ProbeWorker(repository, {
             owner: instanceId,
             leaseMs: config.leaseMs,
@@ -310,6 +330,7 @@ export async function runBackendWorker(): Promise<void> {
             instanceId,
             heartbeat,
             queueScheduledWorkflowSources: scheduleQueue,
+            queueScheduledWorkspaces: workspaceScheduleQueue,
             activeAttemptCount: () => workerAdminServer?.service.status().activeAttemptCount ?? 0,
         });
 

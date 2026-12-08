@@ -29,6 +29,7 @@ function makeDetail(id = "ws-1") {
         bindingCount: 0,
         freshness: "never_generated" as const,
         latestRevision: null,
+        refreshPolicy: null,
         activeGeneration: null,
         createdAt: now,
         updatedAt: now,
@@ -132,6 +133,30 @@ describe("WorkspacesController", () => {
         await expect(controller.getGeneration("ws-1", "run-1")).resolves.toMatchObject({ status: "running" });
         await expect(controller.cancelGeneration("ws-1", "run-1")).resolves.toMatchObject({ status: "cancelled" });
         await expect(controller.getRevision("ws-1", "1")).resolves.toMatchObject({ revision: 1 });
+    });
+
+    it("patches only refreshPolicy through updateWorkspace with schema normalization", async () => {
+        const updatedDetail = {
+            ...makeDetail(),
+            revision: 2,
+            refreshPolicy: { enabled: true, intervalMs: 3_600_000, onlyWhenStale: true },
+        };
+        const port = makePort({ updateWorkspace: vi.fn(async () => updatedDetail) });
+        const controller = withPipes(new WorkspacesController(port));
+
+        await expect(
+            controller.updateWorkspace("ws-1", {
+                expectedRevision: 1,
+                refreshPolicy: { enabled: true, intervalMs: 3_600_000 },
+            } as never),
+        ).resolves.toMatchObject({
+            revision: 2,
+            refreshPolicy: { enabled: true, intervalMs: 3_600_000, onlyWhenStale: true },
+        });
+        expect(port.updateWorkspace).toHaveBeenCalledWith("ws-1", {
+            expectedRevision: 1,
+            refreshPolicy: { enabled: true, intervalMs: 3_600_000, onlyWhenStale: true },
+        });
     });
 
     it("rejects invalid payloads, missing Idempotency-Key, and invalid revision with 400", async () => {

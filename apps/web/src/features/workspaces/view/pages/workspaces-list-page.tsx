@@ -8,9 +8,14 @@ import { workspaceLimits, type WorkspaceKind, type WorkspaceSummary } from "@cos
 
 import {
     isWorkspaceGenerationActive,
+    parseRefreshPolicyDraft,
+    toRefreshPolicyDraft,
     workspaceFreshnessLabel,
     workspaceKindLabel,
+    workspaceRefreshScheduleLabel,
+    type WorkspaceRefreshPolicyDraft,
 } from "@/features/workspaces/model/workspace-helpers";
+import { WorkspaceRefreshPolicyFields } from "@/features/workspaces/view/sections/workspace-refresh-policy-fields";
 import { useWorkspacesList } from "@/features/workspaces/viewmodel/use-workspaces-list";
 import { messages } from "@/shared/copy/messages";
 import { client } from "@/shared/model/client";
@@ -66,6 +71,9 @@ export function WorkspacesListPage() {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [kind, setKind] = useState<WorkspaceKind>("dossier");
+    const [refreshPolicyDraft, setRefreshPolicyDraft] = useState<WorkspaceRefreshPolicyDraft>(
+        () => toRefreshPolicyDraft(null),
+    );
     const [formError, setFormError] = useState<string | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<WorkspaceSummary | null>(null);
 
@@ -73,6 +81,7 @@ export function WorkspacesListPage() {
         setTitle("");
         setDescription("");
         setKind("dossier");
+        setRefreshPolicyDraft(toRefreshPolicyDraft(null));
         setFormError(null);
     };
 
@@ -83,11 +92,17 @@ export function WorkspacesListPage() {
             setFormError(copy.form.titleRequired);
             return;
         }
+        const parsedPolicy = parseRefreshPolicyDraft(refreshPolicyDraft, null);
+        if (!parsedPolicy.ok) {
+            setFormError(parsedPolicy.error);
+            return;
+        }
         setFormError(null);
         const result = await createWorkspace({
             title: trimmedTitle,
             description: description.trim() || undefined,
             kind,
+            ...(parsedPolicy.value !== null ? { refreshPolicy: parsedPolicy.value } : {}),
         });
         if (!result.ok) {
             setFormError(result.error);
@@ -182,6 +197,11 @@ export function WorkspacesListPage() {
                                         {running && (
                                             <Badge variant="default">
                                                 {copy.list.runningBadge}
+                                            </Badge>
+                                        )}
+                                        {workspaceRefreshScheduleLabel(item.refreshPolicy) && (
+                                            <Badge variant="outline">
+                                                {workspaceRefreshScheduleLabel(item.refreshPolicy)}
                                             </Badge>
                                         )}
                                     </div>
@@ -290,6 +310,13 @@ export function WorkspacesListPage() {
                                 ))}
                             </div>
                         </div>
+
+                        <WorkspaceRefreshPolicyFields
+                            disabled={creating}
+                            draft={refreshPolicyDraft}
+                            idPrefix="ws-create"
+                            onChange={setRefreshPolicyDraft}
+                        />
 
                         {formError && (
                             <p className="text-[12px] text-destructive" role="alert">

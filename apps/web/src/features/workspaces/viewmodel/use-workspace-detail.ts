@@ -11,12 +11,16 @@ import {
 
 import {
     bindingsEqual,
+    parseRefreshPolicyDraft,
+    refreshPolicyDraftDirty,
     removeBindingDraft,
     toBindingDrafts,
     toBindingInputs,
+    toRefreshPolicyDraft,
     togglePrimaryAnchorDraft,
     upsertBindingDraft,
     type WorkspaceBindingDraft,
+    type WorkspaceRefreshPolicyDraft,
 } from "@/features/workspaces/model/workspace-helpers";
 import { useWorkspaceGeneration } from "@/features/workspaces/viewmodel/use-workspace-generation";
 import { useWorkspaceInteraction } from "@/features/workspaces/viewmodel/use-workspace-interaction";
@@ -57,6 +61,9 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
     const [titleDraft, setTitleDraft] = useState("");
     const [descriptionDraft, setDescriptionDraft] = useState("");
     const [kindDraft, setKindDraft] = useState<WorkspaceKind>("dossier");
+    const [refreshPolicyDraft, setRefreshPolicyDraft] = useState<WorkspaceRefreshPolicyDraft>(
+        () => toRefreshPolicyDraft(null),
+    );
     const [savingMeta, setSavingMeta] = useState(false);
     const [metaError, setMetaError] = useState<string | null>(null);
 
@@ -100,8 +107,9 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
         if (!workspace) return false;
         return titleDraft !== workspace.title
             || descriptionDraft !== workspace.description
-            || kindDraft !== workspace.kind;
-    }, [descriptionDraft, kindDraft, titleDraft, workspace]);
+            || kindDraft !== workspace.kind
+            || refreshPolicyDraftDirty(refreshPolicyDraft, workspace.refreshPolicy);
+    }, [descriptionDraft, kindDraft, refreshPolicyDraft, titleDraft, workspace]);
 
     const bindingsDirty = useMemo(() => {
         if (!workspace) return false;
@@ -124,6 +132,7 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
             setTitleDraft(data.title);
             setDescriptionDraft(data.description);
             setKindDraft(data.kind);
+            setRefreshPolicyDraft(toRefreshPolicyDraft(data.refreshPolicy));
             setBindingsDraft(toBindingDrafts(data.bindings));
             syncInteractionDraft(data.interactionState);
         }
@@ -213,6 +222,7 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
         setTitleDraft(workspace.title);
         setDescriptionDraft(workspace.description);
         setKindDraft(workspace.kind);
+        setRefreshPolicyDraft(toRefreshPolicyDraft(workspace.refreshPolicy));
         setMetaError(null);
     }, [workspace]);
 
@@ -221,6 +231,7 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
         setTitleDraft(workspace.title);
         setDescriptionDraft(workspace.description);
         setKindDraft(workspace.kind);
+        setRefreshPolicyDraft(toRefreshPolicyDraft(workspace.refreshPolicy));
         setBindingsDraft(toBindingDrafts(workspace.bindings));
         syncInteractionDraft(workspace.interactionState);
         setMetaError(null);
@@ -234,22 +245,41 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
             setMetaError(messages.workspaces.form.titleRequired);
             return false;
         }
+        const parsedPolicy = parseRefreshPolicyDraft(
+            refreshPolicyDraft,
+            workspace.refreshPolicy,
+        );
+        if (!parsedPolicy.ok) {
+            setMetaError(parsedPolicy.error);
+            return false;
+        }
+        const policyDirty = refreshPolicyDraftDirty(
+            refreshPolicyDraft,
+            workspace.refreshPolicy,
+        );
+        const titleChanged = trimmedTitle !== workspace.title;
+        const descriptionChanged = descriptionDraft !== workspace.description;
+        const kindChanged = kindDraft !== workspace.kind;
+        if (!metaDirty || (!titleChanged && !descriptionChanged && !kindChanged && !policyDirty)) {
+            setMetaError(null);
+            return true;
+        }
         setSavingMeta(true);
         setMetaError(null);
         try {
             const updated = await api.updateWorkspace(workspaceId, {
                 expectedRevision: workspace.revision,
-                ...(trimmedTitle !== workspace.title ? { title: trimmedTitle } : {}),
-                ...(descriptionDraft !== workspace.description
-                    ? { description: descriptionDraft }
-                    : {}),
-                ...(kindDraft !== workspace.kind ? { kind: kindDraft } : {}),
+                ...(titleChanged ? { title: trimmedTitle } : {}),
+                ...(descriptionChanged ? { description: descriptionDraft } : {}),
+                ...(kindChanged ? { kind: kindDraft } : {}),
+                ...(policyDirty ? { refreshPolicy: parsedPolicy.value } : {}),
             });
             if (!mounted.current) return true;
             setWorkspace(updated);
             setTitleDraft(updated.title);
             setDescriptionDraft(updated.description);
             setKindDraft(updated.kind);
+            setRefreshPolicyDraft(toRefreshPolicyDraft(updated.refreshPolicy));
             return true;
         } catch (caught) {
             if (mounted.current) {
@@ -265,7 +295,16 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
                 setSavingMeta(false);
             }
         }
-    }, [api, descriptionDraft, kindDraft, titleDraft, workspace, workspaceId]);
+    }, [
+        api,
+        descriptionDraft,
+        kindDraft,
+        metaDirty,
+        refreshPolicyDraft,
+        titleDraft,
+        workspace,
+        workspaceId,
+    ]);
 
     const deleteWorkspace = useCallback(async (): Promise<boolean> => {
         setDeleting(true);
@@ -442,6 +481,8 @@ export function useWorkspaceDetail(workspaceId: string, api: WorkspaceDetailClie
         setDescriptionDraft,
         kindDraft,
         setKindDraft,
+        refreshPolicyDraft,
+        setRefreshPolicyDraft,
         metaDirty,
         savingMeta,
         metaError,

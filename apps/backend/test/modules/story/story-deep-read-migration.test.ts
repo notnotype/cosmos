@@ -10,7 +10,7 @@ const repository = process.cwd();
 const source = resolve(repository, "apps/backend/prisma");
 const parent = resolve(repository, ".agent/tmp");
 const migration = "20261119150000_story_deep_read_artifact";
-const auditedThrough = "20261203100000_drop_legacy_run_step";
+const auditedThrough = "20261204100000_workspace_refresh_policy";
 const timestamp = new Date("2026-11-19T00:00:00.000Z");
 
 async function snapshot(root: string, current: boolean): Promise<string> {

@@ -34,6 +34,16 @@ describe("PrismaWorkspaceSynthesisAdapter", () => {
 
             const replay = await synthesis.enqueueWorkspaceSynthesis({ ...input, runId: "unused", inputSnapshot: null });
             expect(replay).toEqual({ ...created, reused: true });
+            const queuedEvents = await prisma.domainEvent.findMany({
+                where: { aggregateId: workspace.id, type: "workspace.generation_queued.v1" },
+            });
+            expect(queuedEvents).toHaveLength(1);
+            expect(queuedEvents[0]).toMatchObject({
+                aggregateType: "Workspace",
+                aggregateId: workspace.id,
+                workflowRunId: input.runId,
+                idempotencyKey: "workspace.generation_queued.v1",
+            });
 
             await expect(
                 synthesis.enqueueWorkspaceSynthesis({ ...input, requestHash: "f".repeat(64) }),

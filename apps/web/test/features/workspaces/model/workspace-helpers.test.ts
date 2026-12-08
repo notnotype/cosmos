@@ -3,14 +3,18 @@ import { workspaceLimits } from "@cosmos/api-views";
 
 import {
     appendChecklistItem,
+    parseRefreshPolicyDraft,
+    refreshPolicyDraftDirty,
     removeBindingDraft,
     removeChecklistItem,
+    toRefreshPolicyDraft,
     toggleChecklistItem,
     togglePrimaryAnchorDraft,
     upsertBindingDraft,
     workspaceErrorMessage,
     workspaceFreshnessLabel,
     workspaceKindLabel,
+    workspaceRefreshScheduleLabel,
     type WorkspaceBindingDraft,
 } from "@/features/workspaces/model/workspace-helpers";
 import { messages } from "@/shared/copy/messages";
@@ -122,6 +126,155 @@ describe("workspace-helpers", () => {
         );
         expect(workspaceErrorMessage(null)).toBe(
             messages.workspaces.generation.errors.generation_failed,
+        );
+    });
+
+    it("converts refresh policy to and from form drafts with validation", () => {
+        expect(toRefreshPolicyDraft(null)).toEqual({
+            enabled: false,
+            intervalMinutes: "1440",
+            onlyWhenStale: true,
+        });
+
+        expect(toRefreshPolicyDraft({
+            enabled: true,
+            intervalMs: 360 * 60_000,
+            onlyWhenStale: false,
+        })).toEqual({
+            enabled: true,
+            intervalMinutes: "360",
+            onlyWhenStale: false,
+        });
+
+        // Disabled untouched draft stays null when committed is null
+        expect(parseRefreshPolicyDraft(toRefreshPolicyDraft(null), null)).toEqual({
+            ok: true,
+            value: null,
+        });
+
+        // Preserves sub-minute API intervalMs when untouched
+        const subMinuteCommitted = {
+            enabled: true,
+            intervalMs: 15_000,
+            onlyWhenStale: true,
+        };
+        const untouchedSubMinute = toRefreshPolicyDraft(subMinuteCommitted);
+        expect(refreshPolicyDraftDirty(untouchedSubMinute, subMinuteCommitted)).toBe(false);
+        expect(parseRefreshPolicyDraft(untouchedSubMinute, subMinuteCommitted)).toEqual({
+            ok: true,
+            value: subMinuteCommitted,
+        });
+
+        // Validates enabled interval bounds and integer format
+        expect(parseRefreshPolicyDraft(
+            { enabled: true, intervalMinutes: "60", onlyWhenStale: true },
+            null,
+        )).toEqual({
+            ok: true,
+            value: { enabled: true, intervalMs: 60 * 60_000, onlyWhenStale: true },
+        });
+
+        expect(parseRefreshPolicyDraft(
+            { enabled: true, intervalMinutes: "0", onlyWhenStale: true },
+            null,
+        )).toEqual({
+            ok: false,
+            error: messages.workspaces.refreshPolicy.intervalInvalid,
+        });
+        expect(parseRefreshPolicyDraft(
+            { enabled: true, intervalMinutes: "44641", onlyWhenStale: true },
+            null,
+        )).toEqual({
+            ok: false,
+            error: messages.workspaces.refreshPolicy.intervalInvalid,
+        });
+        expect(parseRefreshPolicyDraft(
+            { enabled: true, intervalMinutes: "12.5", onlyWhenStale: true },
+            null,
+        )).toEqual({
+            ok: false,
+            error: messages.workspaces.refreshPolicy.intervalInvalid,
+        });
+        expect(parseRefreshPolicyDraft(
+            { enabled: true, intervalMinutes: "abc", onlyWhenStale: true },
+            null,
+        )).toEqual({
+            ok: false,
+            error: messages.workspaces.refreshPolicy.intervalInvalid,
+        });
+
+        // Disabling an existing policy keeps interval (valid draft or fallback committed)
+        expect(parseRefreshPolicyDraft(
+            { enabled: false, intervalMinutes: "720", onlyWhenStale: false },
+            { enabled: true, intervalMs: 360 * 60_000, onlyWhenStale: true },
+        )).toEqual({
+            ok: true,
+            value: { enabled: false, intervalMs: 720 * 60_000, onlyWhenStale: false },
+        });
+        expect(parseRefreshPolicyDraft(
+            { enabled: false, intervalMinutes: "bad", onlyWhenStale: true },
+            { enabled: true, intervalMs: 360 * 60_000, onlyWhenStale: true },
+        )).toEqual({
+            ok: true,
+            value: { enabled: false, intervalMs: 360 * 60_000, onlyWhenStale: true },
+        });
+    });
+
+    it("tracks dirty state and formats schedule badge labels", () => {
+        const committed = {
+            enabled: true,
+            intervalMs: 6 * 60 * 60_000,
+            onlyWhenStale: true,
+        };
+        expect(refreshPolicyDraftDirty(
+            { enabled: true, intervalMinutes: "360", onlyWhenStale: true },
+            committed,
+        )).toBe(false);
+        expect(refreshPolicyDraftDirty(
+            { enabled: false, intervalMinutes: "360", onlyWhenStale: true },
+            committed,
+        )).toBe(true);
+        expect(refreshPolicyDraftDirty(
+            { enabled: true, intervalMinutes: "720", onlyWhenStale: true },
+            committed,
+        )).toBe(true);
+        expect(refreshPolicyDraftDirty(
+            { enabled: true, intervalMinutes: "360", onlyWhenStale: false },
+            committed,
+        )).toBe(true);
+
+        expect(workspaceRefreshScheduleLabel(null)).toBeNull();
+        expect(workspaceRefreshScheduleLabel({
+            enabled: false,
+            intervalMs: 60 * 60_000,
+            onlyWhenStale: true,
+        })).toBeNull();
+        expect(workspaceRefreshScheduleLabel({
+            enabled: true,
+            intervalMs: 2 * 24 * 60 * 60_000,
+            onlyWhenStale: true,
+        })).toBe(
+            messages.workspaces.refreshPolicy.badgeStaleOnly(
+                messages.workspaces.refreshPolicy.intervalDays(2),
+            ),
+        );
+        expect(workspaceRefreshScheduleLabel({
+            enabled: true,
+            intervalMs: 6 * 60 * 60_000,
+            onlyWhenStale: false,
+        })).toBe(
+            messages.workspaces.refreshPolicy.badgeAlways(
+                messages.workspaces.refreshPolicy.intervalHours(6),
+            ),
+        );
+        expect(workspaceRefreshScheduleLabel({
+            enabled: true,
+            intervalMs: 45 * 60_000,
+            onlyWhenStale: true,
+        })).toBe(
+            messages.workspaces.refreshPolicy.badgeStaleOnly(
+                messages.workspaces.refreshPolicy.intervalMinutes(45),
+            ),
         );
     });
 });

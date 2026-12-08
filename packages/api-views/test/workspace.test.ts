@@ -15,6 +15,7 @@ import {
     workspaceInteractionStateSchema,
     workspaceLimits,
     workspaceListSchema,
+    workspaceRefreshPolicySchema,
     workspaceRequestHashInputSchema,
     workspaceRevisionDetailSchema,
     workspaceRevisionSummarySchema,
@@ -117,6 +118,7 @@ const makeSummary = () => ({
     revision: 1,
     bindingCount: 1,
     freshness: "up_to_date" as const,
+    refreshPolicy: null,
     latestRevision: makeRevisionSummary(),
     activeGeneration: null,
     createdAt: now,
@@ -155,6 +157,7 @@ describe("workspace strict public contracts", () => {
         ],
         ["workspace list", workspaceListSchema, { items: [makeSummary()] }],
         ["command ack", workspaceCommandAckSchema, { ok: true as const, workspaceId: "ws-1" }],
+        ["refresh policy", workspaceRefreshPolicySchema, { enabled: true, intervalMs: 3_600_000, onlyWhenStale: true }],
     ] as const)("%s accepts valid input and rejects unknown fields", (_name, schema, value) => {
         expect(schema.safeParse(value).success).toBe(true);
         expect(schema.safeParse({ ...value, rogue: "forbidden" }).success).toBe(false);
@@ -237,6 +240,14 @@ describe("workspace strict public contracts", () => {
         expect(updateWorkspaceCommandSchema.safeParse({ expectedRevision: 0, title: "x" }).success).toBe(false);
         expect(updateWorkspaceCommandSchema.safeParse({ expectedRevision: 1, title: "新标题" }).success).toBe(true);
         expect(updateWorkspaceCommandSchema.safeParse({ expectedRevision: 1, description: "", kind: "brief" }).success).toBe(true);
+        expect(updateWorkspaceCommandSchema.safeParse({
+            expectedRevision: 1,
+            refreshPolicy: { enabled: true, intervalMs: 3_600_000, onlyWhenStale: true },
+        }).success).toBe(true);
+        expect(updateWorkspaceCommandSchema.safeParse({
+            expectedRevision: 1,
+            refreshPolicy: null,
+        }).success).toBe(true);
 
         expect(replaceWorkspaceBindingsCommandSchema.safeParse({
             expectedRevision: 1,
@@ -328,5 +339,53 @@ describe("workspace strict public contracts", () => {
             kind: "timeline",
         });
         expect(listWorkspacesQuerySchema.safeParse({ limit: 0 }).success).toBe(false);
+    });
+
+    it("validates workspaceRefreshPolicySchema bounds, default onlyWhenStale, and strictness", () => {
+        expect(workspaceRefreshPolicySchema.parse({
+            enabled: true,
+            intervalMs: 60_000,
+        })).toEqual({
+            enabled: true,
+            intervalMs: 60_000,
+            onlyWhenStale: true,
+        });
+        expect(workspaceRefreshPolicySchema.parse({
+            enabled: false,
+            intervalMs: workspaceLimits.maxRefreshIntervalMs,
+            onlyWhenStale: false,
+        })).toEqual({
+            enabled: false,
+            intervalMs: workspaceLimits.maxRefreshIntervalMs,
+            onlyWhenStale: false,
+        });
+
+        expect(workspaceRefreshPolicySchema.safeParse({
+            enabled: true,
+            intervalMs: workspaceLimits.minRefreshIntervalMs - 1,
+        }).success).toBe(false);
+        expect(workspaceRefreshPolicySchema.safeParse({
+            enabled: true,
+            intervalMs: workspaceLimits.maxRefreshIntervalMs + 1,
+        }).success).toBe(false);
+        expect(workspaceRefreshPolicySchema.safeParse({
+            enabled: true,
+            intervalMs: 1_500.5,
+        }).success).toBe(false);
+        expect(workspaceRefreshPolicySchema.safeParse({
+            enabled: true,
+            intervalMs: 60_000,
+            extra: "forbidden",
+        }).success).toBe(false);
+
+        expect(createWorkspaceCommandSchema.parse({
+            title: "定时工作区",
+            kind: "dossier",
+            refreshPolicy: { enabled: true, intervalMs: 3_600_000 },
+        }).refreshPolicy).toEqual({
+            enabled: true,
+            intervalMs: 3_600_000,
+            onlyWhenStale: true,
+        });
     });
 });

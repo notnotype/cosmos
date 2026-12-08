@@ -2,10 +2,12 @@ import type { WorkspaceArtifactRevision, WorkspaceInteractionState, WorkflowRun 
 import {
     workspaceGenerationSchema,
     workspaceInteractionStateSchema,
+    workspaceRefreshPolicySchema,
     workspaceRevisionDetailSchema,
     workspaceRevisionSummarySchema,
     type WorkspaceGeneration,
     type WorkspaceInteractionState as PublicWorkspaceInteractionState,
+    type WorkspaceRefreshPolicy,
     type WorkspaceRevisionDetail,
     type WorkspaceRevisionSummary,
 } from "@cosmos/api-views";
@@ -93,4 +95,23 @@ export function toActiveWorkspaceGeneration(
         createdAt: run.createdAt.toISOString(),
         updatedAt: run.updatedAt.toISOString(),
     });
+}
+
+export function parseWorkspaceRefreshPolicy(raw: string | null): WorkspaceRefreshPolicy | null {
+    if (raw === null) {
+        return null;
+    }
+    try {
+        const parsed = workspaceRefreshPolicySchema.safeParse(JSON.parse(raw));
+        return parsed.success ? parsed.data : null;
+    } catch {
+        return null;
+    }
+}
+
+export function serializeWorkspaceRefreshPolicy(policy: WorkspaceRefreshPolicy | null | undefined): string | null {
+    if (policy === null || policy === undefined) {
+        return null;
+    }
+    return JSON.stringify(workspaceRefreshPolicySchema.parse(policy));
 }

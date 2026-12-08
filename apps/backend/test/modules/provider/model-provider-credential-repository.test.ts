@@ -44,8 +44,8 @@ describe("isolated Provider credential repository", () => {
             'generator client {\n provider = "prisma-client-js"\n output = "../generated-client"\n}'));
         const names = (await readdir(join(source, "migrations"), { withFileTypes: true }))
             .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-        expect(names).toHaveLength(50);
-        expect(names.at(-1)).toBe("20261203100000_drop_legacy_run_step");
+        expect(names).toHaveLength(51);
+        expect(names.at(-1)).toBe("20261204100000_workspace_refresh_policy");
         const manifest = [{ path: "source-schema.prisma", sha256: createHash("sha256").update(schema).digest("hex") }];
         await copyFile(join(source, "migrations/migration_lock.toml"), join(root, "schema/migrations/migration_lock.toml"));
         for (const name of names) {

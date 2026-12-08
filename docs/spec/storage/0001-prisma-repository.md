@@ -6,7 +6,7 @@
 
 ## 最后更新
 
-2026-12-03（P2 双轨清理：第 50 号迁移 `20261203100000_drop_legacy_run_step` 删除 `Run`/`Step` 表及 `Job`/`DomainEvent`/`Observation` 上 `runId`/`stepId` 列，移除 `IngestionService`/`IngestionWorker` 引用，来源/计划诊断仅查 `WorkflowRun`，`toJobSnapshot` 投影 `workflowRunId`）。
+2026-12-08（Workspace Auto-Refresh v1：第 51 号迁移 `20261204100000_workspace_refresh_policy` 为 `Workspace` 增加可空 `refreshPolicyJson` 列；`WorkspacesStorePort.listScheduledRefreshTargets` 复用 `computeFreshness` 与 `TERMINAL_RUN_STATUSES` 投影待刷新目标）。
 
 ## 组件定位
 
@@ -61,6 +61,14 @@ API、Workflow Actions 与 `ProbeWorker` 只调用领域/组合根端口，由�
 - **删表与删列**：第 50 号迁移先清理 `Job (kind = 'source-ingest')`，再删除 `Run`/`Step` 表及 `Job.runId`/`Job.stepId`、`DomainEvent.runId`、`Observation.runId` 列与外键/索引。
 - **Job 与诊断单轨投影**：`toJobSnapshot` 将 `runId` 投影为 `job.workflowRunId ?? null`；`listRunJobs(runId)` 仅按 `workflowRunId` 查询；`listSources`、`listCollectionPlans` 与 `loadLatestRunDiagnostics` 均仅单表查询 `WorkflowRun`。
 - **移除旧接口**：`PrismaCosmosRepository` 与 `CosmosRepository` 已移除 `createRun`、`createQueuedRun`、`startRun`、`completeRun`、`getRun`、`resetRunForRetry` 与 `persistIngestItem`（保留 `persistWorkflowIngestItem` 与 Probe 相关方法）。
+
+## Workspace Auto-Refresh v1 当前存储补充
+
+对应第 51 号迁移 [`20261204100000_workspace_refresh_policy`](../../../apps/backend/prisma/migrations/20261204100000_workspace_refresh_policy/migration.sql)：
+
+- **可空刷新策略列**：为 `Workspace` 表增加可空 `refreshPolicyJson TEXT`（`NULL` 表示仅手动刷新）。
+- **读写与待刷新查询**：`PrismaWorkspacesAdapter` 在创建、更新（支持单独更新 `refreshPolicy` 及传 `null` 清空）和列表/详情投影中校验并序列化 `refreshPolicy`；`WorkspacesStorePort.listScheduledRefreshTargets()` 仅筛选 `deletedAt === null` 且 `refreshPolicy.enabled === true` 的工作区（按 `updatedAt asc, id asc` 排序），复用 `computeFreshness`、`TERMINAL_RUN_STATUSES` 与最近一次 `WorkspaceGenerationRequest` 关联 `WorkflowRun` 的 `finishedAt ?? createdAt` 投影 `lastRunAt`。
+- **实现锚点**：[`workspaces-adapter.ts`](../../../apps/backend/src/modules/workspaces/adapters/workspaces-adapter.ts)、[`workspaces-store.port.ts`](../../../apps/backend/src/modules/workspaces/ports/workspaces-store.port.ts)。
 
 ## 非目标/边界
 

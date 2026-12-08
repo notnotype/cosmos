@@ -8,7 +8,7 @@
 
 ## 最后更新
 
-2026-12-03（P2 双轨清理：下线 `GET/PUT /api/v1/config/default-model` 路由，`POST /sources/:id/runs` 仅走 `cosmos.ingest@1`，`GET /runs/:runId` 仅查 `WorkflowRun`；ReadState v1：`OrganizeController` 4 条 `/api/v1/read-states*` 路由）。
+2026-12-08（Workspace Auto-Refresh v1：`GET/POST/PATCH /api/v1/workspaces*` 开放可空 `refreshPolicy` 读写，合成入队发射 `workspace.generation_queued.v1`，零新增 HTTP 路由）。
 
 ## 组件定位
 
@@ -116,10 +116,10 @@ Story 失败查询从相同 Story Workflow Run 下终态失败的 Activity Job �
 
 | 方法与路径（均在 `/api/v1` 下） | 输入与响应 |
 | --- | --- |
-| `GET /workspaces` | 可选 query `limit`、`kind`；过滤未软删工作区按 `updatedAt desc` 返回 200 `WorkspaceList`。 |
-| `POST /workspaces` | strict `CreateWorkspaceCommand`（校验绑定目标存在与单主锚点），201 返回 `WorkspaceDetail`。 |
-| `GET /workspaces/:workspaceId` | 返回 200 `WorkspaceDetail`（含绑定目标标题/可用性、最近 ≤50 条版本摘要、`currentRevision`、独立 `interactionState` 与实时计算的 `freshness`）；软删或缺失 404。 |
-| `PATCH /workspaces/:workspaceId` | strict `UpdateWorkspaceCommand`（`expectedRevision` CAS），200 `WorkspaceDetail`；版本冲突 409，缺失 404。 |
+| `GET /workspaces` | 可选 query `limit`、`kind`；过滤未软删工作区按 `updatedAt desc` 返回 200 `WorkspaceList`（摘要含可空 `refreshPolicy`）。 |
+| `POST /workspaces` | strict `CreateWorkspaceCommand`（校验绑定目标存在、单主锚点及可选 `refreshPolicy`），201 返回 `WorkspaceDetail`。 |
+| `GET /workspaces/:workspaceId` | 返回 200 `WorkspaceDetail`（含绑定目标标题/可用性、`refreshPolicy`、最近 ≤50 条版本摘要、`currentRevision`、独立 `interactionState` 与实时计算的 `freshness`）；软删或缺失 404。 |
+| `PATCH /workspaces/:workspaceId` | strict `UpdateWorkspaceCommand`（`expectedRevision` CAS，支持单独更新 `refreshPolicy` 或传 `null` 清除），200 `WorkspaceDetail`；版本冲突 409，缺失 404。 |
 | `POST /workspaces/:workspaceId/removals` | 软删工作区（200 `WorkspaceCommandAck`）；若存在非终态 `activeRunId` 则返回 409 阻塞删除。 |
 | `PUT /workspaces/:workspaceId/bindings` | strict `ReplaceWorkspaceBindingsCommand`（`expectedRevision` CAS，校验目标存在与单主锚点），200 `WorkspaceDetail`。 |
 | `PUT /workspaces/:workspaceId/interaction-state` | strict `UpdateWorkspaceInteractionStateCommand`（独立 `expectedRevision` CAS，不改写 `Workspace.revision` 与报告版本），200 `WorkspaceInteractionState`。 |
@@ -129,6 +129,7 @@ Story 失败查询从相同 Story Workflow Run 下终态失败的 Activity Job �
 | `GET /workspaces/:workspaceId/revisions/:revision` | 返回指定版本号的 200 `WorkspaceRevisionDetail`；缺失或不归属 404。 |
 
 - **跨模块只读解析边界**：`board` 与 `system` 不反向依赖 `workspaces`；`POST /board-blocks`（`type: "workspace-list"`）、`POST /spotlight-placements`（`targetType: "workspace"`，缺失 404 `WorkspaceNotFoundError`）、`GET /spotlight-placements` 与 `GET /exports/user-data` 均通过组合根 `apps/backend/src/composition/target-readers.ts` 中的 `BoardTargetReaderPort` / 导出目标解析器只读查询未软删 `Workspace.title`。
+- **自动刷新与入队事件边界**：定时刷新复用意有 11 条工作区路由，不新增 HTTP 端点；无论是手动调用 `POST /workspaces/:workspaceId/generations` 还是 Worker 定时调度入队，均在入队事务内发射 `workspace.generation_queued.v1`（`aggregateType: "Workspace"`、非空 `workflowRunId`、固定 `idempotencyKey: "workspace.generation_queued.v1"`）供 SSE 订阅消费。
 
 ## ReadState v1 路由补充
 

@@ -131,5 +131,5 @@ Story 深入阅读让用户在 Story 阅读页手动触发一次 Agent 读取，
 - 真实 Provider 外呼、结算与长时稳定性；本轮浏览器/仓储/HTTP 使用合成模型或隔离替身。
 - 完整 acceptance/e2e/全量 browser 门禁与远端 CI（以 Task 43 walkthrough 为准）。
 - Kernel 值阈值与 60k 快照在真实运行时的存储/传输上限；只在测试中实测字符预算。
-- 失败调用的费用不可见；文件包/`custom` HTML 沙箱/Research/定时自动刷新后置（持续专题工作区 `Workspace` v1 已由独立 `apps/backend/src/modules/workspaces/` 与 `cosmos.workspace-synthesis@1` 交付，未触碰本组件 `Artifact` 表）。
+- 失败调用的费用不可见；文件包/`custom` HTML 沙箱/Research 后置（持续专题工作区 `Workspace` v1 及按工作区定时自动刷新已由独立 `apps/backend/src/modules/workspaces/`、`cosmos.workspace-synthesis@1` 与 `workflow-schedule` 泳道交付，未触碰本组件 `Artifact` 表）。
 - 旧 Story Agent 的默认模型快照冻结与 Workflow `retry_wait` 栅栏问题已在 `e5a70dc` 修复；本规格仍不涵盖真实外部 Provider 长时运维。

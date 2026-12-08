@@ -9,7 +9,7 @@
 
 ## 最后更新
 
-2026-12-03（P2 双轨清理：退役 `IngestionWorker`/`IngestionService` 与 `COSMOS_WORKFLOW_HOST_ENABLED`，改为无条件 Durable Workflow Host + 独立 `ProbeWorker` `"probe"` 泳道）
+2026-12-08（Workspace Auto-Refresh v1：`workflow-schedule` 泳道接入 `createWorkspaceScheduleQueue`，按工作区 `refreshPolicy` 定时入队合成任务，与来源调度隔离）
 
 ## 组件定位
 
@@ -39,18 +39,18 @@ Worker main 读取配置并启动本进程；进程创建 host 后按周期轮�
 - **instanceId**：`${hostname}:${process.pid}`，用于当前进程的 owner 身份。
 - **Workflow Host**：由 `createWorkflowHost` 创建的工作流运行宿主，无条件启用。
 - **ProbeWorker**：独立轻量探测轮询器，只在 `"probe"` 泳道认领 `source-probe`、`source-config-probe` 和（接线时）`connection-probe` 持久 `Job`，不含采集或调度逻辑。
-- **lane**：一次 poll 中独立处理的一类队列。先执行 `workflow-schedule` 调度扫描（不计入 Admin tracked lane），再依次执行 `workflow-run`、`workflow-activity`、`workflow-completion`、`probe`。
+- **lane**：一次 poll 中独立处理的一类队列。先执行 `workflow-schedule` 调度扫描（不计入 Admin tracked lane；来源与工作区各自隔离执行），再依次执行 `workflow-run`、`workflow-activity`、`workflow-completion`、`probe`。
 - **heartbeat**：写入 `WorkerHeartbeat` 的进程生命周期状态，不等同于 runtime Attempt。
 - **scheduled source**：`enabled` 且存在 `scheduleIntervalMs` 的 Source；Source 的 canonical 定义见 [`contracts/0001-public-contracts.md`](../contracts/0001-public-contracts.md)。
-- **调度桶与幂等键**：`bucket=floor(nowMs/interval)`，键为 `schedule:${source.id}:${bucket}`。
+- **调度桶与幂等键**：`bucket=floor(nowMs/interval)`，Source 键为 `schedule:${source.id}:${bucket}`，Workspace 自动刷新键为 `workspace-schedule:${workspaceId}:${bucket}`。
 
 ## 外部行为
 
-启动前先调用 `parseWorkerRuntimeConfig`，在构造 Repository、Connector、Workflow Host、`ProbeWorker` 或 Admin 之前 fail-fast 校验数值配置。校验通过后依次执行 `core.initialize()`、`heartbeat(starting)`、构造探针服务、`createWorkflowHost`、`IngestWorkflowControlService`、`createScheduleQueue` 与 `ProbeWorker`，启动 Admin（若启用，固定注册 `workflow-run`/`workflow-activity`/`workflow-completion`/`probe` 四条 lane、4 项 `genericCapabilities` 与 `limits: { maxConcurrency: 4 }`），记录 `worker.started`，写 `heartbeat(ready)`，执行一次初始 poll 后再创建 `setInterval(pollMs)`。
+启动前先调用 `parseWorkerRuntimeConfig`，在构造 Repository、Connector、Workflow Host、`ProbeWorker` 或 Admin 之前 fail-fast 校验数值配置。校验通过后依次执行 `core.initialize()`、`heartbeat(starting)`、构造探针服务、`createWorkflowHost`、`IngestWorkflowControlService`、`createScheduleQueue`、`createWorkspaceScheduleQueue` 与 `ProbeWorker`，启动 Admin（若启用，固定注册 `workflow-run`/`workflow-activity`/`workflow-completion`/`probe` 四条 lane、4 项 `genericCapabilities` 与 `limits: { maxConcurrency: 4 }`），记录 `worker.started`，写 `heartbeat(ready)`，执行一次初始 poll 后再创建 `setInterval(pollMs)`。
 
 一个 poll 周期严格执行：
 
-1. `workflow-schedule`（不计入 Admin `beginPoll`/`endPoll`）：扫描 scheduled triggers 并入队到期采集；单个 enqueue 失败只记录并继续。
+1. `workflow-schedule`（不计入 Admin `beginPoll`/`endPoll`）：先执行来源调度扫描，再执行工作区自动刷新扫描；两者各自包在独立 `try/catch` 内互不阻断（异常分别记录 `workflow.run.schedule_failed` / `workspace.refresh.schedule_failed`），单个入队失败只记录并继续。
 2. `workflow-run`：优先从 `store.listRunsForRecovery({ limit: 1 })` 取得候选并按 `runId` poll，否则普通扫描；
 3. `workflow-activity`；
 4. `workflow-completion`；
@@ -58,7 +58,7 @@ Worker main 读取配置并启动本进程；进程创建 host 后按周期轮�
 
 `workflow-run`/`workflow-activity`/`workflow-completion`/`probe` 四条 lane 都由 Admin 的 `beginPoll`/`endPoll` 包住；异常也必须结束 lane 记录，某 lane 失败不能跳过后续 lane。成功结果调用 `recordClaim`，四条中有任意产出时记录 `worker.poll.completed`（含 `probeStatus`），周期结束异步发起 `heartbeat(ready)`。同一时间只允许一个 poll。
 
-调度扫描只对 enabled 且到达间隔的 Source enqueue，使用 `schedule:<sourceId>:<floor(nowMs / interval)>` 幂等键；重复键、快照复用和冲突由 control/store owner 处理。
+来源调度只对 enabled 且到达间隔的 Source enqueue，使用 `schedule:<sourceId>:<floor(nowMs / interval)>` 幂等键；重复键、快照复用和冲突由 control/store owner 处理。工作区自动刷新（`createWorkspaceScheduleQueue`）通过 `WorkspacesStorePort.listScheduledRefreshTargets` 读取启用刷新策略的工作区，跳过 `bindingCount === 0`、`hasActiveRun`、`onlyWhenStale && freshness === "up_to_date"` 以及距 `lastRunAt` 未满 `intervalMs` 的目标，仅在存在待入队目标时惰性校验活跃默认模型，按 `workspace-schedule:${workspaceId}:${bucket}` 幂等键调用 `enqueueWorkspaceGeneration`，同桶跳过日志（`workspace.refresh.skipped`）去重，将 `WorkspaceSynthesisError` 的 `conflict`/`invalid_configuration` 降级为 `warn` 跳过，成功记录 `workspace.refresh.queued`，其余错误记录 `workspace.refresh.queue_failed` 并继续。
 
 `SIGINT`/`SIGTERM` 与 Admin drain 进入同一 `WorkerRuntime.requestShutdown` 状态机；停止新 poll，等待当前 poll 和已登记 Attempt，超过 deadline 才进入 force shutdown。
 
@@ -121,7 +121,7 @@ Activity runtime Attempt 是内存中的当前执行登记，字段包含 `attem
 
 ## 依赖
 
-`PrismaCosmosRepository`、内建 connector registry、`ConnectorProbeService`、`SourceConfigProbeService`、`ConnectionProbeService`、`ProbeWorker`、`createWorkflowHost`、`IngestWorkflowControlService`、`createScheduleQueue`、Worker Admin、Worker logger、主机名/PID、Node timer 和 process exit。
+`PrismaCosmosRepository`、内建 connector registry、`ConnectorProbeService`、`SourceConfigProbeService`、`ConnectionProbeService`、`ProbeWorker`、`createWorkflowHost`、`IngestWorkflowControlService`、`createScheduleQueue`、`createWorkspaceScheduleQueue`、`WorkspacesStorePort`、`WorkspaceSynthesisWorkflowControl`、Worker Admin、Worker logger、主机名/PID、Node timer 和 process exit。
 
 ## 配置
 
@@ -140,14 +140,16 @@ Worker 无条件启用 Durable Workflow Host，默认启用 Admin；poll/lease �
 9. 给定 SIGTERM 或 Admin drain，观察共用等待 poll/Attempt、heartbeat stopped、Admin、Repository、logger 的停止顺序；deadline 内成功，否则返回 `timed_out/resourcesClosed=false` 并退出 1。
 10. 给定停止步骤失败，观察 `worker.stop_failed` 和退出码 1，且不发生提前跳过其他可执行清理。
 11. 给定 bootstrap 抛错，观察 `worker.failed` 与 cleanup，且不发生成功退出码。
+12. 给定工作区启用 `refreshPolicy` 且满足 `onlyWhenStale`/间隔/活跃默认模型条件，观察 `workflow-schedule` 泳道以 `workspace-schedule:${workspaceId}:${bucket}` 入队；`up_to_date`（`onlyWhenStale: true`）、`bindingCount === 0`、`hasActiveRun` 或缺活跃默认模型时跳过；来源调度失败不阻断工作区自动刷新。
 
 ## 实现与测试锚点
 
 - `apps/backend/src/worker/config.ts`：数值配置解析、fail-fast 校验与已退役开关忽略。
 - `apps/backend/src/worker/runtime.ts`：单飞 poll、recovery priority、lane 隔离、shutdown deadline、Attempt 等待和 force cancellation。
-- `apps/backend/src/composition/worker.ts`：环境读取、heartbeat、scheduled enqueue、bootstrap、Admin、`ProbeWorker` 与信号入口。
-- `apps/backend/test/worker/runtime.test.ts`、`apps/backend/test/worker/runtime.property.test.ts`、`apps/backend/test/worker/config.test.ts`：配置、lane 隔离、recovery、shutdown deadline 和 property 行为。
-- `apps/backend/test/e2e/ingest.e2e.test.ts`、`apps/backend/test/e2e/worker-admin.e2e.test.ts`、`apps/backend/test/e2e/recovery.e2e.test.ts`、`apps/backend/test/e2e/scheduling.e2e.test.ts`：真实 dist/API/Worker/SQLite 的 Node E2E；浏览器入口见 [`docs/testing/README.md`](../../testing/README.md)。
+- `apps/backend/src/worker/workspace-scheduling.ts`：工作区自动刷新调度扫描、每桶跳过日志去重、惰性默认模型检查与错误降级。
+- `apps/backend/src/composition/worker.ts`：环境读取、heartbeat、scheduled enqueue（来源与工作区）、bootstrap、Admin、`ProbeWorker` 与信号入口。
+- `apps/backend/test/worker/runtime.test.ts`、`apps/backend/test/worker/runtime.property.test.ts`、`apps/backend/test/worker/config.test.ts`、`apps/backend/test/worker/workspace-scheduling.test.ts`：配置、lane 隔离、工作区调度、recovery、shutdown deadline 和 property 行为。
+- `apps/backend/test/e2e/ingest.e2e.test.ts`、`apps/backend/test/e2e/worker-admin.e2e.test.ts`、`apps/backend/test/e2e/recovery.e2e.test.ts`、`apps/backend/test/e2e/scheduling.e2e.test.ts`、`apps/backend/test/e2e/workspace-scheduling.e2e.test.ts`：真实 dist/API/Worker/SQLite 的 Node E2E；浏览器入口见 [`docs/testing/README.md`](../../testing/README.md)。
 
 ## 非目标/边界
 

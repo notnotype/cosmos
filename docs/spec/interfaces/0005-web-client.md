@@ -9,7 +9,7 @@ Task 35 的前端重做；含 Phase 1 采集链路、Phase 2 组织/看板浏览
 
 ## 最后更新
 
-2026-12-03（ReadState v1：全页面阅读状态徽标、`/stories/[id]` 自动已读与更新提示、`/library` 过滤与批量已读、看板/专题/整理页联动及 `"read-states"` SSE 主题）。
+2026-12-08（Workspace Auto-Refresh v1：创建/编辑工作区表单支持定时自动刷新策略，列表卡片与详情页头展示调度徽标，`LiveProvider` 订阅 `workspace.generation_queued.v1`）。
 
 ## 组件定位
 
@@ -130,10 +130,10 @@ Story 失败使用稳定错误码映射固定中文指导：超时、凭证、�
 ## Workspace v1 Web 行为补充
 
 - **一级路由与侧栏导航**：`apps/web/src/shared/shell/side-nav.tsx` 在 `/topics` 后新增「工作区」（`/workspaces`，侧栏导航由 9 项增至 10 项）；新增 `(shell)/workspaces/page.tsx` 与 `(shell)/workspaces/[id]/page.tsx`，集中文案全部收敛于 `apps/web/src/shared/copy/areas/workspaces.ts`（0 禁用词）。
-- **MVVM 与工作区详情（`/workspaces`、`/workspaces/[id]`）**：`apps/web/src/features/workspaces/` 提供 4 类模板呈现（`dossier`/`brief`/`timeline`/`learning`）、`Agent 观点` 语义徽章、跨模块复用 `@/features/story` 导出的 `ContentBlockReader` 与 `DeepReadEvidence` 证据抽屉、历史版本切换、候选绑定检索（同时覆盖 `feed()` 改名后 Story 标题与 `search()` 全文检索）、独立持久化清单与个人笔记，以及「固定到热点」入口。
-- **实时订阅与非破坏刷新**：`LiveProvider` 新增 `"workspaces"` SSE 主题并映射 5 类 `workspace.*.v1` 领域事件；详情页编辑中收到 `"workspaces"` 推送时仅展示非破坏性刷新提示，不覆写用户未保存草稿。
+- **MVVM 与工作区详情（`/workspaces`、`/workspaces/[id]`）**：`apps/web/src/features/workspaces/` 提供 4 类模板呈现（`dossier`/`brief`/`timeline`/`learning`）、`Agent 观点` 语义徽章、跨模块复用 `@/features/story` 导出的 `ContentBlockReader` 与 `DeepReadEvidence` 证据抽屉、历史版本切换、候选绑定检索（同时覆盖 `feed()` 改名后 Story 标题与 `search()` 全文检索）、独立持久化清单与个人笔记、「固定到热点」入口，以及 `WorkspaceRefreshPolicyFields` 受控刷新策略表单（创建/编辑弹窗支持启用开关、1h/6h/12h/每天/每周预设、1–44640 整数分钟与默认勾选 `onlyWhenStale`），并在列表卡片与详情页头展示 `每 <interval> 自动刷新（有更新时）` / `每 <interval> 自动刷新` 徽标。
+- **实时订阅与非破坏刷新**：`LiveProvider`（`apps/web/src/shared/shell/live-provider.tsx`）新增 `"workspaces"` SSE 主题并映射 6 类 `workspace.*.v1` 领域事件（含 `"workspace.generation_queued.v1": "workspaces"`）；详情页编辑中收到 `"workspaces"` 推送时仅展示非破坏性刷新提示，不覆写用户未保存草稿。
 - **首页看板与热点扩展**：`apps/web/src/features/board/view/board-view/workspace-list-block.tsx` 提供 `workspace-list`（「工作区」）区块；热点区块（`spotlight`）识别 `targetType === "workspace"` 并渲染工作区徽标，两者均点击跳转 `/workspaces/:id`。
-- **验证锚点**：`apps/web/test/features/workspaces/`、`apps/web/test/features/board/view/workspace-list-block.test.ts` 与浏览器端到端 `apps/web/test/browser/{workspace-loop,layout-and-budget,home-board}.spec.ts`。
+- **验证锚点**：`apps/web/test/features/workspaces/`（含 `model/workspace-helpers.test.ts`）、`apps/web/test/features/board/view/workspace-list-block.test.ts` 与浏览器端到端 `apps/web/test/browser/{workspace-loop,workspace-auto-refresh,layout-and-budget,home-board}.spec.ts`。
 
 ## ReadState v1 Web 行为补充
 

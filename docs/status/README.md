@@ -1,5 +1,7 @@
 # Cosmos Project Status
 
+> P0 工作区定时自动刷新 Workspace Auto-Refresh v1（2026-12-08，第 51 号纯增量迁移 `20261204100000_workspace_refresh_policy`）：`Workspace` 增可空 `refreshPolicyJson TEXT`（既有默认 `NULL` 仅手动刷新），10 处迁移边界同步至 #51；`@cosmos/api-views` `workspace.ts` 增 `workspaceRefreshPolicySchema`（`enabled`/`intervalMs` 复用 `triggerIntervalSchema` 1s–31d/`onlyWhenStale` 默认 `true`）与 `workspaceLimits` 刷新区间，接入 `WorkspaceSummary`/`WorkspaceDetail`/创建与更新命令（`entry-surface.txt` 716→718），零新增路由；后端 `WorkspacesStorePort.listScheduledRefreshTargets()` 复用 `computeFreshness`/`TERMINAL_RUN_STATUSES`/`lastRunAt`，`PrismaWorkspaceSynthesisAdapter` 入队同事务发 `workspace.generation_queued.v1`（非空 `workflowRunId` 幂等去重）；Worker 新增 `apps/backend/src/worker/workspace-scheduling.ts` 接 `WorkerRuntime` `"workflow-schedule"` 泳道（独立 `try/catch`、`workspace-schedule:<workspaceId>:<bucket>` 幂等、`onlyWhenStale`/0 绑定/活动任务跳过、惰性检查默认模型与同桶日志去重）；Web 集中文案 `workspaces.ts` 增 `refreshPolicy`（0 禁用词）、`LiveProvider` `"workspaces"` 映射 `workspace.generation_queued.v1`、`WorkspaceRefreshPolicyFields` 接入新建/编辑弹窗与列表/详情定时徽标。离线门禁全绿（`db:validate`/`db:generate`/`typecheck`/`lint:web`/`check-web-layers`/`check-entry-closure` 274/`check-module-boundaries` 298/13/`check-shared` 6/`size-governance` 992 文件 PASS/`docs:check`/`build`）；`test` 258/258（初 249/258，更新 #51 后复跑 9 文件 17/17）、`test:e2e` 8/8（整批 7/8，单跑 `recovery.e2e.test.ts` 1/1；含 `workspace-scheduling.e2e.test.ts`）、`test:acceptance` 7/7（整批 5/7，清 `COSMOS_TEST_API_KEY`/`COSMOS_AGENT_API_KEY` 后复跑 `connection-smoke.test.ts`/`story-body-acceptance.test.ts` 43/43）、`test:browser` 76 passed, 1 flaky（`story-deep-read.spec.ts` 重试 #1）, 2 skipped, 0 failed（含 `workspace-auto-refresh.spec.ts`/`workspace-loop.spec.ts`）；未跑 `test:docker`/`smoke-node.ps1`/真实 Provider 外呼与生产部署。
+>
 > P2 后端双轨清理（2026-12-03，迁移 #50 `20261203100000_drop_legacy_run_step`）：删 `Run`/`Step` 表、`Job`/`DomainEvent`/`Observation` 旧 `runId`/`stepId` 列与 `source-ingest` 作业；删 `IngestionWorker`/`IngestionService`、`COSMOS_WORKFLOW_HOST_ENABLED` 与 `GET/PUT /api/v1/config/default-model`（404 登记 `POST_TASK44_REMOVED_ROUTES`），改 `ProbeWorker`（`"probe"` 泳道）跑 3 类探测；来源/计划诊断与 `GET /runs/:runId` 单查 `WorkflowRun`，`toJobSnapshot` 投影 `workflowRunId`；`@cosmos/api-views` 720→716；补 `discoveryChannel` 与 `LoggerPort.withContext`；11 测试与退化种子迁 `cosmos.ingest@1`。`db:validate`/`db:generate`/`build:packages`/`typecheck`/`lint:web`/3 边界/`size-governance`/`build`/`api-views`(34/271)/回归(34/139+4/16)/`test`(253/257+4/4)/`test:e2e`(7/13)全绿；未跑 `test:browser`/`test:acceptance`/`test:docker`/`smoke-node.ps1`。
 >
 > P1 阅读状态追踪 ReadState v1（2026-12-03，第 49 号纯增量迁移 `20261202140000_read_state_v1`）：`SavedView` 增可空 `readStatus`，新建无外键 `StoryReadState` 表；`@cosmos/api-views` 增 `read-state.ts`（`unread`/`updated`/`read`、4 态过滤、`readStates` 导出与 `migrateStoryUserState.readState`，`entry-surface.txt` 698→720），`ContentClient`/`OrganizationClient` 补过滤与 4 方法；后端（13 模块 19 控制器）增 `shared/primitives/read-state.ts`、`OrganizeController` 4 条 `/api/v1/read-states*` 路由（登记 `POST_TASK44_ADDED_ROUTES`，幂等写入）、`feed`/`search` 4 态过滤、Merge 继承/去重（`read_state.merged.v1`）、Split 可选迁移与用户导出第 8 类真相；Web 增集中文案 `read-state.ts`（0 禁用词）、`LiveProvider` `"read-states"` SSE、`ReadStateBadge`、`/stories/[id]` 打开标已读/更新提示/手动切换、`/library` 筛选/`SavedView`/本页批量已读与看板/专题/整理联动。`db:validate`/`typecheck`/`lint:web`/3 项边界检查/`size-governance.py`（988 文件）/`test`（258/258，1693/1693）/`build` 与 Playwright 5 份规范（6/6）全绿。
@@ -51,13 +53,13 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 当前下一步
 
-**当前状态（2026-12-03）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1、P1 `ReadState` v1 及 P2 后端遗留双轨彻底清理均已落地并通过离线门禁、Worker 耐久测试与后端双进程 E2E。历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束：
+**当前状态（2026-12-08）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1、P1 `ReadState` v1、P2 后端遗留双轨清理及 P0 工作区定时自动刷新 `Workspace Auto-Refresh` v1 均已落地并通过离线门禁、全量单测、后端双进程 E2E、验收与全量浏览器回归。历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)。仍然有效的约束：
 
 - 右栏 240 px 下限与首屏预算约束保留；组件文案迁移仍剩基线存量（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级、真实公网外呼与生产部署未验。
 - Task 40 独立 Worker 真实 HTTPS 组合、执行中崩溃与长压属范围外补强，未验。
 
-下一步：推进 `SecretStore` 加密加固、工作区定时自动刷新与 `custom` HTML 沙箱等，或按需补做真实 Provider 外呼与生产部署验收。
+下一步：推进 `SecretStore` 加密加固与 `custom` HTML 沙箱等，或按需补做真实 Provider 外呼与生产部署验收。
 **2026-09-18 复核与 Phase 2 收口（2026-09-15–24）**：完整记录已移入 [`history-2026-09-5.md`](history/history-2026-09-5.md) 与 [`history-2026-09-4.md`](history/history-2026-09-4.md)。仍开着的项：
 
 - Entity merge/dedup；批注正文字符级锚点；代码行数治理（`product-fixtures.tsx` 1192 行待组件实验室重做，其余在基线内）。

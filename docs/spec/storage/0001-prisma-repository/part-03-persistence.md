@@ -63,7 +63,7 @@ SQLite Prisma schema 是权威 durable truth。当前模型/关系的重建要�
 | `BoardSection` | boardId、title、position、`(boardId)` 索引 | 级联到 Board；拥有 blocks |
 | `BoardBlock` | sectionId、type、configJson、position、visible、`(sectionId)` 索引 | 级联到 Section；config 只引用内容对象 id，不建外键（悬空降级） |
 | `SpotlightPlacement` | `(boardId, targetType, targetId)` 唯一、`(boardId)`/`(targetType, targetId)` 索引、source 默认 `manual`、可空 reason/actorJson/expiresAt | 级联到 Board；目标行不建外键（Story/Topic merge 时显式重定向） |
-| `Workspace` | title、description、kind、revision（CAS）、可空 activeRunId/activeStartedAt、可空 deletedAt、时间戳 | 第 48 号纯增量迁移 `20261202100000_workspace_v1`（未触碰既有 `Artifact` 表）；拥有 bindings/revisions/interactionState/generationRequests；`activeRun` 外键 RESTRICT |
+| `Workspace` | title、description、kind、revision（CAS）、可空 refreshPolicyJson、可空 activeRunId/activeStartedAt、可空 deletedAt、时间戳 | 第 48 号纯增量迁移 `20261202100000_workspace_v1`（未触碰既有 `Artifact` 表），第 51 号迁移 `20261204100000_workspace_refresh_policy` 补齐可空 `refreshPolicyJson`（`NULL` = 仅手动刷新）；拥有 bindings/revisions/interactionState/generationRequests；`activeRun` 外键 RESTRICT |
 | `WorkspaceInputBinding` | `(workspaceId, targetType, targetId)` 唯一、isPrimaryAnchor、position、`(workspaceId, position)`/`(targetType, targetId)` 索引 | 级联到 Workspace；目标（topic/story/saved_view）不建外键 |
 | `WorkspaceArtifactRevision` | `(workspaceId, revision)` 唯一、`workflowRunId` 唯一、headline/sectionsJson/inputJson/contentHash/producer/provider/model/usageJson/costJson | Workspace 与 WorkflowRun 外键均为 RESTRICT；不可变历史版本 |
 | `WorkspaceGenerationRequest` | `idempotencyKey` 唯一、requestHash、workspaceId、`workflowRunId` 唯一 | Workspace 与 WorkflowRun 外键均为 RESTRICT；永久幂等账本 |

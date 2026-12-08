@@ -13,7 +13,7 @@
 ## 概念与定义
 
 - **入口标识**（`TriggerBinding.webhookToken`）：URL 路径里的不可猜随机值，定位到某条 `kind = webhook` 的触发器。它会出现在 URL 与日志里，所以**它不是凭证**。
-- **入口凭证**（credential）：另一份随机值，保存在 SecretStore（ADR-0017），只在生成/轮换响应里回显一次；读投影只回答 `credentialConfigured`。
+- **入口凭证**（credential）：另一份随机值，保存在 SecretStore（ADR-0017 / ADR-0036，按 `v1` AES-256-GCM 信封静态加密存储），只在生成/轮换响应里回显一次；读投影只回答 `credentialConfigured`。
 - **外部事件标识**（`X-Cosmos-Event-Id`）：调用方为这次外部事件给出的标识，直接作为入队幂等键；它同时进触发证据。
 - **触发证据**（`TriggerEvidence`）：见 [contracts](../contracts/0001-public-contracts.md) 的定义，`bindingId` 用触发器行的稳定 id（不是会随轮换改变的入口标识）。
 
@@ -69,7 +69,7 @@
 | --- | --- |
 | body 超过 16 KB | 413 `payload_too_large`，不入队 |
 | 一分钟内超过 30 次 | 429 `rate_limited`，不入队 |
-| 入口不存在 / 凭证不对 / 凭证缺失 | 404 `not_found`，响应体一致，不入队 |
+| 入口不存在 / 凭证不对 / 凭证缺失 / SecretStore 解密或主密钥异常 | 404 `not_found`，响应体一致，不入队（解密异常记录 `collection_plan.webhook.secret_read_failed` 告警） |
 | 事件标识缺失或超长 | 400 `validation_failed`，不入队 |
 | 计划或触发器停用 | 409 `conflict`，不入队 |
 | durable host 未启用 | 409 `conflict`，不入队 |
@@ -80,9 +80,9 @@
 ## 依赖
 
 - `CosmosRepository.resolveCollectionPlanWebhookEntry(token)`：按入口标识解析计划、触发器与凭证引用，墓碑来源的计划视为不存在；
-- `CosmosRepository.verifyCollectionPlanWebhookCredential(secretRef, credential)`：常量时间比较（两侧先取等长 SHA-256 摘要），只回答对与不对；
+- `CosmosRepository.verifyCollectionPlanWebhookCredential(secretRef, credential)`：常量时间比较（两侧先取等长 SHA-256 摘要），只回答对与不对；底层 `secrets.read` 发生解密或主密钥异常时捕获并记录脱敏告警 `collection_plan.webhook.secret_read_failed`（仅含 `secretRef`、`errorCode`）后返回 `false`，不暴露 500 枚举面；
 - `IngestWorkflowControlService.enqueue`：见 [Ingest Workflow Control](../application/0005-ingest-workflow-control.md)；
-- SecretStore：见 ADR-0017 的边界（受限权限明文文件、不加密-at-rest）。
+- SecretStore：见 [ADR-0036](../../adr/0036-secret-store-encryption-v1.md)（AES-256-GCM `v1` 信封静态加密 + 旧明文读兼容；主密钥来自 `COSMOS_SECRET_MASTER_KEY`、`COSMOS_SECRET_MASTER_KEY_FILE` 或 `<dataRoot>/secret-master.key`）。
 
 ## 配置
 

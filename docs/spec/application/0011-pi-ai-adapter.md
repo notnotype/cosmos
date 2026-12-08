@@ -2,11 +2,11 @@
 
 ## 状态
 
-当前实现规格；描述独立 `@cosmos/agent-pi-ai` package 的真实 `pi-ai` Adapter（固定的 `agent.invoke@1` 与按模型配置解析的 `agent.invoke@2`），以及 Worker 无条件注册的 `agent.invoke@2` Action 组合。Worker 没有 Agent 部署 profile；每次调用校验配置模型 active 与 Provider 的 SecretRef，并通过 callback 读取 SecretStore；不把 connectorId 当模型 Provider。凭证回调不是强 lease 或内存擦除保证。@1 与 @2 均已通过真实最小 Provider 请求（HTTP 200，两次都走 Chat Completions）；这些 smoke 只证明单次链路可用，不覆盖生产可靠性或完整 Provider 行为。
+当前实现规格；描述独立 `@cosmos/agent-pi-ai` package 的真实 `pi-ai` Adapter（固定的 `agent.invoke@1` 与按模型配置解析的 `agent.invoke@2`），以及 Worker 无条件注册的 `agent.invoke@2` Action 组合。Worker 没有 Agent 部署 profile；每次调用校验配置模型 active 与 Provider 的 SecretRef，并通过 callback 读取按 [ADR-0036](../../adr/0036-secret-store-encryption-v1.md) 静态加密的 SecretStore（AES-256-GCM `v1` 信封，读兼容旧明文）；不把 connectorId 当模型 Provider。凭证回调仍不是强 lease 或内存物理擦除保证。@1 与 @2 均已通过真实最小 Provider 请求（HTTP 200，两次都走 Chat Completions）；这些 smoke 只证明单次链路可用，不覆盖生产可靠性或完整 Provider 行为。
 
 ## 最后更新
 
-2026-11-10（Task 41：模型配置与 Connection 分离）。
+2026-12-08（SecretStore 静态加密 v1：[ADR-0036](../../adr/0036-secret-store-encryption-v1.md) 落地后，解密或主密钥读取失败同样 fail-closed 返回 `authentication_required`；接续 2026-11-10 Task 41 模型配置与 Connection 分离）。
 
 ## 组件定位
 
@@ -86,7 +86,7 @@ Worker 没有 Agent 部署 profile：`COSMOS_AGENT_*` 已随 `agent.invoke@1` �
 
 ## Worker 接线与受控真实验收
 
-Worker 无条件把 `agent.invoke@2` 注册到 Workflow Host，因为它的模型与凭证在调用时才解析，没有「启动期配置完整才可注册」的形态。每次调用重新读取指定 Connection 与 SecretStore；取消检查、状态非 active、没有选模型、Provider 非 active、无 SecretRef、读取异常或空值都阻止 SDK 调用。
+Worker 无条件把 `agent.invoke@2` 注册到 Workflow Host，因为它的模型与凭证在调用时才解析，没有「启动期配置完整才可注册」的形态。每次调用重新读取指定 Connection 与 SecretStore（静态加密遵循 ADR-0036）；取消检查、状态非 active、没有选模型、Provider 非 active、无 SecretRef、读取/解密/主密钥异常或空值都阻止 SDK 调用，并 fail-closed 映射为不可重试 `authentication_required`。
 
 `agent.invoke@1` 的契约（`AgentInvocationPort`、输入输出 schema、`FakeAgentInvocationAdapter` 与 catalog 条目）仍然保留，但 Worker 不再注册该 Action，因此 catalog 里该条目是 `status: "disabled"`（@2 是 `enabled`）。Story 生成消费连接作用域 @2，产品接线边界见 [Invocation 规格](0010-agent-invocation.md#story-候选消费者产品接线)。那次真实验收用的装配留在 `.agents/tasks/39-pi-ai-adapter/connection-smoke.ts`，只为让证据可复现，不是生产注册路径。
 
@@ -124,6 +124,6 @@ Worker 无条件把 `agent.invoke@2` 注册到 Workflow Host，因为它的模�
 
 ## 未验证边界
 
-已通过真实 API 最小 smoke；Worker 侧只注册连接作用域的 `agent.invoke@2`，旧的部署 profile 与 `Connection.secretRef` 提供模型凭证的路径已退出，mock/集成链路已经实现并本地验证。这不提供 SecretStore 强租约或内存擦除保证。未验证多 Worker、OAuth、provider matrix、工具执行、流式输出、长时间 Agent 运行或生产部署。
+已通过真实 API 最小 smoke；Worker 侧只注册连接作用域的 `agent.invoke@2`，旧的部署 profile 与 `Connection.secretRef` 提供模型凭证的路径已退出，mock/集成链路已经实现并本地验证。SecretStore 静态加密已遵循 ADR-0036，但 callback 仍不提供强租约或 JavaScript 内存物理清零保证。未验证多 Worker、OAuth、provider matrix、工具执行、流式输出、长时间 Agent 运行或生产部署。
 
 `agent.invoke@2` 已通过一次真实 Provider 请求（连接作用域解析：模型、地址与凭证全部由 Connection → Model → Provider → SecretStore 在服务端取得，`secretReads: 1`、凭证未出现在输出中），另有隔离测试覆盖合同、连接解析、适配器与 Worker 注册。仍然是未验证的：真实服务商对 Responses 协议的行为差异（两次 smoke 都走 Chat Completions）、多 Provider、OAuth、工具执行、流式输出、常驻 Worker/Workflow 调度与生产部署。

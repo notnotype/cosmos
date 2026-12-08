@@ -6,7 +6,7 @@
 
 ## 最后更新
 
-2026-12-08（Workspace Auto-Refresh v1：第 51 号迁移 `20261204100000_workspace_refresh_policy` 为 `Workspace` 增加可空 `refreshPolicyJson` 列；`WorkspacesStorePort.listScheduledRefreshTargets` 复用 `computeFreshness` 与 `TERMINAL_RUN_STATUSES` 投影待刷新目标）。
+2026-12-08（SecretStore 静态加密 v1：零 Prisma 迁移；`FileSecretStore` 按 [ADR-0036](../../adr/0036-secret-store-encryption-v1.md) 写 `cosmos-secret:v1` AES-256-GCM 密文信封并兼容读取旧明文，默认本地主密钥文件置于 `<dataRoot>/secret-master.key`；接续 Workspace Auto-Refresh v1 第 51 号迁移）。
 
 ## 组件定位
 
@@ -69,6 +69,14 @@ API、Workflow Actions 与 `ProbeWorker` 只调用领域/组合根端口，由�
 - **可空刷新策略列**：为 `Workspace` 表增加可空 `refreshPolicyJson TEXT`（`NULL` 表示仅手动刷新）。
 - **读写与待刷新查询**：`PrismaWorkspacesAdapter` 在创建、更新（支持单独更新 `refreshPolicy` 及传 `null` 清空）和列表/详情投影中校验并序列化 `refreshPolicy`；`WorkspacesStorePort.listScheduledRefreshTargets()` 仅筛选 `deletedAt === null` 且 `refreshPolicy.enabled === true` 的工作区（按 `updatedAt asc, id asc` 排序），复用 `computeFreshness`、`TERMINAL_RUN_STATUSES` 与最近一次 `WorkspaceGenerationRequest` 关联 `WorkflowRun` 的 `finishedAt ?? createdAt` 投影 `lastRunAt`。
 - **实现锚点**：[`workspaces-adapter.ts`](../../../apps/backend/src/modules/workspaces/adapters/workspaces-adapter.ts)、[`workspaces-store.port.ts`](../../../apps/backend/src/modules/workspaces/ports/workspaces-store.port.ts)。
+
+## SecretStore 静态加密 v1 当前存储补充
+
+对应 [ADR-0036](../../adr/0036-secret-store-encryption-v1.md)（无数据库迁移）：
+
+- **信封静态加密**：`FileSecretStore` 对写入 `<dataRoot>/secrets/` 的凭证使用 AES-256-GCM（`cosmos-secret:v1:<keyId>:<iv>:<tag>:<ct>`，AAD 绑定 `keyId` 与 `secretRef`）；读取兼容无 `cosmos-secret:v` 前缀的旧明文，写入即升级为密文。
+- **主密钥与统计边界**：主密钥按 `masterKey` > `masterKeyFile` > `COSMOS_SECRET_MASTER_KEY` / `COSMOS_SECRET_MASTER_KEY_FILE`（互斥）> `<dataRoot>/secret-master.key` 解析。本地密钥文件位于 `secrets/` 目录之外，不影响 `GET /storage-stats` 的 `secretBytes` 口径或 `secrets/` 清空断言。`BackendStorageRuntime.initialize()` 在 `$connect()` 前执行 `verifyConfiguration()` fail-fast 校验。
+
 
 ## 非目标/边界
 

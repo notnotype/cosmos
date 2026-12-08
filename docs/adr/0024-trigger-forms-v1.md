@@ -2,6 +2,8 @@
 
 > 状态：Accepted design contract
 >
+> 部分取代（2026-12-08）：决定 3 沿用的明文-at-rest 边界由 ADR [`0036`](0036-secret-store-encryption-v1.md) 取代——Webhook 入口凭证随 `FileSecretStore` 一并按 `v1` AES-256-GCM 信封加密落盘（读取兼容旧明文），密钥缺失或解密失败时校验 fail-closed 返回 `false`（对外仍统一返回 404 防枚举）。
+>
 > 日期：2026-09-22
 >
 > 关联：Proposal [`trigger-forms-v1`](../proposals/trigger-forms-v1.md)、总体架构 [`part-04.md`](../architecture/0001-cosmos-foundation/part-04.md) §4.1（Trigger 类型）／§4.4／§4.6、ADR [`0018`](0018-trigger-sdk-v1.md)（TriggerBinding v1）、[`0023`](0023-collection-plan-v1.md)（采集计划 v1）、[`0017`](0017-connection-secret-state-v1.md)（Connection/Secret/State）、PRD AUT-004／AUT-015／AUT-016／OPS-005／OPS-007

@@ -6,6 +6,8 @@
 >
 > 部分取代（2026-10-23，Task 39）：凭证所有者从 Connection 移到 Provider——`ModelProvider` 独占指向 SecretStore 的 `secretRef`，模型由 `ConfiguredModel` 归属该 Provider（含上游模型标识与上下文的预算上限），模型型连接只保存所选 `modelId`、不带凭证。`agent.invoke@2` 每次调用按 **Connection → Model → Provider → SecretStore** 解析一致快照，再走调用边界；本文「单 Worker 部署 profile + `Connection.secretRef` 提供模型凭证」这条路已在 F 切片退出——Worker 不再读 `COSMOS_AGENT_*`、不再注册 `agent.invoke@1`，`agent.invoke@1` 只作为 Story 生成侧复用的端口与输入输出契约存在。仍然成立的部分：决定 2 的 SecretStore 文件格式（本机受限权限明文、`put/read/delete(ref)`、路径逃逸校验）、决定 4 的按次在 callback 作用域内读取与 fail closed（取消后不读、读取失败或状态非 `active` 即拒绝）、普通非模型连接继续携带自己的 `secretRef`、`SourceInstance.connectionId` 与 `ConnectorStateStore` 的归属划分。目标合同见已接受的 [Provider/model 产品配置](../proposals/connection-credential-entry-v1.md) 与 [API 0009](../api/0009-provider-model-configuration.md)。
 >
+> 部分取代（2026-12-08）：决定 2 的「不加密明文文件」边界由 ADR [`0036`](0036-secret-store-encryption-v1.md) 取代——`FileSecretStore` 写入升级为 `cosmos-secret:v1` AES-256-GCM 认证加密信封，默认读取兼容既有明文（惰性升级），主密钥默认置于 `<COSMOS_DATA_ROOT>/secret-master.key` 或由 `COSMOS_SECRET_MASTER_KEY` / `COSMOS_SECRET_MASTER_KEY_FILE` 提供；`SecretStorePort`（`put/read/delete(ref)`）与路径映射保持不变。
+>
 > 日期：2026-09-10
 >
 > 关联：[`connection-state-store-v1 Proposal`](../proposals/connection-state-store-v1.md)、[`../architecture/0001-cosmos-foundation.md`](../architecture/0001-cosmos-foundation.md) §4.2/§5.2、[`../requirements/0002-product-requirements.md`](../requirements/0002-product-requirements.md) AUT-009/AUT-010/ING-012/OPS-009、ADR [`0001`](0001-durable-workflow-runtime.md)、ADR [`0026`](0026-connector-state-export-v1.md)（`ConnectorState` 的归属登记、导出与导入）

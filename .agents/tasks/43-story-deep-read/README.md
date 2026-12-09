@@ -1,6 +1,6 @@
 # Task 43：Story 深入阅读 + Artifact v1
 
-- 状态：active
+- 状态：**closed**（2026-11-19 合并 master `126a501` 关闭，已推至远端；原本地分支 `feat/story-artifact-v1` 指向 `e0e2876`，已按维护者授权清理）
 - 日期：2026-11-19
 - Leader：`session-6e497657-84c7-4dc8-a7cf-9fea05a55d9e`（维护者 Otirik 决策授权）
 - repository：`cosmos`

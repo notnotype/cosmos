@@ -245,4 +245,4 @@ export function parseAiHotResponse(output: string): {
 
 export const aiHotConnectorId = "aihot";
 
-export const aiHotItemsUrl = "https://aihot.virxact.com/api/v1/items";
+export const aiHotItemsUrl = "https://aihot.news/api/v1/items";

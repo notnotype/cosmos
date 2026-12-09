@@ -364,7 +364,7 @@ describe("built-in collectors", () => {
                 summary: "来自公开 API 的摘要。",
                 source: { name: "示例来源" },
                 links: {
-                    aihot: "https://aihot.virxact.com/items/aihot-1",
+                    aihot: "https://aihot.news/items/aihot-1",
                     original: "https://example.com/original",
                 },
                 publishedAt: "2026-08-08T02:00:00.000Z",
@@ -392,7 +392,7 @@ describe("built-in collectors", () => {
         expect(fetcher).toHaveBeenCalledOnce();
         const requestUrl = String(fetcher.mock.calls[0]?.[0]);
         expect(requestUrl).toBe(
-            "https://aihot.virxact.com/api/v1/items?cursor=cursor-1",
+            "https://aihot.news/api/v1/items?cursor=cursor-1",
         );
         expect(result.nextCursor).toBe("cursor-2");
         expect(result.items[0]).toMatchObject({

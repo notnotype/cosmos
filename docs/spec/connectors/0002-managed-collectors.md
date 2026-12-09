@@ -59,7 +59,7 @@ Source 配置选择 Bilibili feed/hot 或 AI HOT 分页来源时，使用这里�
 | `bilibiliConnectorId` | `bilibili` |
 | `aiHotConnectorId` | `aihot` |
 | `openCliExecutableEnv` | `COSMOS_OPENCLI_PATH` |
-| `aiHotItemsUrl` | `https://aihot.virxact.com/api/v1/items` |
+| `aiHotItemsUrl` | `https://aihot.news/api/v1/items` |
 | `supportedOpenCliMajor` | `1` |
 
 ## 外部行为
@@ -125,7 +125,7 @@ public
 每次 fetch 固定请求：
 
 ```text
-https://aihot.virxact.com/api/v1/items
+https://aihot.news/api/v1/items
 ```
 
 只有输入 cursor 为 truthy 时，才通过 `cursor` query 参数加入请求 URL。调用方提供的 `AbortSignal` 会传递给 HTTP fetch。
@@ -409,7 +409,7 @@ Browser Bridge 是 Bilibili 运行依赖，不是独立 connector。AI HOT 不�
 | Bilibili preflight | `true` | 每次 fetch 的业务命令前执行 |
 | Bilibili limit | `20` | config 未提供时使用 |
 | config schema version | `1` | Bilibili 与 AI HOT 均默认 |
-| AI HOT endpoint | `https://aihot.virxact.com/api/v1/items` | 固定且不可由 Source config 覆盖 |
+| AI HOT endpoint | `https://aihot.news/api/v1/items` | 固定且不可由 Source config 覆盖 |
 
 `configVersion=v1` 是 connector descriptor 版本；config 中的 `schemaVersion` 是正整数且默认 `1`。当前实现没有在本文中建立二者必须数值相等的额外规则。
 

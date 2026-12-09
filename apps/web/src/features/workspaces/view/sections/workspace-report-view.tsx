@@ -14,6 +14,7 @@ import {
     formatWorkspaceCostAmount,
     workspaceKindLabel,
 } from "@/features/workspaces/model/workspace-helpers";
+import { WorkspaceCustomHtmlView } from "@/features/workspaces/view/sections/workspace-custom-html-view";
 import { messages } from "@/shared/copy/messages";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -225,11 +226,21 @@ export function WorkspaceReportContent({
                         </dl>
                     </header>
 
-                    <SectionLayout
-                        kind={kind}
-                        onEvidence={onEvidence}
-                        revision={revision}
-                    />
+                    {revision.renderMode === "custom_html" && revision.customPage ? (
+                        <WorkspaceCustomHtmlView
+                            customPage={revision.customPage}
+                            key={revision.id}
+                            onEvidence={onEvidence}
+                            revision={revision}
+                            showHeadline={false}
+                        />
+                    ) : (
+                        <SectionLayout
+                            kind={kind}
+                            onEvidence={onEvidence}
+                            revision={revision}
+                        />
+                    )}
                 </article>
             )}
         </section>

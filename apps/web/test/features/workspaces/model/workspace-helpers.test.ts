@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { workspaceLimits } from "@cosmos/api-views";
 
 import {
+    WORKSPACE_FILTER_OPTIONS,
+    WORKSPACE_KIND_OPTIONS,
     appendChecklistItem,
     parseRefreshPolicyDraft,
     refreshPolicyDraftDirty,
@@ -42,6 +44,9 @@ describe("workspace-helpers", () => {
         expect(workspaceKindLabel("brief")).toBe(messages.workspaces.kinds.brief);
         expect(workspaceKindLabel("timeline")).toBe(messages.workspaces.kinds.timeline);
         expect(workspaceKindLabel("learning")).toBe(messages.workspaces.kinds.learning);
+        expect(workspaceKindLabel("custom")).toBe(messages.workspaces.kinds.custom);
+        expect(WORKSPACE_KIND_OPTIONS).toContain("custom");
+        expect(WORKSPACE_FILTER_OPTIONS).toContain("custom");
 
         expect(workspaceFreshnessLabel("never_generated")).toBe(
             messages.workspaces.freshness.never_generated,

@@ -328,6 +328,7 @@ type	UserOrganizationAck
 type	WorkspaceBindingTargetType
 type	WorkspaceChecklistItem
 type	WorkspaceCommandAck
+type	WorkspaceCustomPage
 type	WorkspaceDetail
 type	WorkspaceFreshness
 type	WorkspaceGeneration
@@ -343,6 +344,7 @@ type	WorkspaceKind
 type	WorkspaceList
 type	WorkspaceListBlockConfig
 type	WorkspaceRefreshPolicy
+type	WorkspaceRenderMode
 type	WorkspaceRequestHashInput
 type	WorkspaceRevisionDetail
 type	WorkspaceRevisionSummary
@@ -697,6 +699,7 @@ value	userOrganizationAckSchema
 value	workspaceBindingTargetTypeSchema
 value	workspaceChecklistItemSchema
 value	workspaceCommandAckSchema
+value	workspaceCustomPageSchema
 value	workspaceDetailSchema
 value	workspaceFreshnessSchema
 value	workspaceGenerationRequestSchema
@@ -712,6 +715,7 @@ value	workspaceKindSchema
 value	workspaceLimits
 value	workspaceListSchema
 value	workspaceRefreshPolicySchema
+value	workspaceRenderModeSchema
 value	workspaceRequestHashInputSchema
 value	workspaceRevisionDetailSchema
 value	workspaceRevisionSummarySchema

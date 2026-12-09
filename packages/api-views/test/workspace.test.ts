@@ -17,6 +17,8 @@ import {
     workspaceListSchema,
     workspaceRefreshPolicySchema,
     workspaceRequestHashInputSchema,
+    workspaceCustomPageSchema,
+    workspaceRenderModeSchema,
     workspaceRevisionDetailSchema,
     workspaceRevisionSummarySchema,
     workspaceSummarySchema,
@@ -387,5 +389,60 @@ describe("workspace strict public contracts", () => {
             intervalMs: 3_600_000,
             onlyWhenStale: true,
         });
+    });
+
+    it("accepts custom workspace kind and custom_html revision contract while rejecting mismatched payloads", () => {
+        expect(workspaceRenderModeSchema.parse("report")).toBe("report");
+        expect(workspaceRenderModeSchema.parse("custom_html")).toBe("custom_html");
+        expect(createWorkspaceCommandSchema.parse({ title: "自定义视图", kind: "custom" }).kind).toBe("custom");
+
+        const validCustomPage = {
+            summary: "带筛选交互的可视化页面。",
+            html: "<h1>Interactive Page</h1><script>document.title='ok';</script>",
+            htmlSha256: "a".repeat(64),
+            byteSize: 64,
+            evidence: [reference],
+        };
+        expect(workspaceCustomPageSchema.parse(validCustomPage)).toEqual(validCustomPage);
+
+        const parsedDetail = workspaceRevisionDetailSchema.parse({
+            ...makeRevisionSummary(),
+            renderMode: "custom_html",
+            sections: [],
+            customPage: validCustomPage,
+            input: makeInputProjection(),
+        });
+        expect(parsedDetail.renderMode).toBe("custom_html");
+        expect(parsedDetail.customPage?.htmlSha256).toBe("a".repeat(64));
+
+        // Legacy report summary defaults renderMode to "report"
+        expect(workspaceRevisionSummarySchema.parse(makeRevisionSummary()).renderMode).toBe("report");
+
+        // Mismatched payloads fail closed
+        expect(workspaceRevisionDetailSchema.safeParse({
+            ...makeRevisionSummary(),
+            renderMode: "custom_html",
+            sections: [],
+            input: makeInputProjection(),
+        }).success).toBe(false);
+        expect(workspaceRevisionDetailSchema.safeParse({
+            ...makeRevisionSummary(),
+            renderMode: "custom_html",
+            sections: makeSections(),
+            customPage: validCustomPage,
+            input: makeInputProjection(),
+        }).success).toBe(false);
+        expect(workspaceRevisionDetailSchema.safeParse({
+            ...makeRevisionSummary(),
+            renderMode: "report",
+            sections: makeSections(),
+            customPage: validCustomPage,
+            input: makeInputProjection(),
+        }).success).toBe(false);
+        expect(workspaceCustomPageSchema.safeParse({
+            ...validCustomPage,
+            html: "a".repeat(workspaceLimits.maxCustomHtmlBytes + 1),
+            byteSize: workspaceLimits.maxCustomHtmlBytes + 1,
+        }).success).toBe(false);
     });
 });

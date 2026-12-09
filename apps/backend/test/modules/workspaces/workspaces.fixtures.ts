@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { canonicalJson } from "@notnotype/nb-workflow";
-import type { WorkspaceInputProjection } from "@cosmos/api-views";
+import type { WorkspaceCustomPage, WorkspaceInputProjection, WorkspaceKind } from "@cosmos/api-views";
 import type { HostActionExecutionFence } from "../../../src/modules/workflow/index.js";
 import { deploySchema, sqliteUrl } from "../../../src/shared/storage/schema-template.js";
 import {
@@ -173,6 +173,7 @@ export function enqueueInput(
     workspaceId: string,
     key: string = randomUUID(),
     projection: WorkspaceInputProjection = defaultProjection,
+    workspaceKind: WorkspaceKind = "dossier",
 ): EnqueueWorkspaceSynthesisInput {
     return {
         workspaceId,
@@ -189,11 +190,15 @@ export function enqueueInput(
         inputSnapshot: {
             kind: "workspace-synthesis",
             workspaceId,
-            workspaceKind: "dossier",
+            workspaceKind,
             resolvedModelId: "frozen-model",
             input: projection,
             messages: [{ role: "user", content: "private-source-body-once" }],
-            budget: { maxDurationMs: 60_000, maxToolCalls: 0, maxOutputTokens: 6000 },
+            budget: {
+                maxDurationMs: 60_000,
+                maxToolCalls: 0,
+                maxOutputTokens: workspaceKind === "custom" ? 12000 : 6000,
+            },
         },
         productRun: { workspaceId, status: "queued" },
     };
@@ -277,6 +282,39 @@ export function publishInput(
         provider: "synthetic",
         model: "synthetic-model",
         usage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+        cost: { input: 0, output: 0, total: 0, currency: "USD" },
+    };
+}
+
+export function customPublishInput(
+    fence: HostActionExecutionFence,
+    headline = "Custom Interactive Workspace",
+    html = "<!DOCTYPE html><html><head><style>body{color:#111;}</style></head><body><main id=\"app\"><h1>Custom</h1><script>window.__ok=true;</script></main></body></html>",
+): PublishWorkspaceRevisionInput {
+    const customPage: WorkspaceCustomPage = {
+        summary: "Interactive summary over cited sources.",
+        html,
+        htmlSha256: createHash("sha256").update(html, "utf8").digest("hex"),
+        byteSize: Buffer.byteLength(html, "utf8"),
+        evidence: [
+            {
+                entryId: "entry-1",
+                entryRevisionId: "entry-rev-1",
+                representationVersion: 1,
+                blockId: "b1",
+            },
+        ],
+    };
+    return {
+        workflowRunId: fence.workflowRunId,
+        fence,
+        renderMode: "custom_html",
+        headline,
+        customPage,
+        producerVersion: "workspace-synthesis@1",
+        provider: "synthetic",
+        model: "synthetic-model",
+        usage: { inputTokens: 15, outputTokens: 45, totalTokens: 60 },
         cost: { input: 0, output: 0, total: 0, currency: "USD" },
     };
 }

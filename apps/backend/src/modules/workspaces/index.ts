@@ -26,6 +26,11 @@ export {
     type WorkspaceSynthesisSnapshot,
 } from "./application/workspace-preparation.js";
 export {
+    validateWorkspaceCustomHtmlOutput,
+    type WorkspaceCustomHtmlFailureReason,
+    type WorkspaceCustomHtmlValidationResult,
+} from "./application/workspace-custom-html.js";
+export {
     WORKSPACE_SYNTHESIS_WORKFLOW_ERROR_MESSAGES,
     createWorkspaceSynthesisWorkflowDefinition,
     runWorkspaceSynthesisWorkflow,

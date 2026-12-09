@@ -219,6 +219,38 @@ describe("board workspace-list block and shared metadata", () => {
         buttons[1]?.props.onClick?.();
         expect(onOpenWorkspace).toHaveBeenCalledWith("ws-2");
     });
+
+    it("renders custom workspace as card and badge only without any iframe", () => {
+        const html = renderToStaticMarkup(createElement(BoardWorkspaceListView, {
+            state: "loaded",
+            items: [
+                workspaceItem({
+                    id: "ws-custom-1",
+                    title: "交互式信号追踪页",
+                    kind: "custom",
+                    freshness: "up_to_date",
+                    latestRevision: {
+                        id: "ws-rev-custom-1",
+                        revision: 1,
+                        renderMode: "custom_html",
+                        headline: "Custom Headline",
+                        producer: "agent",
+                        producerVersion: "1",
+                        provider: "lab-provider",
+                        model: "lab-model",
+                        workflowRunId: "run-custom-1",
+                        createdAt: TIMESTAMP,
+                    },
+                }),
+            ],
+            onOpenWorkspace: vi.fn(),
+        }));
+
+        expect(html).toContain("交互式信号追踪页");
+        expect(html).toContain(messages.workspaces.kinds.custom);
+        expect(html).toContain(messages.home.blocks.workspaceListVersion(1));
+        expect(html).not.toContain("<iframe");
+    });
 });
 
 describe("board spotlight workspace target", () => {

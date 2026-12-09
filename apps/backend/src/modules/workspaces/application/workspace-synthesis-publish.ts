@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
     agentInvocationOutputSchema,
     reportSectionSchema,
+    workspaceCustomPageSchema,
+    workspaceRenderModeSchema,
     workspaceRevisionDetailSchema,
     type ActionDefinition,
 } from "@cosmos/api-views";
@@ -9,14 +11,48 @@ import { ActionExecutionError, type HostActionExecutionContext, type RegisteredA
 import type { WorkspaceSynthesisStorePort } from "../ports/workspaces-store.port.js";
 
 export const workspaceArtifactPublishInputSchema = z.object({
+    renderMode: workspaceRenderModeSchema.default("report"),
     headline: z.string().trim().min(1).max(300),
-    sections: z.array(reportSectionSchema).min(1).max(8),
+    sections: z.array(reportSectionSchema).max(8).optional(),
+    customPage: workspaceCustomPageSchema.optional(),
     producerVersion: z.string().min(1).max(200),
     provider: z.string().min(1).max(200),
     model: z.string().min(1).max(200),
     usage: agentInvocationOutputSchema.shape.usage.optional(),
     cost: agentInvocationOutputSchema.shape.cost,
-}).strict();
+}).strict().superRefine((value, context) => {
+    if (value.renderMode === "report") {
+        if (!value.sections || value.sections.length < 1) {
+            context.addIssue({
+                code: "custom",
+                path: ["sections"],
+                message: "Report revision must contain at least one section.",
+            });
+        }
+        if (value.customPage !== undefined) {
+            context.addIssue({
+                code: "custom",
+                path: ["customPage"],
+                message: "Report revision must not include customPage.",
+            });
+        }
+        return;
+    }
+    if (value.customPage === undefined) {
+        context.addIssue({
+            code: "custom",
+            path: ["customPage"],
+            message: "Custom HTML revision must include customPage.",
+        });
+    }
+    if (value.sections !== undefined && value.sections.length !== 0) {
+        context.addIssue({
+            code: "custom",
+            path: ["sections"],
+            message: "Custom HTML revision must not include non-empty sections.",
+        });
+    }
+});
 
 export function createWorkspaceArtifactPublishAction(
     store: Pick<WorkspaceSynthesisStorePort, "publishWorkspaceRevision">,

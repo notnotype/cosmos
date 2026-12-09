@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { workspaceLimits, type WorkspaceKind } from "@cosmos/api-views";
 import {
     prepareWorkspaceSynthesis,
+    workspaceSynthesisWorkflowInputSchema,
     type WorkspacePreparationDeps,
 } from "../../../src/modules/workspaces/index.js";
 
@@ -184,10 +185,51 @@ describe("prepareWorkspaceSynthesis", () => {
                 targetResolver: { expandBindingStoryIds: vi.fn(async () => ["s-1"]) },
             });
             const snapshot = await prepareWorkspaceSynthesis(deps, "ws-1", "model-1", 60_000);
+            expect(snapshot.budget.maxOutputTokens).toBe(6000);
             const system = snapshot.messages[0]?.content ?? "";
             expect(system).toContain('"headline"');
             expect(system).toContain("Only cite supplied source identities");
             expect(system).toContain(kind);
         },
     );
+
+    it("builds dedicated custom HTML prompt and 12000 maxOutputTokens budget for kind=custom", async () => {
+        const deps = makeDeps({
+            workspaces: {
+                readWorkspaceForPreparation: vi.fn(async () => ({
+                    id: "ws-custom",
+                    title: "Custom Interactive App",
+                    description: "Explore claims interactively",
+                    kind: "custom" as const,
+                    bindings: [{ targetType: "story" as const, targetId: "s-1", isPrimaryAnchor: true }],
+                })),
+            },
+            targetResolver: { expandBindingStoryIds: vi.fn(async () => ["s-1"]) },
+        });
+        const snapshot = await prepareWorkspaceSynthesis(deps, "ws-custom", "model-1", 60_000);
+        expect(snapshot.workspaceKind).toBe("custom");
+        expect(snapshot.budget.maxOutputTokens).toBe(12000);
+
+        const system = snapshot.messages[0]?.content ?? "";
+        expect(system).toContain('"headline"');
+        expect(system).toContain('"summary"');
+        expect(system).toContain('"html"');
+        expect(system).toContain('"evidence"');
+        expect(system).toContain("Only cite supplied source identities");
+        expect(system).toContain("custom");
+        expect(system).toContain("262144");
+
+        expect(
+            workspaceSynthesisWorkflowInputSchema.safeParse({
+                ...snapshot,
+                budget: { ...snapshot.budget, maxOutputTokens: 6000 },
+            }).success,
+        ).toBe(false);
+        expect(
+            workspaceSynthesisWorkflowInputSchema.safeParse({
+                ...snapshot,
+                workspaceKind: "dossier",
+            }).success,
+        ).toBe(false);
+    });
 });

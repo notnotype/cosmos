@@ -4,6 +4,7 @@ import { createWorkflowEnvelopeInTransaction } from "../../../src/modules/workfl
 import {
     createLeaseFence,
     createWorkspaceTestHarness,
+    customPublishInput,
     enqueueInput,
     publishInput,
     seedStoryWithRevision,
@@ -175,6 +176,66 @@ describe("PrismaWorkspaceSynthesisAdapter", () => {
                 ...winner,
                 reused: true,
             });
+        });
+    });
+
+    it("publishes custom_html with idempotent replay, rejects tampered sha256/malicious HTML/mode mismatch", async () => {
+        await harness.database(async ({ prisma, adapter, synthesis }) => {
+            await seedStoryWithRevision(prisma, { storyId: "story-1", revisionId: "story-rev-1", title: "One" });
+            const customWs = await adapter.createWorkspace({
+                title: "Custom App",
+                kind: "custom",
+                bindings: [{ targetType: "story", targetId: "story-1", isPrimaryAnchor: true }],
+            });
+
+            const first = await synthesis.enqueueWorkspaceSynthesis(
+                enqueueInput(customWs.id, "custom-1", undefined, "custom"),
+            );
+            const fence = await createLeaseFence(prisma, first.run.runId);
+
+            // Reject malicious HTML inside custom_html publish (defense in depth)
+            const malicious = customPublishInput(fence, "Bad", '<iframe srcdoc="x"></iframe>');
+            await expect(synthesis.publishWorkspaceRevision(malicious)).rejects.toMatchObject({
+                code: "malformed_payload",
+            });
+
+            // Reject mismatched sha256
+            const validInput = customPublishInput(fence, "Custom v1");
+            await expect(
+                synthesis.publishWorkspaceRevision({
+                    ...validInput,
+                    customPage: {
+                        ...(validInput.customPage as Record<string, unknown>),
+                        htmlSha256: "f".repeat(64),
+                    },
+                }),
+            ).rejects.toMatchObject({ code: "malformed_payload" });
+
+            // Reject report publish on custom workspace
+            await expect(synthesis.publishWorkspaceRevision(publishInput(fence))).rejects.toMatchObject({
+                code: "malformed_payload",
+            });
+
+            // Valid custom_html publish + replay
+            const published = await synthesis.publishWorkspaceRevision(validInput);
+            expect(published.renderMode).toBe("custom_html");
+            expect(published.sections).toEqual([]);
+            expect(published.customPage).toEqual(validInput.customPage);
+
+            const replayed = await synthesis.publishWorkspaceRevision(validInput);
+            expect(replayed).toEqual(published);
+
+            // Reject conflicting replay headline
+            await expect(
+                synthesis.publishWorkspaceRevision({ ...validInput, headline: "Different" }),
+            ).rejects.toMatchObject({ code: "conflict" });
+
+            const row = await prisma.workspaceArtifactRevision.findUniqueOrThrow({
+                where: { workflowRunId: first.run.runId },
+            });
+            expect(row.renderMode).toBe("custom_html");
+            expect(row.sectionsJson).toBe("[]");
+            expect(row.htmlEntrySha256).toBe(published.customPage?.htmlSha256);
         });
     });
 });

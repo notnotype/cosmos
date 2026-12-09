@@ -1,11 +1,9 @@
 import { z } from "zod";
 import {
     deepReadErrorCodeSchema,
-    reportSectionSchema,
     workspaceGenerationSchema,
     workspaceInputProjectionSchema,
     workspaceKindSchema,
-    workspaceLimits,
     workspaceRevisionDetailSchema,
     type WorkspaceBindingTargetType,
     type WorkspaceGeneration,
@@ -34,11 +32,11 @@ import {
     SlotRace,
     TERMINAL_STATUSES,
     WORKFLOW_DEFINITION_KEY,
-    assertWorkspaceEvidence,
     checkedRepo,
     computeContentHash,
     errorCodeOf,
     failRepo,
+    prepareRevisionPayload,
     safeStorage,
     snapshotOf,
     toWorkflowEnvelope,
@@ -254,11 +252,15 @@ export class PrismaWorkspaceSynthesisAdapter implements WorkspaceSynthesisStoreP
         input: PublishWorkspaceRevisionInput,
     ): WorkspaceRevisionDetail {
         const existing = checkedRepo(() => toWorkspaceRevisionDetail(row));
+        const { customPage: _existingCustomPage, ...base } = existing;
+        const renderMode = input.renderMode ?? "report";
         const proposed = checkedRepo(() =>
             workspaceRevisionDetailSchema.parse({
-                ...existing,
+                ...base,
+                renderMode,
                 headline: input.headline,
-                sections: input.sections,
+                sections: renderMode === "report" ? input.sections : [],
+                ...(renderMode === "custom_html" ? { customPage: input.customPage } : {}),
             }),
         );
         if (computeContentHash(proposed) !== row.contentHash) {
@@ -315,12 +317,7 @@ export class PrismaWorkspaceSynthesisAdapter implements WorkspaceSynthesisStoreP
         }
 
         const frozenInput = checkedRepo(() => workspaceInputProjectionSchema.parse(frozen.input));
-        const sections = checkedRepo(() => z.array(reportSectionSchema).min(1).max(8).parse(input.sections));
-        const sectionsJson = JSON.stringify(sections);
-        if (Buffer.byteLength(sectionsJson, "utf8") > workspaceLimits.maxReportBytes) {
-            failRepo("malformed_payload");
-        }
-        assertWorkspaceEvidence(sections, frozenInput);
+        const prepared = prepareRevisionPayload(input, frozen.workspaceKind, frozenInput);
 
         const maximum = await tx.workspaceArtifactRevision.aggregate({
             where: { workspaceId },
@@ -332,8 +329,10 @@ export class PrismaWorkspaceSynthesisAdapter implements WorkspaceSynthesisStoreP
             workspaceRevisionDetailSchema.parse({
                 id: "placeholder",
                 revision: nextRevision,
+                renderMode: prepared.renderMode,
                 headline: input.headline,
-                sections,
+                sections: prepared.sections,
+                ...(prepared.customPage === undefined ? {} : { customPage: prepared.customPage }),
                 input: frozenInput,
                 producer: "agent",
                 producerVersion: input.producerVersion,
@@ -351,8 +350,11 @@ export class PrismaWorkspaceSynthesisAdapter implements WorkspaceSynthesisStoreP
             data: {
                 workspaceId,
                 revision: detail.revision,
+                renderMode: prepared.renderMode,
                 headline: detail.headline,
-                sectionsJson,
+                sectionsJson: prepared.sectionsJson,
+                customPayloadJson: prepared.customPayloadJson,
+                htmlEntrySha256: prepared.htmlEntrySha256,
                 inputJson: JSON.stringify(detail.input),
                 contentHash,
                 producer: detail.producer,

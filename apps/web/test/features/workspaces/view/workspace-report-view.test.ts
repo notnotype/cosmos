@@ -13,6 +13,12 @@ import {
     WorkspaceReportContent,
     WorkspaceReportView,
 } from "@/features/workspaces/view/sections/workspace-report-view";
+import {
+    CUSTOM_HTML_HEIGHT_DEFAULT,
+    CUSTOM_HTML_SANDBOX_CSP,
+    buildCustomHtmlSrcDoc,
+} from "@/features/workspaces/model/custom-html-sandbox";
+import { WorkspaceCustomHtmlContent } from "@/features/workspaces/view/sections/workspace-custom-html-view";
 import { messages } from "@/shared/copy/messages";
 import { Dialog } from "@/shared/ui/dialog";
 const CREATED_AT = "2026-12-02T00:00:00.000Z";
@@ -97,6 +103,44 @@ function makeRevision(revision = 2): WorkspaceRevisionDetail {
     });
 }
 
+function makeCustomHtmlRevision(revision = 3): WorkspaceRevisionDetail {
+    const html = "<style>.card{padding:8px}</style><div class=\"card\">Interactive Brief</div>";
+    return workspaceRevisionDetailSchema.parse({
+        id: `ws-rev-${revision}`,
+        revision,
+        renderMode: "custom_html",
+        headline: `Custom page v${revision}`,
+        producer: "agent",
+        producerVersion: "cosmos.workspace-synthesis@1",
+        provider: "openai",
+        model: "gpt-4.1",
+        workflowRunId: `run-${revision}`,
+        createdAt: CREATED_AT,
+        sections: [],
+        customPage: {
+            summary: "基于最新来源生成的交互式概览页面。",
+            html,
+            htmlSha256: "a".repeat(64),
+            byteSize: new TextEncoder().encode(html).byteLength,
+            evidence: [
+                {
+                    entryId: "entry-1",
+                    entryRevisionId: "entry-rev-1",
+                    representationVersion: 1,
+                    blockId: "blk-1",
+                },
+            ],
+        },
+        input: {
+            bindings: [{ targetType: "topic", targetId: "topic-1", isPrimaryAnchor: true }],
+            stories: [{ storyId: "story-1", storyRevisionId: "sr-1", title: "Story One" }],
+            sources: [],
+            omittedStoryCount: 0,
+            omittedSourceCount: 0,
+        },
+    });
+}
+
 function makeRevisionsList(): WorkspaceRevisionSummary[] {
     const rev2 = makeRevision(2);
     const rev1 = makeRevision(1);
@@ -104,6 +148,7 @@ function makeRevisionsList(): WorkspaceRevisionSummary[] {
         {
             id: rev2.id,
             revision: rev2.revision,
+            renderMode: rev2.renderMode,
             headline: rev2.headline,
             producer: rev2.producer,
             producerVersion: rev2.producerVersion,
@@ -117,6 +162,7 @@ function makeRevisionsList(): WorkspaceRevisionSummary[] {
         {
             id: rev1.id,
             revision: rev1.revision,
+            renderMode: rev1.renderMode,
             headline: rev1.headline,
             producer: rev1.producer,
             producerVersion: rev1.producerVersion,
@@ -265,5 +311,75 @@ describe("WorkspaceReportView", () => {
             ),
         );
         expect(markup).toContain(messages.workspaces.report.evidenceLabel(1));
+    });
+
+    it("renders custom_html revision in a tightly sandboxed iframe with provenance header and evidence trigger", () => {
+        const customRevision = makeCustomHtmlRevision(3);
+        const customSummary: WorkspaceRevisionSummary = {
+            id: customRevision.id,
+            revision: customRevision.revision,
+            renderMode: "custom_html",
+            headline: customRevision.headline,
+            producer: customRevision.producer,
+            producerVersion: customRevision.producerVersion,
+            provider: customRevision.provider,
+            model: customRevision.model,
+            workflowRunId: customRevision.workflowRunId,
+            createdAt: customRevision.createdAt,
+        };
+
+        const html = renderToStaticMarkup(
+            createElement(WorkspaceReportView, {
+                kind: "custom",
+                revision: customRevision,
+                revisions: [customSummary],
+                selectedRevisionNumber: 3,
+                isHistoryRevision: false,
+                loadingRevision: false,
+                revisionError: null,
+                evidenceApi: api,
+                onSelectRevision: vi.fn(),
+            }),
+        );
+
+        expect(html).toContain(messages.workspaces.kinds.custom);
+        expect(html).toContain(messages.workspaces.customPage.isolatedBadge);
+        expect(html).toContain("基于最新来源生成的交互式概览页面。");
+        expect(html).toContain(messages.workspaces.report.evidenceLabel(1));
+        expect(html).toContain('data-testid="workspace-custom-html-iframe"');
+        expect(html).toContain('sandbox="allow-scripts"');
+        expect(html).toContain('referrerPolicy="no-referrer"');
+        expect(html).not.toContain("allow-same-origin");
+        expect(html).not.toContain("allow-top-navigation");
+        expect(html).not.toContain("allow-popups");
+        expect(html).not.toContain("data-workspace-template");
+
+        const onEvidence = vi.fn();
+        const srcDoc = buildCustomHtmlSrcDoc({
+            html: customRevision.customPage!.html,
+            token: "test_token_1234",
+        });
+        const tree = WorkspaceCustomHtmlContent({
+            revision: customRevision,
+            customPage: customRevision.customPage!,
+            srcDoc,
+            height: CUSTOM_HTML_HEIGHT_DEFAULT,
+            onEvidence,
+        });
+
+        const iframes = findElements(tree, (el) => el.type === "iframe");
+        expect(iframes).toHaveLength(1);
+        expect(iframes[0]?.props.sandbox).toBe("allow-scripts");
+        expect(iframes[0]?.props.referrerPolicy).toBe("no-referrer");
+        expect(String(iframes[0]?.props.srcDoc)).toContain(CUSTOM_HTML_SANDBOX_CSP);
+        expect(String(iframes[0]?.props.srcDoc)).toContain("Interactive Brief");
+        const triggers = findElements(
+            tree,
+            (el) => typeof el.props.onClick === "function"
+                && String(el.props.children) === messages.workspaces.report.evidenceLabel(1),
+        );
+        expect(triggers).toHaveLength(1);
+        (triggers[0]?.props.onClick as () => void)();
+        expect(onEvidence).toHaveBeenCalledWith(customRevision.customPage?.evidence[0]);
     });
 });

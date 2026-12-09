@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
     createLeaseFence,
     createWorkspaceTestHarness,
+    customPublishInput,
     enqueueInput,
     publishInput,
     seedStoryWithRevision,
@@ -370,6 +371,39 @@ describe("PrismaWorkspacesAdapter", () => {
             });
             const afterStale = await adapter.listScheduledRefreshTargets();
             expect(afterStale.find((t) => t.workspaceId === activeAndUpToDate.id)?.freshness).toBe("stale");
+        });
+    });
+
+    it("creates a custom workspace, persists custom_html revision with empty sections, and projects it on getWorkspace", async () => {
+        await harness.database(async ({ prisma, adapter, synthesis }) => {
+            await seedStoryWithRevision(prisma, { storyId: "story-1", revisionId: "story-rev-1", title: "Alpha" });
+            const created = await adapter.createWorkspace({
+                title: "Custom Interactive Workspace",
+                description: "Interactive explorer",
+                kind: "custom",
+                bindings: [{ targetType: "story", targetId: "story-1", isPrimaryAnchor: true }],
+            });
+            expect(created.kind).toBe("custom");
+            expect(created.freshness).toBe("never_generated");
+
+            const enqueued = await synthesis.enqueueWorkspaceSynthesis(
+                enqueueInput(created.id, "custom-k1", undefined, "custom"),
+            );
+            const fence = await createLeaseFence(prisma, enqueued.run.runId);
+            const customInput = customPublishInput(fence);
+            const published = await synthesis.publishWorkspaceRevision(customInput);
+
+            expect(published.renderMode).toBe("custom_html");
+            expect(published.sections).toEqual([]);
+            expect(published.customPage).toEqual(customInput.customPage);
+
+            const detail = await adapter.getWorkspace(created.id);
+            expect(detail.kind).toBe("custom");
+            expect(detail.freshness).toBe("up_to_date");
+            expect(detail.latestRevision?.renderMode).toBe("custom_html");
+            expect(detail.currentRevision?.renderMode).toBe("custom_html");
+            expect(detail.currentRevision?.sections).toEqual([]);
+            expect(detail.currentRevision?.customPage).toEqual(customInput.customPage);
         });
     });
 });

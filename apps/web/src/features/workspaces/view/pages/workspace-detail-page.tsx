@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Pin, Sparkles, SquarePen, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { workspaceLimits, type WorkspaceKind } from "@cosmos/api-views";
+import { workspaceLimits } from "@cosmos/api-views";
 
 import {
+    WORKSPACE_KIND_OPTIONS,
     workspaceErrorMessage,
     workspaceFreshnessLabel,
     workspaceKindLabel,
@@ -42,7 +43,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 
 const copy = messages.workspaces;
-const KIND_OPTIONS: readonly WorkspaceKind[] = ["dossier", "brief", "timeline", "learning"];
+const KIND_OPTIONS = WORKSPACE_KIND_OPTIONS;
 
 export function WorkspaceDetailPage({ workspaceId }: { workspaceId: string }) {
     const router = useRouter();
@@ -315,7 +316,7 @@ export function WorkspaceDetailPage({ workspaceId }: { workspaceId: string }) {
                         }}
                         open={editOpen}
                     >
-                        <DialogContent>
+                        <DialogContent className="max-h-[85vh] overflow-y-auto">
                             <DialogHeader>
                                 <DialogTitle>{copy.form.editTitle}</DialogTitle>
                             </DialogHeader>

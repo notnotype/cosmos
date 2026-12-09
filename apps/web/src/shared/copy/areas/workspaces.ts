@@ -14,6 +14,7 @@ export const workspacesCopy = {
         brief: "栏目",
         timeline: "时间线",
         learning: "学习计划",
+        custom: "自定义页面",
     },
 
     kindDescriptions: {
@@ -21,6 +22,7 @@ export const workspacesCopy = {
         brief: "提炼要点与关键结论的精简简报",
         timeline: "按时间线梳理事件演进与节点",
         learning: "整理学习材料、进度清单与个人笔记",
+        custom: "智能体生成的独立隔离页面，无法访问当前应用或外部网络",
     },
 
     freshness: {
@@ -131,6 +133,12 @@ export const workspacesCopy = {
         emptyDescription: "绑定相关话题、Story 或已保存视图后，点击上方「生成综合报告」即可汇总最新进展。",
         loadingRevision: "正在读取所选版本…",
         revisionLoadFailed: "读取该版本失败，请重试。",
+    },
+
+    customPage: {
+        isolatedBadge: "隔离视图",
+        summaryLabel: "页面概览",
+        isolatedHint: "该页面运行在独立隔离视图中，无法访问当前应用或外部网络。",
     },
 
     bindings: {

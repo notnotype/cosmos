@@ -42,6 +42,7 @@ const overlayMigrationNames = [
     "20261202140000_read_state_v1",
     "20261203100000_drop_legacy_run_step",
     "20261204100000_workspace_refresh_policy",
+    "20261209100000_workspace_custom_html_sandbox",
 ] as const;
 
 export async function prepareStoryIsolation() {

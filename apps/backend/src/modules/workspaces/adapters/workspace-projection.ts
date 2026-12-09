@@ -30,6 +30,7 @@ export function toWorkspaceRevisionSummary(row: WorkspaceArtifactRevision): Work
     return workspaceRevisionSummarySchema.parse({
         id: row.id,
         revision: row.revision,
+        renderMode: row.renderMode,
         headline: row.headline,
         producer: row.producer,
         producerVersion: row.producerVersion,
@@ -46,6 +47,7 @@ export function toWorkspaceRevisionDetail(row: WorkspaceArtifactRevision): Works
     return workspaceRevisionDetailSchema.parse({
         ...toWorkspaceRevisionSummary(row),
         sections: JSON.parse(row.sectionsJson),
+        ...(row.customPayloadJson === null ? {} : { customPage: JSON.parse(row.customPayloadJson) }),
         input: JSON.parse(row.inputJson),
     });
 }

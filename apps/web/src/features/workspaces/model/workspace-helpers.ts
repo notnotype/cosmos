@@ -21,6 +21,19 @@ export type WorkspaceBindingDraft = {
     targetAvailable: boolean;
 };
 
+export const WORKSPACE_KIND_OPTIONS: readonly WorkspaceKind[] = [
+    "dossier",
+    "brief",
+    "timeline",
+    "learning",
+    "custom",
+];
+
+export const WORKSPACE_FILTER_OPTIONS: readonly ("all" | WorkspaceKind)[] = [
+    "all",
+    ...WORKSPACE_KIND_OPTIONS,
+];
+
 export function workspaceKindLabel(kind: WorkspaceKind | "all"): string {
     return messages.workspaces.kinds[kind];
 }

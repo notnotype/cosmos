@@ -45,8 +45,8 @@ it("verifies that a referenced model blocks both provider and model removal", as
     await writeFile(join(root, "schema/schema.prisma"), isolatedSchema);
     const names = (await readdir(join(source, "migrations"), { withFileTypes: true }))
         .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-    expect(names).toHaveLength(51);
-    expect(names.at(-1)).toBe("20261204100000_workspace_refresh_policy");
+    expect(names).toHaveLength(52);
+    expect(names.at(-1)).toBe("20261209100000_workspace_custom_html_sandbox");
     const manifest = [
         { path: "source-schema.prisma", sha256: createHash("sha256").update(schema).digest("hex") },
         { path: "schema/schema.prisma", sha256: createHash("sha256").update(isolatedSchema).digest("hex") },

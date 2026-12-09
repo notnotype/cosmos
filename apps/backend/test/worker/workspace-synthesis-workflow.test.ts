@@ -481,3 +481,199 @@ it("executes durable workspace synthesis across multi-source bindings, failure p
         expect(immediateNext.status).toBe("queued");
     });
 });
+
+function makeCustomHtmlJson(
+    headline: string,
+    html: string,
+    citation: { entryId: string; entryRevisionId: string },
+): string {
+    return JSON.stringify({
+        headline,
+        summary: `${headline} interactive summary`,
+        html,
+        evidence: [
+            {
+                entryId: citation.entryId,
+                entryRevisionId: citation.entryRevisionId,
+                representationVersion: 1,
+                blockId: "b1",
+            },
+        ],
+    });
+}
+
+it("executes durable custom_html workspace synthesis, rejects malicious HTML while preserving v1 and interaction state", async () => {
+    await withRepository("workspace-custom-html-e2e", async (repository) => {
+        const { prisma } = repository;
+        const source = await prisma.sourceInstance.create({
+            data: { name: "Custom Source", kind: "rss", sourceDefinitionRef: "rss@1", operationId: "fetch", configJson: "{}" },
+        });
+        await seedStoryWithContent(prisma, {
+            storyId: "story-custom-1",
+            storyTitle: "Custom Story One",
+            sourceId: source.id,
+            entryId: "entry-custom-1",
+            entryRevisionId: "er-custom-1",
+            text: "Primary custom workspace evidence body.",
+        });
+
+        const targetResolver = createWorkspaceBindingTargetResolver({
+            prisma,
+            storyRead: repository.core.adapters.storyRead,
+            topics: repository.core.adapters.topics,
+            contentSearch: repository.core.adapters.contentSearch,
+        });
+        const workspaces = new PrismaWorkspacesAdapter(prisma, targetResolver);
+        const synthesisStore = new PrismaWorkspaceSynthesisAdapter(prisma);
+        const failureCodes = new PrismaStoryAgentFailureCodeReader(prisma);
+
+        const modelId = "configured-custom-model";
+        const models = {
+            resolve: vi.fn(async (id: string | null) =>
+                id === modelId
+                    ? {
+                        modelId: "synthetic-model",
+                        modelName: "Synthetic",
+                        providerId: "synthetic-provider",
+                        api: "openai-completions" as const,
+                        baseUrl: "https://synthetic.invalid/v1",
+                        contextWindow: 64_000,
+                        maxOutputTokens: 12_000,
+                        secretRef: "opaque-ref",
+                        inputPricePerMillion: 0,
+                        outputPricePerMillion: 0,
+                    }
+                    : null),
+        };
+
+        const validHtmlV1 = [
+            "<!DOCTYPE html>",
+            "<html><head><style>body{font-family:system-ui;}</style></head>",
+            '<body><a href="#sec">Section</a><section id="sec"><button id="b">Toggle</button></section>',
+            '<img src="data:image/png;base64,iVBORw0KGgo=" alt="dot">',
+            '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>',
+            '<script>document.getElementById("b").onclick = () => {};</script>',
+            "</body></html>",
+        ].join("");
+        const validHtmlV2 = "<!DOCTYPE html><html><body><main>Updated v2</main></body></html>";
+
+        let nextText = makeCustomHtmlJson("Custom App v1", validHtmlV1, {
+            entryId: "entry-custom-1",
+            entryRevisionId: "er-custom-1",
+        });
+
+        const complete = vi.fn(async () => ({
+            role: "assistant" as const,
+            content: [{ type: "text" as const, text: nextText }],
+            api: "openai-completions" as const,
+            provider: "synthetic-provider",
+            model: "synthetic-model",
+            usage: {
+                input: 100,
+                output: 200,
+                cacheRead: 0,
+                cacheWrite: 0,
+                totalTokens: 300,
+                cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+            },
+            stopReason: "stop" as const,
+            timestamp: 0,
+        }));
+
+        const host = createWorkflowHost({
+            prisma,
+            blobs: repository.blobs,
+            definitions: [createWorkspaceSynthesisWorkflowDefinition()],
+            actions: [
+                createWorkerAgentInvocationV2Action({
+                    models,
+                    secrets: {
+                        read: async () => "synthetic-key",
+                        put: async () => {
+                            throw new Error("Unexpected write");
+                        },
+                        delete: async () => false,
+                    },
+                    client: { complete },
+                }),
+                createWorkspaceArtifactPublishAction(synthesisStore),
+            ],
+            leaseMs: 60_000,
+            owner: "workspace-custom-html-host",
+        });
+
+        const control = new WorkspaceSynthesisWorkflowControl({
+            store: synthesisStore,
+            workspaces,
+            workflows: host.store,
+            targetResolver,
+            stories: createWorkspaceStoryReader(repository.core.adapters.storyRead),
+            content: repository.core.services.contentQuery,
+            systemConfig: activeModelConfig(modelId),
+            failureCodes,
+        });
+
+        const created = await workspaces.createWorkspace({
+            title: "Custom Sandbox Workspace",
+            description: "Interactive HTML view",
+            kind: "custom",
+            bindings: [{ targetType: "story", targetId: "story-custom-1", isPrimaryAnchor: true }],
+        });
+        const queuedV1 = await control.enqueueWorkspaceGeneration({
+            workspaceId: created.id,
+            idempotencyKey: "custom-gen-v1",
+        });
+        expect((await drainWorkflow(host, queuedV1.runId)).status).toBe("completed");
+
+        const afterV1 = await workspaces.getWorkspace(created.id);
+        expect(afterV1.currentRevision?.renderMode).toBe("custom_html");
+        expect(afterV1.currentRevision?.sections).toEqual([]);
+        expect(afterV1.currentRevision?.customPage?.html).toBe(validHtmlV1);
+        expect(afterV1.currentRevision?.customPage?.byteSize).toBe(Buffer.byteLength(validHtmlV1, "utf8"));
+
+        const savedInteraction = await workspaces.updateInteractionState(created.id, {
+            expectedRevision: afterV1.interactionState.revision,
+            notes: "Keep custom sandbox notes",
+            checklist: [{ id: "c1", text: "Check interactivity", done: true, updatedAt: "2026-12-09T00:00:00.000Z" }],
+        });
+
+        // Malicious HTML rejected non-retryably while preserving v1 and interaction state
+        nextText = makeCustomHtmlJson(
+            "Malicious Attempt",
+            '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0;url=https://evil.example/"></head><body><script src="https://evil.example/a.js"></script></body></html>',
+            { entryId: "entry-custom-1", entryRevisionId: "er-custom-1" },
+        );
+        const queuedMalicious = await control.enqueueWorkspaceGeneration({
+            workspaceId: created.id,
+            idempotencyKey: "custom-gen-malicious",
+        });
+        expect((await drainWorkflow(host, queuedMalicious.runId)).status).toBe("failed");
+        expect(await control.getWorkspaceGeneration(created.id, queuedMalicious.runId)).toMatchObject({
+            status: "failed",
+            publishedRevision: null,
+            errorCode: "malformed_payload",
+        });
+
+        const afterMalicious = await workspaces.getWorkspace(created.id);
+        expect(afterMalicious.currentRevision?.revision).toBe(1);
+        expect(afterMalicious.currentRevision?.customPage?.html).toBe(validHtmlV1);
+        expect(afterMalicious.interactionState.notes).toBe("Keep custom sandbox notes");
+        expect(afterMalicious.interactionState.checklist).toEqual(savedInteraction.checklist);
+
+        // Valid v2 succeeds and preserves v1
+        nextText = makeCustomHtmlJson("Custom App v2", validHtmlV2, {
+            entryId: "entry-custom-1",
+            entryRevisionId: "er-custom-1",
+        });
+        const queuedV2 = await control.enqueueWorkspaceGeneration({
+            workspaceId: created.id,
+            idempotencyKey: "custom-gen-v2",
+        });
+        expect((await drainWorkflow(host, queuedV2.runId)).status).toBe("completed");
+
+        const afterV2 = await workspaces.getWorkspace(created.id);
+        expect(afterV2.currentRevision?.revision).toBe(2);
+        expect(afterV2.currentRevision?.customPage?.html).toBe(validHtmlV2);
+        expect((await control.getWorkspaceRevision(created.id, 1)).customPage?.html).toBe(validHtmlV1);
+    });
+});

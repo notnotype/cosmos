@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { triggerIntervalSchema } from "./base.js";
 import { agentInvocationOutputSchema, agentInvocationUsageSchema } from "./agent.js";
+import { evidenceRefSchema } from "./content-representation.js";
 import { configuredModelSnapshotSchema } from "./provider-model.js";
 import { deepReadErrorCodeSchema, reportSectionSchema } from "./story-deep-read.js";
 
@@ -18,6 +19,9 @@ export const workspaceLimits = {
     maxChecklistTextLength: 300,
     maxNotesLength: 10_000,
     maxReportBytes: 200 * 1024,
+    maxCustomHtmlBytes: 256 * 1024,
+    maxCustomSummaryLength: 600,
+    maxCustomEvidence: 30,
     minRefreshIntervalMs: 1_000,
     maxRefreshIntervalMs: 31 * 24 * 60 * 60 * 1_000,
     defaultRefreshIntervalMs: 24 * 60 * 60 * 1_000,
@@ -46,8 +50,25 @@ const workspaceUsageSchema = agentInvocationUsageSchema.extend({
     cacheReadTokens: nonNegativeIntSchema.optional(),
 }).strict();
 
-export const workspaceKindSchema = z.enum(["dossier", "brief", "timeline", "learning"]);
+export const workspaceKindSchema = z.enum(["dossier", "brief", "timeline", "learning", "custom"]);
 export type WorkspaceKind = z.infer<typeof workspaceKindSchema>;
+
+export const workspaceRenderModeSchema = z.enum(["report", "custom_html"]);
+export type WorkspaceRenderMode = z.infer<typeof workspaceRenderModeSchema>;
+
+const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
+export const workspaceCustomPageSchema = z.object({
+    summary: z.string().trim().min(1).max(workspaceLimits.maxCustomSummaryLength),
+    html: z.string().min(1).refine(
+        (value) => new TextEncoder().encode(value).byteLength <= workspaceLimits.maxCustomHtmlBytes,
+        `Custom HTML exceeds ${workspaceLimits.maxCustomHtmlBytes} bytes.`,
+    ),
+    htmlSha256: sha256HexSchema,
+    byteSize: positiveIntSchema.max(workspaceLimits.maxCustomHtmlBytes),
+    evidence: z.array(evidenceRefSchema).min(1).max(workspaceLimits.maxCustomEvidence),
+}).strict();
+export type WorkspaceCustomPage = z.infer<typeof workspaceCustomPageSchema>;
 
 export const workspaceBindingTargetTypeSchema = z.enum(["topic", "story", "saved_view"]);
 export type WorkspaceBindingTargetType = z.infer<typeof workspaceBindingTargetTypeSchema>;
@@ -234,6 +255,7 @@ export type WorkspaceGeneration = z.infer<typeof workspaceGenerationSchema>;
 export const workspaceRevisionSummarySchema = z.object({
     id: idSchema,
     revision: positiveIntSchema,
+    renderMode: workspaceRenderModeSchema.default("report"),
     headline: z.string().min(1),
     producer: z.string().min(1),
     producerVersion: z.string().min(1),
@@ -247,9 +269,42 @@ export const workspaceRevisionSummarySchema = z.object({
 export type WorkspaceRevisionSummary = z.infer<typeof workspaceRevisionSummarySchema>;
 
 export const workspaceRevisionDetailSchema = workspaceRevisionSummarySchema.extend({
-    sections: z.array(reportSectionSchema).min(1).max(8),
+    sections: z.array(reportSectionSchema).max(8),
+    customPage: workspaceCustomPageSchema.optional(),
     input: workspaceInputProjectionSchema,
-}).strict();
+}).strict().superRefine((detail, context) => {
+    if (detail.renderMode === "report") {
+        if (detail.sections.length < 1) {
+            context.addIssue({
+                code: "custom",
+                path: ["sections"],
+                message: "Report revision must contain at least one section.",
+            });
+        }
+        if (detail.customPage !== undefined) {
+            context.addIssue({
+                code: "custom",
+                path: ["customPage"],
+                message: "Report revision must not include customPage.",
+            });
+        }
+        return;
+    }
+    if (detail.customPage === undefined) {
+        context.addIssue({
+            code: "custom",
+            path: ["customPage"],
+            message: "Custom HTML revision must include customPage.",
+        });
+    }
+    if (detail.sections.length !== 0) {
+        context.addIssue({
+            code: "custom",
+            path: ["sections"],
+            message: "Custom HTML revision must have empty sections.",
+        });
+    }
+});
 export type WorkspaceRevisionDetail = z.infer<typeof workspaceRevisionDetailSchema>;
 
 export const workspaceSummarySchema = z.object({

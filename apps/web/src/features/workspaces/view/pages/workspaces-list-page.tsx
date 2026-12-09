@@ -7,6 +7,8 @@ import { useState } from "react";
 import { workspaceLimits, type WorkspaceKind, type WorkspaceSummary } from "@cosmos/api-views";
 
 import {
+    WORKSPACE_FILTER_OPTIONS,
+    WORKSPACE_KIND_OPTIONS,
     isWorkspaceGenerationActive,
     parseRefreshPolicyDraft,
     toRefreshPolicyDraft,
@@ -43,14 +45,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Textarea } from "@/shared/ui/textarea";
 
 const copy = messages.workspaces;
-const KIND_OPTIONS: readonly WorkspaceKind[] = ["dossier", "brief", "timeline", "learning"];
-const FILTER_OPTIONS: readonly ("all" | WorkspaceKind)[] = [
-    "all",
-    "dossier",
-    "brief",
-    "timeline",
-    "learning",
-];
+const KIND_OPTIONS = WORKSPACE_KIND_OPTIONS;
+const FILTER_OPTIONS = WORKSPACE_FILTER_OPTIONS;
 
 export function WorkspacesListPage() {
     const router = useRouter();
@@ -252,7 +248,7 @@ export function WorkspacesListPage() {
                 }}
                 open={createOpen}
             >
-                <DialogContent>
+                <DialogContent className="max-h-[85vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>{copy.form.createTitle}</DialogTitle>
                     </DialogHeader>

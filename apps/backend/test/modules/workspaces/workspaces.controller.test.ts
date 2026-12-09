@@ -96,6 +96,7 @@ function makePort(overrides: Partial<WorkspacesHttpPort> = {}): WorkspacesHttpPo
         getRevision: vi.fn(async () => ({
             id: "rev-1",
             revision: 1,
+            renderMode: "report" as const,
             headline: "Report",
             producer: "agent",
             producerVersion: "workspace-synthesis@1",

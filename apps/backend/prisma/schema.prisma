@@ -1000,14 +1000,17 @@ model WorkspaceInputBinding {
 }
 
 model WorkspaceArtifactRevision {
-  id              String      @id @default(cuid())
-  workspaceId     String
-  revision        Int
-  headline        String
-  sectionsJson    String
-  inputJson       String
-  contentHash     String
-  producer        String
+  id                String      @id @default(cuid())
+  workspaceId       String
+  revision          Int
+  renderMode        String      @default("report")
+  headline          String
+  sectionsJson      String
+  customPayloadJson String?
+  htmlEntrySha256   String?
+  inputJson         String
+  contentHash       String
+  producer          String
   producerVersion String
   provider        String
   model           String

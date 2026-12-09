@@ -2,9 +2,15 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
     agentInvocationV2InputSchema,
+    evidenceRefSchema,
     reportSectionSchema,
+    workspaceCustomPageSchema,
     workspaceInputProjectionSchema,
+    workspaceLimits,
+    workspaceRenderModeSchema,
+    type WorkspaceCustomPage,
     type WorkspaceInputProjection,
+    type WorkspaceRenderMode,
     type WorkspaceRevisionDetail,
 } from "@cosmos/api-views";
 import { canonicalJson } from "@notnotype/nb-workflow";
@@ -14,8 +20,9 @@ import {
     toEnvelope,
     type WorkflowEnvelope,
 } from "../../workflow/index.js";
+import { validateWorkspaceCustomHtmlOutput } from "../application/workspace-custom-html.js";
 import { workspaceSynthesisWorkflowInputSchema } from "../application/workspace-preparation.js";
-import type { EnqueueWorkspaceSynthesisInput } from "../ports/workspaces-store.port.js";
+import type { EnqueueWorkspaceSynthesisInput, PublishWorkspaceRevisionInput } from "../ports/workspaces-store.port.js";
 
 export type WorkspaceRepoErrorCode =
     | "conflict"
@@ -191,7 +198,8 @@ export function validateNewRun(input: EnqueueWorkspaceSynthesisInput): void {
             messages: frozen.messages,
             budget: frozen.budget,
         });
-        if (invocation.budget.maxToolCalls !== 0 || invocation.budget.maxOutputTokens !== 6000) {
+        const expectedMaxOutputTokens = frozen.workspaceKind === "custom" ? 12000 : 6000;
+        if (invocation.budget.maxToolCalls !== 0 || invocation.budget.maxOutputTokens !== expectedMaxOutputTokens) {
             failRepo("invalid_configuration");
         }
     } catch {
@@ -200,11 +208,47 @@ export function validateNewRun(input: EnqueueWorkspaceSynthesisInput): void {
 }
 
 export function computeContentHash(
-    detail: Pick<WorkspaceRevisionDetail, "headline" | "sections" | "input">,
+    detail: Pick<WorkspaceRevisionDetail, "renderMode" | "headline" | "sections" | "customPage" | "input">,
 ): string {
+    if (detail.renderMode === "custom_html") {
+        return createHash("sha256")
+            .update(
+                canonicalJson({
+                    renderMode: detail.renderMode,
+                    headline: detail.headline,
+                    customPage: detail.customPage ?? null,
+                    htmlEntrySha256: detail.customPage?.htmlSha256 ?? null,
+                    input: detail.input,
+                }),
+            )
+            .digest("hex");
+    }
     return createHash("sha256")
         .update(canonicalJson({ headline: detail.headline, sections: detail.sections, input: detail.input }))
         .digest("hex");
+}
+
+export function assertEvidenceRefs(
+    evidenceList: readonly z.infer<typeof evidenceRefSchema>[],
+    frozenInput: WorkspaceInputProjection,
+): void {
+    for (const evidence of evidenceList) {
+        const matched = frozenInput.sources.some(
+            (source) =>
+                !source.omitted
+                && source.representationVersion !== null
+                && Number.isSafeInteger(source.representationVersion)
+                && source.representationVersion > 0
+                && source.blockIds.length > 0
+                && source.entryId === evidence.entryId
+                && source.entryRevisionId === evidence.entryRevisionId
+                && source.representationVersion === evidence.representationVersion
+                && (evidence.blockId === undefined || source.blockIds.includes(evidence.blockId)),
+        );
+        if (!matched) {
+            failRepo("malformed_payload");
+        }
+    }
 }
 
 export function assertWorkspaceEvidence(
@@ -212,22 +256,74 @@ export function assertWorkspaceEvidence(
     frozenInput: WorkspaceInputProjection,
 ): void {
     for (const section of sections) {
-        for (const evidence of section.evidence) {
-            const matched = frozenInput.sources.some(
-                (source) =>
-                    !source.omitted
-                    && source.representationVersion !== null
-                    && Number.isSafeInteger(source.representationVersion)
-                    && source.representationVersion > 0
-                    && source.blockIds.length > 0
-                    && source.entryId === evidence.entryId
-                    && source.entryRevisionId === evidence.entryRevisionId
-                    && source.representationVersion === evidence.representationVersion
-                    && (evidence.blockId === undefined || source.blockIds.includes(evidence.blockId)),
-            );
-            if (!matched) {
-                failRepo("malformed_payload");
-            }
-        }
+        assertEvidenceRefs(section.evidence, frozenInput);
     }
+}
+
+export interface PreparedRevisionPayload {
+    renderMode: WorkspaceRenderMode;
+    sections: z.infer<typeof reportSectionSchema>[];
+    sectionsJson: string;
+    customPage: WorkspaceCustomPage | undefined;
+    customPayloadJson: string | null;
+    htmlEntrySha256: string | null;
+}
+
+export function prepareRevisionPayload(
+    input: PublishWorkspaceRevisionInput,
+    frozenWorkspaceKind: unknown,
+    frozenInput: WorkspaceInputProjection,
+): PreparedRevisionPayload {
+    const renderMode = checkedRepo(() => workspaceRenderModeSchema.parse(input.renderMode ?? "report"));
+    const expectedMode: WorkspaceRenderMode = frozenWorkspaceKind === "custom" ? "custom_html" : "report";
+    if (renderMode !== expectedMode) {
+        failRepo("malformed_payload");
+    }
+
+    if (renderMode === "custom_html") {
+        if (input.sections !== undefined && (!Array.isArray(input.sections) || input.sections.length !== 0)) {
+            failRepo("malformed_payload");
+        }
+        const customPage = checkedRepo(() => workspaceCustomPageSchema.parse(input.customPage));
+        const validated = validateWorkspaceCustomHtmlOutput({
+            headline: input.headline,
+            summary: customPage.summary,
+            html: customPage.html,
+            evidence: customPage.evidence,
+        });
+        if (
+            !validated.ok
+            || validated.data.customPage.htmlSha256 !== customPage.htmlSha256
+            || validated.data.customPage.byteSize !== customPage.byteSize
+        ) {
+            failRepo("malformed_payload");
+        }
+        assertEvidenceRefs(validated.data.customPage.evidence, frozenInput);
+        return {
+            renderMode,
+            sections: [],
+            sectionsJson: "[]",
+            customPage: validated.data.customPage,
+            customPayloadJson: JSON.stringify(validated.data.customPage),
+            htmlEntrySha256: validated.data.customPage.htmlSha256,
+        };
+    }
+
+    if (input.customPage !== undefined) {
+        failRepo("malformed_payload");
+    }
+    const sections = checkedRepo(() => z.array(reportSectionSchema).min(1).max(8).parse(input.sections));
+    const sectionsJson = JSON.stringify(sections);
+    if (Buffer.byteLength(sectionsJson, "utf8") > workspaceLimits.maxReportBytes) {
+        failRepo("malformed_payload");
+    }
+    assertWorkspaceEvidence(sections, frozenInput);
+    return {
+        renderMode,
+        sections,
+        sectionsJson,
+        customPage: undefined,
+        customPayloadJson: null,
+        htmlEntrySha256: null,
+    };
 }

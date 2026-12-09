@@ -13,6 +13,7 @@ import type {
     WorkspaceInteractionState,
     WorkspaceKind,
     WorkspaceList,
+    WorkspaceRenderMode,
     WorkspaceRevisionDetail,
 } from "@cosmos/api-views";
 import type {
@@ -85,8 +86,10 @@ export interface EnqueueWorkspaceSynthesisInput extends CreateWorkflowEnvelopeIn
 export interface PublishWorkspaceRevisionInput {
     workflowRunId: string;
     fence: HostActionExecutionFence;
+    renderMode?: WorkspaceRenderMode;
     headline: string;
-    sections: unknown;
+    sections?: unknown;
+    customPage?: unknown;
     producerVersion: string;
     provider: string;
     model: string;

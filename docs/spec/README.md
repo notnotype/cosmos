@@ -18,7 +18,7 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 
 - 需求、PRD、架构图或 ADR 中尚未进入当前实现的目标设计；
 - `Draft`、`Planned`、`Reserved` API、Gateway、远程 Worker、Redis、PostgreSQL/S3 或多主机部署；
-- 已实现 Story 深入阅读 Artifact v1（见 [Story 深入阅读](application/0012-story-deep-read.md)）、`Workspace` v1（`cosmos.workspace-synthesis@1`，独立 5 表迁移，第 51 号迁移 `20261204100000_workspace_refresh_policy` 补齐按工作区定时自动刷新）与 `ReadState` v1（第 49 号迁移 `20261202140000_read_state_v1`）；仍未实现：真实 Harness、文件包/`custom` HTML 沙箱与 Research（`agent.invoke@1`／`@2` 与 fake adapter 已落地，以 [`ADR-0030`](../adr/0030-agent-invocation-v1.md)、[`Task 38`](../../.agents/tasks/38-agent-invocation/README.md) 与 [`Task 39`](../../.agents/tasks/39-pi-ai-adapter/README.md) 为准；多 Provider、OAuth、工具、流式与常驻调度未验证）；
+- 已实现 Story 深入阅读 Artifact v1（见 [Story 深入阅读](application/0012-story-deep-read.md)）、`Workspace` v1（`cosmos.workspace-synthesis@1`，第 51 号迁移补齐自动刷新，第 52 号迁移 `20261209100000_workspace_custom_html_sandbox` 补齐 `custom` 单页 HTML 沙箱）与 `ReadState` v1（第 49 号迁移）；仍未实现：真实 Harness、多文件页面包/写回 Bridge 与 Research（`agent.invoke@1`／`@2` 与 fake adapter 已落地，以 [`ADR-0030`](../adr/0030-agent-invocation-v1.md)、[`Task 38`](../../.agents/tasks/38-agent-invocation/README.md) 与 [`Task 39`](../../.agents/tasks/39-pi-ai-adapter/README.md) 为准；多 Provider、OAuth、工具、流式与常驻调度未验证）；
 - 历史 Task Spike、dirty worktree、保护区分支、旧草稿或没有在当前实现中重新验证的行为；
 - 只存在于测试替身、fixture 或构建产物中的额外行为。
 
@@ -130,8 +130,8 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 | Capability | Manifest/Worker 可公开声明的能力布尔值或 capability 名称 | [`application/0004-manifest-catalog.md`](application/0004-manifest-catalog.md) |
 | Agent Invocation | `agent.invoke@1` 的 Action/Port/Fake Adapter 行为，以及 `agent.invoke@2` 按连接选模型的作用域链路；真实 Harness、长期记忆和完整产品 Artifact（文件包/Workspace）后置 | [`application/0010-agent-invocation.md`](application/0010-agent-invocation.md) |
 | Pi-ai Adapter | 真实 `pi-ai` SDK 适配：@1 的部署 profile 解析与 @2 的按次读取快照、错误映射、预算收紧；Harness/长期记忆不在范围 | [`application/0011-pi-ai-adapter.md`](application/0011-pi-ai-adapter.md) |
-| Story Deep Read / Artifact v1 | 手动生成带引用的深入阅读报告；独立 Artifact/Revision、原子入队/发布、四路由/Transport/Web 入口；文件包/`custom` HTML 后置（Workspace v1 另由独立 `workspaces` 模块实现） | [`application/0012-story-deep-read.md`](application/0012-story-deep-read.md) |
-| Workspace v1 | 持续专题工作区（多源绑定、4 模板综合报告、独立清单/笔记交互状态、按工作区定时自动刷新策略、`/workspaces` 页面与看板接入）；`custom` HTML 沙箱后置 | [`contracts/0001-public-contracts.md`](contracts/0001-public-contracts.md)、[`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md) |
+| Story Deep Read / Artifact v1 | 手动生成带引用的深入阅读报告；独立 Artifact/Revision、原子入队/发布、四路由/Transport/Web 入口；多文件包后置（Workspace v1 及 `custom` 单页沙箱另由独立 `workspaces` 模块实现） | [`application/0012-story-deep-read.md`](application/0012-story-deep-read.md) |
+| Workspace v1 | 持续专题工作区（多源绑定、4 模板综合报告 + 第 5 类 `custom` 单页 HTML 安全沙箱、独立清单/笔记、定时自动刷新、`/workspaces` 页面与看板接入）；多文件包与写回 Bridge 后置 | [`contracts/0001-public-contracts.md`](contracts/0001-public-contracts.md)、[`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md) |
 | ReadState v1 | Story 阅读状态追踪（`20261202140000_read_state_v1`、`read-state.ts`、`StoryReadState`、4 条 `/api/v1/read-states*` 路由、Web `ReadStateBadge` 与 `"read-states"` SSE 主题） | [`contracts/0001-public-contracts.md`](contracts/0001-public-contracts.md)、[`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md) |
 | Model Provider 配置 | 服务商与模型的写入信任门、凭证协调、同步发现、模型型连接与删除引用检查；合同逐条实现状态见 API Draft | [`interfaces/0002-product-api-http.md`](interfaces/0002-product-api-http.md)、[`interfaces/0004-http-client.md`](interfaces/0004-http-client.md)、[`storage/0001-prisma-repository.md`](storage/0001-prisma-repository.md) |
 
@@ -169,7 +169,7 @@ Story 调用费用的已接受目标与 conformance 留在 [API Draft](../api/00
 - **本地默认值：** `COSMOS_DATA_ROOT` 默认 `.cosmos`，Blob Root 默认 `.cosmos/blobs`；API 默认 `127.0.0.1:14310`，Worker Admin 默认 `127.0.0.1:9091`；Worker poll 默认 30,000 ms、lease 默认 120,000 ms。环境覆盖、取值范围和安全约束由相应组件 spec 详述。
 - **Catalog 边界：** Product API 只读取 manifest、schema 和 capability；executable Action/Connector 由 Worker 执行面加载。Source probe 可校验 manifest 与 config，但不能因为 probe 改写领域数据。
 - **日志边界：** `log.v1` 结构化记录传递 request/run/job/activity context；Secret、token、query、payload、正文和外部输出必须脱敏/截断。日志不是 Domain Event，也不是业务账本。
-- **Migration 顺序：** 权威 SQLite 迁移序列以 [`apps/backend/prisma/migrations/`](../../apps/backend/prisma/migrations/) 按时间戳目录名升序为准（共 51 个迁移，自 `20260808003247_phase1_foundation` 至 `20261204100000_workspace_refresh_policy`）；组件 spec 只说明其拥有的模型和转移，不复制完整 SQL。
+- **Migration 顺序：** 权威 SQLite 迁移序列以 [`apps/backend/prisma/migrations/`](../../apps/backend/prisma/migrations/) 按时间戳目录名升序为准（共 52 个迁移，自 `20260808003247_phase1_foundation` 至 `20261209100000_workspace_custom_html_sandbox`）；组件 spec 只说明其拥有的模型和转移，不复制完整 SQL。
 
 ### 4.1 当前公开投影安全验收事实
 

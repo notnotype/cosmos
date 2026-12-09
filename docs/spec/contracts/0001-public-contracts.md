@@ -6,7 +6,7 @@
 
 ## 最后更新
 
-2026-12-08（Workspace Auto-Refresh v1：新增 `WorkspaceRefreshPolicy` 合同、`workspaceLimits` 刷新间隔边界，并在 Workspace 摘要/详情/创建/更新 DTO 中开放 `refreshPolicy`）。
+2026-12-09（Workspace `custom` HTML 安全沙箱 v1：`workspaceKindSchema` 扩至 5 类新增 `custom`，新增 `workspaceRenderModeSchema` 与 `workspaceCustomPageSchema`，扩展 `workspaceLimits` 与 `WorkspaceRevisionSummary`/`WorkspaceRevisionDetail`，`entry-surface.txt` 增至 722 项导出）。
 
 ## 组件定位
 
@@ -77,13 +77,13 @@
 
 ## Workspace v1 当前合同补充
 
-本节补充持续专题工作区 `Workspace` v1 新增的共享 DTO、边界常量与看板枚举（源码位于 `packages/api-views/src/{workspace,board,http/client-workspaces}.ts`，公共导出面由 `packages/api-views/entry-surface.txt` 冻结至 718 项导出）：
+本节补充持续专题工作区 `Workspace` v1 与 `custom` HTML 安全沙箱 v1 的共享 DTO、边界常量与看板枚举（源码位于 `packages/api-views/src/{workspace,board,http/client-workspaces}.ts`，公共导出面由 `packages/api-views/entry-surface.txt` 冻结至 722 项导出）：
 
-- **限制与枚举（`workspaceLimits`）**：至多 20 条绑定、12 篇 Story、每 Story 3 个来源、总计 16 个来源、单源 6,000 字符、总计 60,000 字符、列表最多 50 条版本摘要、100 条清单项（每条 1–300 字符）、10,000 字符个人笔记、200 KiB 报告正文上限（标题 ≤160、描述 ≤2,000），刷新间隔边界 `minRefreshIntervalMs: 1_000`、`maxRefreshIntervalMs: 31d`、`defaultRefreshIntervalMs: 24h`。视图模板 `workspaceKindSchema` 为 `dossier | brief | timeline | learning`；绑定目标 `workspaceBindingTargetTypeSchema` 为 `topic | story | saved_view`；新鲜度 `workspaceFreshnessSchema` 为 `never_generated | up_to_date | stale`。
+- **限制与枚举（`workspaceLimits`）**：至多 20 条绑定、12 篇 Story、每 Story 3 个来源、总计 16 个来源、单源 6,000 字符、总计 60,000 字符、列表最多 50 条版本摘要、100 条清单项（每条 1–300 字符）、10,000 字符个人笔记、200 KiB 报告正文上限（标题 ≤160、描述 ≤2,000），`custom` 页面限制 `maxCustomHtmlBytes: 256 * 1024`、`maxCustomSummaryLength: 600`、`maxCustomEvidence: 30`，刷新间隔边界 `minRefreshIntervalMs: 1_000`、`maxRefreshIntervalMs: 31d`、`defaultRefreshIntervalMs: 24h`。视图模板 `workspaceKindSchema` 为 `dossier | brief | timeline | learning | custom`；渲染模式 `workspaceRenderModeSchema` 为 `report | custom_html`；绑定目标 `workspaceBindingTargetTypeSchema` 为 `topic | story | saved_view`；新鲜度 `workspaceFreshnessSchema` 为 `never_generated | up_to_date | stale`。
 - **自动刷新策略（`WorkspaceRefreshPolicy`）**：`workspaceRefreshPolicySchema` 为 strict 对象 `{ enabled: boolean, intervalMs: triggerIntervalSchema, onlyWhenStale: boolean（默认 true） }`。`workspaceSummarySchema` 与 `workspaceDetailSchema` 携带 `refreshPolicy: workspaceRefreshPolicySchema.nullable()`；`createWorkspaceCommandSchema` 与 `updateWorkspaceCommandSchema` 新增可选 `refreshPolicy: workspaceRefreshPolicySchema.nullable().optional()`，其中更新命令支持仅提交 `refreshPolicy`（传 `null` 清除）。
 - **绑定与交互状态**：`WorkspaceInputBinding` 记录 `{ id, targetType, targetId, isPrimaryAnchor, position, targetTitle, targetAvailable, createdAt }`；创建与替换命令校验至多 20 条、无重复 `(targetType, targetId)` 且至多 1 条 `isPrimaryAnchor === true`。`WorkspaceInteractionState` 固定 `schemaVersion: 1`，含 `{ workspaceId, schemaVersion, revision, notes, checklist, updatedAt }`，更新命令通过 `expectedRevision` 做独立 CAS 校验。
-- **生成、版本与摘要详情**：`WorkspaceGeneration` 复用 `deepReadErrorCodeSchema` 透出失败码；`WorkspaceRevisionDetail` 复用 `reportSectionSchema`（1–8 节）并附带 `WorkspaceInputProjection`（`bindings`/`stories`/`sources`/`omittedStoryCount`/`omittedSourceCount`）；`WorkspaceSummary` 与 `WorkspaceDetail` 承载元数据、`freshness`、`refreshPolicy`、`latestRevision`/`currentRevision`、`activeGeneration` 与 `interactionState`。
-- **看板与 HTTP 客户端扩展**：`packages/api-views/src/board.ts` 的 `blockTypeSchema` 追加 `"workspace-list"`（配置 strict `{ limit? }`，类型 `WorkspaceListBlockConfig`），`spotlightTargetTypeSchema` 追加 `"workspace"`；`packages/api-views/src/http/client-workspaces.ts` 新增 `WorkspacesClient`（11 个方法）并由 `HttpCosmosClient` 继承。测试锚点：`packages/api-views/test/{workspace,board,entry-contract}.test.ts`、`packages/api-views/test/http/client-workspaces.test.ts`。
+- **生成、版本与自定义页面详情**：`WorkspaceGeneration` 复用 `deepReadErrorCodeSchema` 透出失败码；`WorkspaceRevisionSummary` 携带 `renderMode`（默认 `"report"`）；`WorkspaceCustomPage` 为 strict `{ summary, html, htmlSha256, byteSize, evidence }`（`html` UTF-8 ≤ 256 KiB、`evidence` 1–30 条）；`WorkspaceRevisionDetail` 在 `WorkspaceInputProjection`（`bindings`/`stories`/`sources`/`omittedStoryCount`/`omittedSourceCount`）基础上通过 `superRefine` 强校验：`renderMode === "report"` 时 `sections` 为 1–8 节且无 `customPage`，`renderMode === "custom_html"` 时 `customPage` 必填且 `sections` 为 `[]`；`WorkspaceSummary` 与 `WorkspaceDetail` 承载元数据、`freshness`、`refreshPolicy`、`latestRevision`/`currentRevision`、`activeGeneration` 与 `interactionState`。
+- **看板与 HTTP 客户端扩展**：`packages/api-views/src/board.ts` 的 `blockTypeSchema` 追加 `"workspace-list"`（配置 strict `{ limit? }`，类型 `WorkspaceListBlockConfig`），`spotlightTargetTypeSchema` 追加 `"workspace"`；`packages/api-views/src/http/client-workspaces.ts` 新增 `WorkspacesClient`（11 个方法，零新增 HTTP 路由）并由 `HttpCosmosClient` 继承。测试锚点：`packages/api-views/test/{workspace,board,entry-contract}.test.ts`、`packages/api-views/test/http/client-workspaces.test.ts`。
 
 ## ReadState v1 当前合同补充
 

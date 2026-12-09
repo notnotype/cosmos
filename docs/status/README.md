@@ -1,5 +1,7 @@
 # Cosmos Project Status
 
+> P1 Workspace `custom` HTML 安全沙箱 v1（2026-12-09，独立 worktree `feat/workspace-custom-html-sandbox` 交付，迁移 #52 `20261209100000_workspace_custom_html_sandbox`；[ADR-0037](../adr/0037-workspace-custom-html-sandbox-v1.md)，提案 [workspace-custom-html-sandbox-v1](../proposals/workspace-custom-html-sandbox-v1.md)）：`Workspace.kind` 扩至 5 类新增 `custom`（「自定义页面」），`WorkspaceArtifactRevision` 增量新增 `renderMode`/`customPayloadJson`/`htmlEntrySha256`，`@cosmos/api-views` 导出 718→722 项（零新增路由）；服务端 `parse5` AST fail-closed 校验（≤256 KiB、禁外链与危险标签、`custom` 输出 `maxOutputTokens: 12000`、失败保旧版）；Web `WorkspaceCustomHtmlView` 用 `srcDoc` + 不可覆写 CSP + `sandbox="allow-scripts"` 不透明源隔离渲染并钳制只读 `cosmos:custom-height`（240–4000 px），看板 0 `iframe`。worktree 实测通过：`db:validate`/`db:generate`/`typecheck`/3 项边界检查（275/299·13 模块/6 原语）/`lint:web`（0 error, 47 warnings）/`size-governance`（999 文件）/`build`（14 路由）、全仓单测 260/260 文件 1765/1765 用例（工作区 6/60、`api-views` 2/21、Web 5/30）、`test:e2e`（9/17）、`test:acceptance`（7/90）及 3 项工作区浏览器 E2E（`workspace-custom-html-sandbox`/`workspace-auto-refresh`/`workspace-loop`）；未运行：全量 `test:browser`、`test:browser:component-lab`、`smoke-node.ps1`、`test:docker`、真实 LLM 外呼。
+
 > P0 Issue #12（AIHOT 域名迁移）与全层基线回归（2026-12-09，零 Prisma 迁移）：`aiHotItemsUrl` 由 `https://aihot.virxact.com/api/v1/items` 迁至 `https://aihot.news/api/v1/items`（同步单测与 `docs/spec/connectors/0002-managed-collectors.md`）；滚动归档 7 段 2026-12 交付至 [`history-2026-12-completed.md`](history/history-2026-12-completed.md)、精简 `docs/spec/README.md` 迁移平铺列表、校准 Task 35/43 状态并安全删除已合并本地分支 `feat/story-artifact-v1`。全层实测通过：`db:validate`/`db:generate`/`typecheck`/3 项边界检查（274/298·13 模块/6 原语）/`lint:web`（0 error）/`build`、`test`（258 文件 / 1720 用例）、`test:property`（3/4）、`test:acceptance`（7/90）、`test:e2e`（9/17）、`test:browser`（77 passed, 2 skipped, 0 failed；首屏 JS 322.2KB）、`test:browser:component-lab`（64/64）、`scripts/smoke-node.ps1`、`COSMOS_ALLOW_REAL_NETWORK=true bun run test:real:aihot`（Run `run_1e0b5583-11ad-4f94-9b5c-1877e5c77b06`，50 条入库）与 `bun run test:docker`（4 服务构建/健康/RSS Run/Feed/清理）；未运行项：真实 LLM Provider 外呼、生产发布部署与长时运行压测。
 
 > P1 `SecretStore` 静态加密加固 v1（2026-12-08，独立工作区交付，零 Prisma 迁移；稳定决定 [ADR-0036](../adr/0036-secret-store-encryption-v1.md)，提案 [secret-store-encryption-v1](../proposals/secret-store-encryption-v1.md)）：`FileSecretStore` 升级 AES-256-GCM（`cosmos-secret:v1` 信封、AAD 绑定 `secretRef`、`COSMOS_SECRET_MASTER_KEY` / `COSMOS_SECRET_MASTER_KEY_FILE` / 默认 `<dataRoot>/secret-master.key` 位于 `secrets/` 外、旧明文读兼容与写入惰性升级、启动期 `verifyConfiguration()` fail-fast）、Webhook 校验解密失败 fail-closed 返回 404 防枚举并记 `collection_plan.webhook.secret_read_failed`（`secretRef` 由 `@cosmos/logging` 脱敏）、`.env.example` 与 `docker/compose.yml` 透传。实测通过：核心单测与调用方回归 6 文件 / 61 用例（`secret-store.test.ts` 15、`collection-plan-webhook-entry.test.ts` 6、`connection-state-store.test.ts` 8、`model-provider-credentials.test.ts` 23、`model-provider-removals.test.ts` 6、`agent-action-v2.test.ts` 3）、隔离单文件拷贝 HTTP 集成 `model-provider-storage-integration.test.ts` 1/1、验收回归 `story-agent-runner.test.ts` + `story-body-runner.test.ts` 2 文件 / 19 用例（`data/secrets/` 空目录契约无回归）、真实编译进程 E2E `secret-store-encryption.e2e.test.ts`（3）+ `webhook-entry.e2e.test.ts`（6）共 2 文件 / 9 用例、`typecheck:backend`、`check-entry-closure`（274 文件）、`check-module-boundaries`（298 文件 / 13 模块）、`check-shared`（6 原语）与 `build:backend`；未运行：前端 `lint:web`/构建、全仓 `bun run test`、`test:browser`、`test:docker`。
@@ -42,13 +44,13 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 
 ## 当前下一步
 
-**当前状态（2026-12-08）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1、P1 `ReadState` v1、P2 后端遗留双轨清理、P0 工作区定时自动刷新 `Workspace Auto-Refresh` v1 及 P1 `SecretStore` 静态加密加固 v1 均已落地（历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md)）。仍然有效的约束：
+**当前状态（2026-12-09）**：Task 35–44、运行底座三修复（`e5a70dc`）、Phase 3 产物与 Agent 控制闭环（`3ef0985`）、采集后自动理解（`d83cef0`）、持续专题工作区 `Workspace` v1、P1 `ReadState` v1、P2 后端遗留双轨清理、P0 工作区定时自动刷新 `Workspace Auto-Refresh` v1、P1 `SecretStore` 静态加密加固 v1、P0 Issue #12（AIHOT 域名迁移）及 P1 Workspace `custom` HTML 安全沙箱 v1 均已落地（历史补记见 [history-2026-11-completed-tasks.md](history/history-2026-11-completed-tasks.md) 与 [history-2026-12-completed.md](history/history-2026-12-completed.md)）。仍然有效的约束：
 
 - 右栏 240 px 下限与首屏预算约束保留；组件文案迁移仍剩基线存量（`inline-copy-baseline.json`，只减不增）。
 - Provider 删除为同步 204，有子模型则拒绝，默认 ID 不保护模型删除；默认库升级、真实公网外呼与生产部署未验。
 - Task 40 独立 Worker 真实 HTTPS 组合、执行中崩溃与长压属范围外补强，未验。
 
-下一步：推进 `custom` HTML 沙箱等，或按需补做真实 Provider 外呼与生产部署验收。
+下一步：推进 Agent Session、多文件页面文件夹与沙箱写回 Bridge v2，或按需补做真实 Provider 外呼与生产部署验收。
 **2026-09-18 复核与 Phase 2 收口（2026-09-15–24）**：完整记录已移入 [`history-2026-09-5.md`](history/history-2026-09-5.md) 与 [`history-2026-09-4.md`](history/history-2026-09-4.md)。仍开着的项：
 
 - Entity merge/dedup；批注正文字符级锚点；代码行数治理（`product-fixtures.tsx` 1192 行待组件实验室重做，其余在基线内）。
@@ -158,7 +160,7 @@ Source 按 `sourceDefinitionRef + operationId + config` 创建为停用状态，
 - 真实认证 Adapter 的登录生命周期**已交付**（连接承载登录态 + 探测，Task 22 切片 4a／4b）；仍未做的是**第一个真实凭证来源**（SecretRef 载体）与 Checkpoint 迁移；`SecretStore` 已落地 AES-256-GCM 静态加密（[ADR-0036](../adr/0036-secret-store-encryption-v1.md)），主密钥轮换 CLI、批量重加密 CLI 与 OS 凭据库留待后续。
 - 通用 Workflow 插件/管理产品面、LLM 子任务和 Proposal/Provenance。
 - 推荐系统（Admission/Ranking/Impression/Feedback、推荐页、相关内容的服务端排序）；跨来源重复/转载关系只做人工标记与展示，不参与排序和去重（ADR-0022）。
-- `custom` HTML 沙箱与 Agent Session。
+- Agent Session（Workspace `custom` HTML 单页安全沙箱已由 [ADR-0037](../adr/0037-workspace-custom-html-sandbox-v1.md) 落地；多文件页面文件夹与沙箱写回 Bridge 留待 v2）。
 - 推送、摘要图片和网页发布（Phase 5）；看板已随 Phase 2 交付（可配置 Board/Section/Block、Spotlight 人工固定、区块拖拽排序）。
 
 ## 验证边界（历史证据与当前未验证项分开）

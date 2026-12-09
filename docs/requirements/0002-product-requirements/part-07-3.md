@@ -30,6 +30,8 @@ tokens_est: 5500
 
 **Task 43 切片注记（2026-11-19）**：本期只交付 AGT-003 的“深入阅读结果/观点标记”与 AGT-005 的文本 Artifact 子集——独立 Artifact/Revision、来源证据引用、provenance、失败不覆盖旧版；不新增需求行、不改写上表。批注（Annotation 形态）、HTML/图片/附件/可视化页面文件夹、Workspace 与自动刷新仍后置；AGT-009 的来源/Agent 观点区分在本期报告中按 section kind 落地。目标合同见[Proposal](../../proposals/story-deep-read-artifact-v1.md)、[ADR-0034](../../adr/0034-artifact-revision-v1.md) 与[实现规格](../../spec/application/0012-story-deep-read.md)。
 
+**Workspace `custom` HTML 安全沙箱 v1 切片注记（2026-12-09）**：交付 `AGT-007` 第 5 类模板 `custom`（UI「自定义页面」）、`AGT-005` 的单文件 HTML 子集（UTF-8 ≤ 256 KiB，SQLite 增量列与 provenance 随 `WorkspaceArtifactRevision` 原子发布）及 `AGT-008` 安全隔离（服务端 `parse5` AST fail-closed 校验 + 浏览器 `srcDoc` `sandbox="allow-scripts"` 不透明源 + 不可覆写 CSP + 仅只读高度 `postMessage`）；不改写上表原始需求行。多文件可视化页面文件夹/附件包与沙箱写回 `WorkspaceInteractionState` Bridge 留待 v2。详见[Proposal](../../proposals/workspace-custom-html-sandbox-v1.md)与[ADR-0037](../../adr/0037-workspace-custom-html-sandbox-v1.md)。
+
 当前个性化配置草案为：
 
 ```text

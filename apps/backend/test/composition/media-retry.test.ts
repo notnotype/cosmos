@@ -1,7 +1,8 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 
 import { PrismaCosmosRepository } from "../../src/composition/index.js";
+import { watchPrismaQueries } from "../fixtures/prisma-query-watcher.js";
 import { withRepository } from "../fixtures/storage-index.fixtures.js";
 
 type MediaRetryFence = {
@@ -149,30 +150,22 @@ describe("media retry storage (ADR-0015)", () => {
         // 先读后写的实现照样让第二条调用读到已经 +1 的值。所以这里观测落库语句本身——
         // 换成等价的条件更新（含 raw SQL）仍然过，去掉 attemptCount 谓词就会红。
         await withRepository("media-retry-cas-guard", async (repository, prisma) => {
-            const events: Array<{ query: string; params: string }> = [];
-            // `$on("query")` 的重载由客户端构造参数里的 log 推出，夹具按普适的 PrismaClient
-            // 交出来时拿不到那个字面量；本用例在第三参打开了 query 事件，故按该事实收窄一次。
-            const client: PrismaClient<Prisma.PrismaClientOptions, "query"> = prisma as PrismaClient<
-                Prisma.PrismaClientOptions,
-                "query"
-            >;
-            client.$on("query", (event) => {
-                events.push({ query: event.query, params: event.params });
-            });
+            const watcher = watchPrismaQueries(prisma);
             const fence = await seedFixture(prisma);
-            events.length = 0;
 
-            const applied = await repository.applyMediaRetryOutcome({
-                workflowRunId: fence.workflowRunId,
-                fence: fence.context,
-                expectedAttemptCount: 1,
-                outcome: {
-                    assetId: "asset-network",
-                    status: "failed",
-                    errorCode: "timeout",
-                    errorMessage: "图片下载超时",
-                },
-            });
+            const { result: applied, events } = await watcher.capture(() =>
+                repository.applyMediaRetryOutcome({
+                    workflowRunId: fence.workflowRunId,
+                    fence: fence.context,
+                    expectedAttemptCount: 1,
+                    outcome: {
+                        assetId: "asset-network",
+                        status: "failed",
+                        errorCode: "timeout",
+                        errorMessage: "图片下载超时",
+                    },
+                }),
+            );
 
             expect(applied).toBe(true);
             const updates = events.filter((event) => /^\s*UPDATE\s/.test(event.query.replace(/[`"]/g, "")));

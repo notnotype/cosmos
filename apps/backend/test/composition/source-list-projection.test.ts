@@ -1,9 +1,6 @@
 import { expect, it } from "vitest";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { watchPrismaQueries, type QueryEventRecord } from "../fixtures/prisma-query-watcher.js";
 import { createFixtureSource, withRepository } from "../fixtures/storage-index.fixtures.js";
-
-/** 观测到的 SQL 事件：`params` 是 Prisma 序列化后的参数串，用它判断查询有没有设行数上限。 */
-type QueryEventRecord = { query: string; params: string };
 
 /**
  * 来源列表的批量投影（T04 list-sources 切片）。
@@ -13,40 +10,6 @@ type QueryEventRecord = { query: string; params: string };
  * 「查询次数常数」只解决了一半：若每次仍把每个来源的全部历史运行读回来再挑最新一条，
  * 行数会随历史长度线性增长，等于把债务换个维度。因此查询次数与行数上界各自钉一条断言。
  */
-function watchQueries(prisma: PrismaClient): {
-    events: readonly QueryEventRecord[];
-    reset: () => void;
-} {
-    const events: QueryEventRecord[] = [];
-    // `$on("query")` 的重载由客户端构造参数里的 log 推出，夹具按普适的 PrismaClient
-    // 交出来时拿不到那个字面量；相关用例在第三参打开了 query 事件，故按该事实收窄一次。
-    const client: PrismaClient<Prisma.PrismaClientOptions, "query"> = prisma as PrismaClient<
-        Prisma.PrismaClientOptions,
-        "query"
-    >;
-    client.$on("query", (event) => {
-        events.push({ query: event.query, params: event.params });
-    });
-    return {
-        events,
-        reset: () => {
-            events.length = 0;
-        },
-    };
-}
-
-function countQueries(prisma: PrismaClient): {
-    measure: (operation: () => Promise<unknown>) => Promise<number>;
-} {
-    const watcher = watchQueries(prisma);
-    return {
-        async measure(operation) {
-            watcher.reset();
-            await operation();
-            return watcher.events.length;
-        },
-    };
-}
 
 /** 只留下读运行表的查询；Prisma 生成的 SQL 带反引号与 `main.` 前缀，这里统一归一化。 */
 function readRunHistoryQueries(events: readonly QueryEventRecord[]): readonly QueryEventRecord[] {
@@ -65,14 +28,14 @@ function readsUnboundedRunRows(events: readonly QueryEventRecord[]): readonly Qu
 
 it("lists sources with a query count that does not grow with the number of sources", async () => {
     await withRepository("source-list-projection-queries", async (repository, prisma) => {
-        const counter = countQueries(prisma);
+        const watcher = watchPrismaQueries(prisma);
         await createFixtureSource(repository, { name: "第一个来源", config: {} });
-        const single = await counter.measure(() => repository.listSources());
+        const single = (await watcher.capture(() => repository.listSources())).events.length;
 
         for (const name of ["第二个", "第三个", "第四个", "第五个"]) {
             await createFixtureSource(repository, { name, config: {} });
         }
-        const many = await counter.measure(() => repository.listSources());
+        const many = (await watcher.capture(() => repository.listSources())).events.length;
 
         // 结论：查询次数只与读的表有关，与来源数无关。
         expect(many).toBe(single);
@@ -85,7 +48,7 @@ it("lists sources with a query count that does not grow with the number of sourc
 
 it("bounds the run rows it reads by the number of sources, not by their history", async () => {
     await withRepository("source-list-projection-row-bound", async (repository, prisma) => {
-        const watcher = watchQueries(prisma);
+        const watcher = watchPrismaQueries(prisma);
         // 两个来源的历史长度与时间带都不对称：只取「全局最新 N 行」的假批量会让历史短但
         // 更近的来源独占结果，长历史的来源反而丢掉最新一条。行数有界必须真的按来源分组。
         const sources: Array<{ id: string; name: string; historyLength: number; month: number }> = [
@@ -112,13 +75,12 @@ it("bounds the run rows it reads by the number of sources, not by their history"
             }
         }
 
-        watcher.reset();
-        const listed = await repository.listSources();
-        const historyQueries = readRunHistoryQueries(watcher.events);
+        const { result: listed, events } = await watcher.capture(() => repository.listSources());
+        const historyQueries = readRunHistoryQueries(events);
         // 运行表只查一次，且不允许把历史整批读回来。
         expect(historyQueries).toHaveLength(1);
         expect(readsUnboundedRunRows(historyQueries)).toEqual([]);
-        expect(watcher.events.length).toBeLessThanOrEqual(6);
+        expect(events.length).toBeLessThanOrEqual(6);
         // 行数有界不能靠丢行换：每个来源各自最新的一条仍要被选中。
         for (const source of sources) {
             const snapshot = listed.find((candidate) => candidate.id === source.id)!;
